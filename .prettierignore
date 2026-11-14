@@ -1,0 +1,13 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+.venv
+.data
+build
+*.egg-info
+__pycache__
+.hypothesis
+.pytest_cache
+.mypy_cache
+.ruff_cache

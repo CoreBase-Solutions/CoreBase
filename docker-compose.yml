@@ -1,0 +1,29 @@
+# CoreBase development environment (ARCHITECTURE.md §33; CoreBase technical
+# identity per docs/adr/0018-corebase-technical-identity.md).
+# Foundation ONLY: PostgreSQL for Phase 1 tenancy/RLS work. No Redis, no Kafka,
+# no Kubernetes, no service mesh.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: corebase-postgres-dev
+    environment:
+      POSTGRES_DB: corebase
+      # Dev-only credentials — mirror .env.example; never use in production.
+      # Bootstrap creates separate migrator and restricted app roles.
+      # The application never uses this administrator account.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: corebase_dev_admin
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - corebase_pgdata:/var/lib/postgresql/data
+      # Fail-closed tenancy defaults (ADR-0003): app role has no BYPASSRLS.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U corebase_app -d corebase']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  corebase_pgdata:

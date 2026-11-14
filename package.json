@@ -1,0 +1,33 @@
+{
+  "name": "corebase",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@9.12.3",
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "pnpm": {
+    "overrides": {
+      "minimatch": "11.0.1"
+    }
+  },
+  "scripts": {
+    "dev:web": "node apps/web/node_modules/vite/bin/vite.js apps/web --host 127.0.0.1",
+    "build:web": "tsc --noEmit -p apps/web && node apps/web/node_modules/vite/bin/vite.js build apps/web",
+    "check:web": "tsc --noEmit -p apps/web",
+    "test:web": "node --experimental-strip-types --test apps/web/tests/*.test.mjs",
+    "check:live": "node --experimental-strip-types apps/web/scripts/check-live.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write \"**/*.{ts,tsx,md,json,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,md,json,yml,yaml}\""
+  },
+  "devDependencies": {
+    "@corebase/eslint-config": "workspace:*",
+    "@eslint/js": "10.0.1",
+    "eslint": "10.13.0",
+    "prettier": "3.4.2",
+    "typescript": "5.7.2",
+    "typescript-eslint": "8.72.0"
+  }
+}

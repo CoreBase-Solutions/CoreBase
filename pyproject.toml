@@ -1,0 +1,91 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "corebase"
+version = "0.1.0"
+description = "CoreBase — global Business Operating System (Python-first platform)."
+requires-python = ">=3.12"
+license = { text = "Proprietary" }
+dependencies = [
+  "pydantic>=2.8,<3",
+  "pydantic-settings>=2.4,<3",
+  "sqlalchemy[asyncio]>=2.0.36,<2.1",
+  "alembic>=1.14,<2",
+  "psycopg[binary]>=3.2,<4",
+  "fastapi>=0.141,<0.142",
+  "uvicorn>=0.40,<0.41",
+  "argon2-cffi>=23.1,<24",
+  "jinja2>=3.1,<4",
+  # Web shell form parsing (starlette request.form()); without it every
+  # server-rendered form POST (login, user create) fails at runtime.
+  "python-multipart>=0.0.20,<0.1",
+  # The optional integration runtime imports this adapter at execution time.
+  "httpx>=0.28,<0.29",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3",
+  "hypothesis>=6.112",
+  "ruff>=0.6",
+  "mypy>=1.11",
+  "pip-audit>=2.7",
+  # Ephemeral real-PostgreSQL cluster for the Phase 1 exit gates (INV-03/08
+  # proofs and gates 1–3 skip openly without it — they never fake a pass).
+  "postgresql-binaries>=16.4,<17",
+]
+
+[project.scripts]
+corebase = "corebase_application.runtime:main"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["packages/python", "tooling/python"]
+include = ["corebase*"]
+exclude = ["*.tests", "*.tests.*"]
+
+[tool.setuptools.package-data]
+corebase_core = ["api/templates/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages/python", "tooling/python"]
+addopts = "-q --import-mode=importlib"
+python_files = ["test_*.py"]
+# Package roots on sys.path for every test invocation (the venv has no
+# editable install; gate suites import corebase_* from the source tree).
+pythonpath = ["packages/python", "tooling/python"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["packages/python", "tooling/python"]
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+
+# Tests construct intentionally-invalid inputs; strictness is enforced on all
+# shipped source modules while tests keep permissive defs (still type-checked).
+[[tool.mypy.overrides]]
+module = ["*.tests.*", "tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+disallow_any_generics = false
+warn_unused_ignores = false
+warn_return_any = false
+check_untyped_defs = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["packages/python", "tooling/python"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# Magic comparison values are normal in contract tests.
+"**/tests/**" = ["RUF012", "B008"]

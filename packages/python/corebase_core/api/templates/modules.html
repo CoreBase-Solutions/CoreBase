@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Modules') }} — CoreBase{% endblock %}
+{% block nav %}<a href="/">{{ t('Home') }}</a>{% endblock %}
+{% block userbox %}
+  <form class="inline" method="post" action="/logout">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit">{{ t('Sign out') }}</button>
+  </form>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>{{ t('Your modules') }}</h1>
+  <p>{{ t('Each module adds a part of your business. Your administrator manages access.') }}</p>
+  {% if modules %}
+  <div class="table-scroll">
+    <table>
+      <caption class="sr-only">{{ t('Modules available to your company') }}</caption>
+      <thead><tr><th scope="col">{{ t('Module') }}</th><th scope="col">{{ t('Status') }}</th></tr></thead>
+      <tbody>
+      {% for module in modules %}
+        <tr><td>{{ t(module[1] or module[0]) }}</td><td>
+          {% if module[2] == 'enabled' %}{{ t('Active') }}
+          {% elif module[2] == 'disabled' %}{{ t('Paused') }}
+          {% elif module[2] == 'installed' %}{{ t('Ready to activate') }}
+          {% else %}{{ t('Not active') }}{% endif %}
+        </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>{{ t('No modules have been set up yet. Contact your administrator to get started.') }}</p>
+  {% endif %}
+</div>
+{% endblock %}

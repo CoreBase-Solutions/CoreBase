@@ -1,0 +1,169 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  team-workflow:
+    name: Team workflow and migration history
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check migration graph and immutable published revisions
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            python tooling/check_team.py --base "$BASE_SHA"
+          else
+            python tooling/check_team.py
+          fi
+
+  python:
+    name: Python validation
+    # The locked PostgreSQL binary targets libxml2.so.2; avoid runner ABI drift.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install (deterministic, from lock)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.lock
+          python -m pip install -e . --no-deps
+
+      - name: Format check (ruff)
+        run: python -m ruff format --check packages/python tooling/python
+
+      - name: Lint (ruff)
+        run: python -m ruff check packages/python tooling/python
+
+      - name: Static typing (mypy strict)
+        run: python -m mypy
+
+      # Real-PostgreSQL security gates (M-P4-1 exploit regression, RLS, FK,
+      # concurrency). The locked postgresql-binaries wheel ships the archive
+      # for THIS platform and extracts it lazily on first bin() call, so a
+      # fresh install has no bin/ directory yet and pg_test_harness's
+      # import-time PG_BIN detection would be None (generic tests skip
+      # openly by convention). This step materializes the binaries first and
+      # then runs the dedicated harness — if the binaries cannot resolve,
+      # the step FAILS instead of silently skipping real-PG coverage.
+      - name: Prepare real PostgreSQL binaries
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y libxml2
+          python -c "import postgresql_binaries, pathlib, subprocess; p = pathlib.Path(postgresql_binaries.bin()); print('PG binaries:', p); subprocess.run([str(p / 'postgres'), '-V'], check=True)"
+
+      - name: Tests (unit, property, invariants and real PostgreSQL gates)
+        run: python -m pytest packages/python tooling/python
+
+      - name: Architecture boundaries (INV-01/02/04/11/20)
+        env:
+          PYTHONPATH: tooling/python
+        run: python -c "from pathlib import Path; from boundary_check import scan_tree; r = scan_tree(Path('.')); print('\n'.join(str(v) for v in r.violations)); raise SystemExit(not r.ok)"
+
+      - name: Dependency vulnerability audit (pip-audit)
+        run: python -m pip_audit --skip-editable -r requirements.lock
+
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  windows-native:
+    name: Windows native runtime and module composition
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      # PostgreSQL drops the Administrators group when creating its Windows
+      # processes. Give the existing runner user an explicit inherited grant,
+      # rather than relying on its administrator membership or widening access.
+      # Same approach as postgres/postgres .github/workflows/pg-ci.yml.
+      - name: Prepare private native PostgreSQL test directories
+        shell: pwsh
+        run: |
+          $runnerSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          icacls $env:GITHUB_WORKSPACE /grant "*${runnerSid}:(OI)(CI)F" /Q | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "Could not grant the runner user workspace access" }
+          $testTemp = Join-Path $env:GITHUB_WORKSPACE '.data/ci-temp'
+          New-Item -ItemType Directory -Force -Path $testTemp | Out-Null
+          "TEMP=$testTemp" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "TMP=$testTemp" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install locked environment
+        run: |
+          python -m pip install -r requirements.lock
+          python -m pip install -e . --no-deps
+          python -c "import postgresql_binaries; print(postgresql_binaries.bin())"
+      - name: Native runtime and independent module tests
+        run: python -m pytest --basetemp .data/ci-temp/pytest packages/python/corebase_application tooling/python/pg_test_harness/tests/test_module_composition.py tooling/python/pg_test_harness/tests/test_native_runtime.py
+
+  frontend:
+    # Retained TypeScript/Node tooling (frontend path per ADR-0002/0017);
+    # see docs/migration/PYTHON_MIGRATION.md §6. ESLint + typecheck guard the
+    # retained tooling itself; no backend TypeScript exists (ADR-0017).
+    name: Frontend build and validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint (ESLint flat config)
+        run: pnpm exec eslint .
+
+      - name: Frontend production build
+        run: pnpm build:web
+
+      - name: Frontend behavior and render tests
+        run: pnpm test:web
+
+      - name: JavaScript dependency audit
+        run: pnpm audit --audit-level low

@@ -1,0 +1,7 @@
+# Normalize line endings: LF everywhere in the repo and in working trees on Windows.
+* text=auto eol=lf
+
+# Explicitly binary types (none expected yet; guard future assets)
+*.png binary
+*.jpg binary
+*.ico binary

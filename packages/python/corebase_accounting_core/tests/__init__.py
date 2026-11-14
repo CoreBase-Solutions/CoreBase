@@ -1,0 +1,1 @@
+"""Accounting Core test suite."""

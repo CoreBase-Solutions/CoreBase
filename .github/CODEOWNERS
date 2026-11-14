@@ -1,0 +1,63 @@
+# Last matching rule wins. Require code-owner review in the main branch ruleset.
+# Shared files: GitHub accepts either listed owner, not both; coordinate changes.
+* @Shaeeg @OmarAlizada @Shaeeg
+
+# Shaeeg + Codex: trading and finance modules (end-to-end).
+/packages/python/corebase_sales/ @Shaeeg @OmarAlizada
+/packages/python/corebase_purchase/ @Shaeeg @OmarAlizada
+/packages/python/corebase_inventory/ @Shaeeg @OmarAlizada
+/packages/python/corebase_accounting_core/ @Shaeeg @OmarAlizada
+/apps/web/src/features/sales/ @Shaeeg @OmarAlizada
+/apps/web/src/features/purchase/ @Shaeeg @OmarAlizada
+/apps/web/src/features/inventory/ @Shaeeg @OmarAlizada
+/apps/web/src/features/accounting/ @Shaeeg @OmarAlizada
+/docs/modules/sales/ @Shaeeg @OmarAlizada
+/docs/modules/purchase/ @Shaeeg @OmarAlizada
+/docs/modules/inventory/ @Shaeeg @OmarAlizada
+/docs/modules/accounting/ @Shaeeg @OmarAlizada
+/tooling/python/pg_test_harness/tests/test_sales* @Shaeeg @OmarAlizada
+/tooling/python/pg_test_harness/tests/test_purchase* @Shaeeg @OmarAlizada
+/tooling/python/pg_test_harness/tests/test_inventory* @Shaeeg @OmarAlizada
+/tooling/python/pg_test_harness/tests/test_accounting* @Shaeeg @OmarAlizada
+
+# Omar: people/service modules (end-to-end), including new modules.
+/packages/python/corebase_hr/ @OmarAlizada @Shaeeg
+/packages/python/corebase_appointments/ @OmarAlizada @Shaeeg
+/packages/python/corebase_documents/ @OmarAlizada @Shaeeg
+/packages/python/corebase_expenses/ @OmarAlizada @Shaeeg
+/packages/python/corebase_crm/ @OmarAlizada @Shaeeg
+/packages/python/corebase_helpdesk/ @OmarAlizada @Shaeeg
+/packages/python/corebase_projects/ @OmarAlizada @Shaeeg
+/apps/web/src/features/hr/ @OmarAlizada @Shaeeg
+/apps/web/src/features/appointments/ @OmarAlizada @Shaeeg
+/apps/web/src/features/documents/ @OmarAlizada @Shaeeg
+/apps/web/src/features/expenses/ @OmarAlizada @Shaeeg
+/apps/web/src/features/crm/ @OmarAlizada @Shaeeg
+/apps/web/src/features/helpdesk/ @OmarAlizada @Shaeeg
+/apps/web/src/features/projects/ @OmarAlizada @Shaeeg
+/apps/web/src/projects.tsx @OmarAlizada @Shaeeg
+/apps/web/src/projects-types.ts @OmarAlizada @Shaeeg
+/apps/web/src/project-forms.tsx @OmarAlizada @Shaeeg
+/apps/web/src/task-details.tsx @OmarAlizada @Shaeeg
+/docs/modules/hr/ @OmarAlizada @Shaeeg
+/docs/modules/appointments/ @OmarAlizada @Shaeeg
+/docs/modules/documents/ @OmarAlizada @Shaeeg
+/docs/modules/expenses/ @OmarAlizada @Shaeeg
+/tooling/python/pg_test_harness/tests/test_hr* @OmarAlizada @Shaeeg
+/tooling/python/pg_test_harness/tests/test_appointments* @OmarAlizada @Shaeeg
+/tooling/python/pg_test_harness/tests/test_documents* @OmarAlizada @Shaeeg
+/tooling/python/pg_test_harness/tests/test_expenses* @OmarAlizada @Shaeeg
+/tooling/python/pg_test_harness/tests/test_crm* @OmarAlizada @Shaeeg
+/tooling/python/pg_test_harness/tests/test_helpdesk* @OmarAlizada @Shaeeg
+/tooling/python/pg_test_harness/tests/test_projects* @OmarAlizada @Shaeeg
+
+# Shared integration surface. Announce changes and review the exact diff.
+/packages/python/corebase_core/ @Shaeeg @OmarAlizada @Shaeeg
+/packages/python/corebase_business_foundation/ @Shaeeg @OmarAlizada @Shaeeg
+/packages/python/corebase_contracts/ @Shaeeg @OmarAlizada @Shaeeg
+/packages/python/corebase_application/ @Shaeeg @OmarAlizada @Shaeeg
+/apps/web/src/App.tsx @Shaeeg @OmarAlizada @Shaeeg
+/apps/web/src/design.ts @Shaeeg @OmarAlizada @Shaeeg
+/apps/web/src/icons.tsx @Shaeeg @OmarAlizada @Shaeeg
+/apps/web/src/style.css @Shaeeg @OmarAlizada @Shaeeg
+/.github/ @Shaeeg @OmarAlizada @Shaeeg

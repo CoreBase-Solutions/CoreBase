@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CoreBase{% endblock %}</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1c2733; }
+    header { background: #10243e; color: #fff; padding: 0.75rem 1.5rem; display: flex; align-items: center; gap: 1.5rem; }
+    header a { color: #cfe3ff; text-decoration: none; font-size: 0.95rem; }
+    header a:hover { color: #fff; }
+    .brand { font-weight: 700; letter-spacing: 0.02em; }
+    .spacer { flex: 1; }
+    main { max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+    table { border-collapse: collapse; width: 100%; background: #fff; }
+    th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #e3e8ee; font-size: 0.92rem; }
+    th { background: #eef2f6; }
+    form.inline { display: inline; }
+    button { cursor: pointer; }
+    .card { background: #fff; border: 1px solid #e3e8ee; border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
+    .error { color: #b3261e; }
+    label { display: block; margin: 0.75rem 0 0.25rem; font-size: 0.9rem; }
+    input { padding: 0.45rem 0.6rem; width: 100%; max-width: 360px; box-sizing: border-box; }
+    button, .action { min-height: 44px; padding: 0.6rem 1rem; border-radius: 6px; }
+    button { border: 1px solid #94a3b8; background: #fff; color: #10243e; font: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #2673dd; outline-offset: 3px; }
+    h1 { font-size: 1.4rem; margin-top: 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .action { display: inline-flex; align-items: center; background: #164d8f; color: #fff; text-decoration: none; box-sizing: border-box; }
+    .table-scroll { overflow-x: auto; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .skip-link { position: absolute; top: -80px; background: #fff; color: #10243e; padding: 1rem; }
+    .skip-link:focus { top: 0; }
+    .pagination { display: flex; gap: 1rem; margin-top: 1rem; }
+    @media (max-width: 640px) {
+      header { flex-wrap: wrap; gap: 0.75rem; padding: 0.75rem 1rem; }
+      main { margin-top: 1rem; }
+      .card { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">{{ t('Skip to content') }}</a>
+  <header>
+    <span class="brand">CoreBase</span>
+    {% block nav %}{% endblock %}
+    <span class="spacer"></span>
+    {% block userbox %}{% endblock %}
+    <nav aria-label="{{ t('Interface language') }}">
+      <a href="?lang=en" lang="en"{% if language == 'en' %} aria-current="true"{% endif %}>English</a>
+      <a href="?lang=az" lang="az"{% if language == 'az' %} aria-current="true"{% endif %}>Azərbaycanca</a>
+    </nav>
+  </header>
+  <main id="main-content" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

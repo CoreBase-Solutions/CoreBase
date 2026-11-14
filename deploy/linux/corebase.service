@@ -1,0 +1,23 @@
+[Unit]
+Description=CoreBase application
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=corebase
+Group=corebase
+WorkingDirectory=/opt/corebase/current
+EnvironmentFile=/etc/corebase/app.env
+ExecStart=/opt/corebase/venv/bin/python -m corebase_application.runtime --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/corebase
+
+[Install]
+WantedBy=multi-user.target

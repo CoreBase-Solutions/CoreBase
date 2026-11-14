@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Sign in') }} — CoreBase{% endblock %}
+{% block content %}
+<div class="card" style="max-width:420px;margin:3rem auto;">
+  <h1 style="font-size:1.2rem;margin-top:0;">{{ t('Sign in') }}</h1>
+  {% if error %}<p class="error" role="alert">{{ t(error) }}</p>{% endif %}
+  <form method="post" action="/login">
+    <label for="tenant_slug">{{ t('Company workspace') }}</label>
+    <input id="tenant_slug" name="tenant_slug" required maxlength="100" autocomplete="organization" aria-describedby="workspace-help">
+    <p id="workspace-help">{{ t('Use the workspace name your administrator gave you.') }}</p>
+    <label for="email">{{ t('Email') }}</label>
+    <input id="email" name="email" type="email" required maxlength="320" autocomplete="username">
+    <label for="password">{{ t('Password') }}</label>
+    <input id="password" name="password" type="password" required maxlength="200" autocomplete="current-password">
+    <p><button type="submit">{{ t('Sign in') }}</button></p>
+  </form>
+</div>
+{% endblock %}

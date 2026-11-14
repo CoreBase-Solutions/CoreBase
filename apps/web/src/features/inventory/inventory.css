@@ -1,0 +1,15 @@
+.inventory-line {
+  margin: 16px 0;
+}
+.inventory-workspace select {
+  text-overflow: ellipsis;
+}
+.inventory-workspace button + .panel {
+  margin-top: 12px;
+}
+.inventory-stock-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}

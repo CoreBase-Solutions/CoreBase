@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+*.egg-info/
+
+# Builds
+build/
+dist/
+*.tsbuildinfo
+
+# Retired agent metadata
+.freebuff/
+
+# Test
+coverage/
+
+# Env & secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Local QA harness runtime state (ephemeral DSNs) and security-review
+# forensic material — local-only by design, never committed.
+/qa_env.bin
+/security_review_artifacts/
+
+# Data
+.data/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

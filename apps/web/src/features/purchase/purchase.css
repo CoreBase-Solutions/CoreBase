@@ -1,0 +1,54 @@
+.purchase-workspace label {
+  margin-bottom: 12px;
+}
+.purchase-workspace .purchase-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(160px, 1fr);
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.purchase-workspace .purchase-line {
+  margin-bottom: 12px;
+}
+.purchase-workspace .purchase-line-fields {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 12px;
+}
+.purchase-workspace .purchase-total {
+  margin: 24px 0;
+  text-align: right;
+  font-size: 1.2rem;
+}
+.purchase-workspace .purchase-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.purchase-workspace table {
+  min-width: 600px;
+}
+.purchase-workspace th,
+.purchase-workspace td:nth-child(n + 3) {
+  white-space: nowrap;
+}
+.purchase-workspace .purchase-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 24px;
+}
+.purchase-workspace .purchase-filters label {
+  flex: 1 1 180px;
+  min-width: 0;
+  margin: 0;
+}
+@media (max-width: 650px) {
+  .purchase-workspace .purchase-fields,
+  .purchase-workspace .purchase-line-fields {
+    grid-template-columns: 1fr;
+  }
+}

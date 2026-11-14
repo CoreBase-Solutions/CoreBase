@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Users') }} — CoreBase{% endblock %}
+{% block nav %}
+  <a href="/">{{ t('Home') }}</a>
+  <a href="/users-ui">{{ t('Users') }}</a>
+{% endblock %}
+{% block userbox %}
+  <form class="inline" method="post" action="/logout">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit">{{ t('Sign out') }}</button>
+  </form>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <h1 style="font-size:1.15rem;margin-top:0;">{{ t('Users') }}</h1>
+  <div class="table-scroll"><table>
+    <thead>
+      <tr><th>{{ t('Email') }}</th><th>{{ t('Name') }}</th><th>{{ t('Status') }}</th>{% if can_assign %}<th>{{ t('Assign role') }}</th>{% endif %}{% if can_manage %}<th>{{ t('Actions') }}</th>{% endif %}</tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u[1] }}</td>
+        <td>{{ u[2] }}</td>
+        <td>{{ t('disabled' if u[3] else 'active') }}</td>
+        {% if can_assign %}
+        <td>
+          <form class="inline" method="post" action="/users-ui/{{ u[0] }}/assign-role">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <select name="role_id" aria-label="{{ t('Role for {name}', name=u[2]) }}">
+              {% for r in roles %}<option value="{{ r[0] }}">{{ r[1] }}</option>{% endfor %}
+            </select>
+            <button type="submit">{{ t('Assign') }}</button>
+          </form>
+        </td>
+        {% endif %}
+        {% if can_manage %}
+        <td>
+          {% if not u[3] %}
+          <form class="inline" method="post" action="/users-ui/{{ u[0] }}/disable">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">{{ t('Disable') }}</button>
+          </form>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% else %}<tr><td colspan="5">{{ t('No team members on this page.') }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <nav class="pagination" aria-label="{{ t('Team pages') }}">
+    {% if previous_offset is not none %}<a href="/users-ui?limit={{ limit }}&amp;offset={{ previous_offset }}">{{ t('Previous') }}</a>{% endif %}
+    {% if next_offset is not none %}<a href="/users-ui?limit={{ limit }}&amp;offset={{ next_offset }}">{{ t('Next') }}</a>{% endif %}
+  </nav>
+</div>
+{% if can_manage %}
+<div class="card">
+  <h2 style="font-size:1.05rem;margin-top:0;">{{ t('Create user') }}</h2>
+  <form method="post" action="/users-ui/create">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>{{ t('Email') }} <input name="email" type="email" required maxlength="320" autocomplete="email"></label>
+    <label>{{ t('Display name') }} <input name="display_name" required maxlength="200" autocomplete="name"></label>
+    <label>{{ t('Password') }} <input name="password" type="password" required minlength="8" maxlength="200" autocomplete="new-password"></label>
+    <p><button type="submit">{{ t('Create user') }}</button></p>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
