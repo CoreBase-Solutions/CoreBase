@@ -1,15 +1,131 @@
-# CoreBase working agreement
+# AGENTS.md — CoreBase v2 Working Agreement for AI Coding Agents
 
-Read [the team plan](docs/team/PLAN.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before implementing a feature. Explicit human instructions override this agreement.
+> **Read this file and `docs/PLAN.md` before writing a single line of code.**
+> Explicit instructions from the repository lead (`@Shaeeg`) always override this document.
 
-- The priority is more complete, independently sellable modules with a simple interface and a lightweight Python/PostgreSQL runtime. No new infrastructure or dependency without a concrete need.
-- Shaeeg and Codex own Sales, Purchase, Inventory and Accounting, including backend, frontend, documentation and tests. Start with Sales.
-- OmarAlizada owns HR, Appointments, Documents and Expenses, plus CRM, Helpdesk and Projects maintenance. Start with HR employee records and leave requests.
-- Work on short-lived branches from updated `main`; one module milestone per PR. Codex branches use `codex/`. Never force-push shared branches, silently discard local work, or merge unfinished features into main.
-- Put new UI screens and module-specific CSS in `apps/web/src/features/<module>/`. Keep module tests beside that module and name integration tests `test_<module>_*.py`. Do not reorganize another person's files as part of unrelated work.
-- Shared composition, permissions/bootstrap, contracts, Foundation, migrations, navigation, global CSS and lockfiles need explicit coordination in the PR. Both developers may author these changes; only one overlapping shared change should be in flight. Shared ownership is coordination, not a ban on implementing a complete module.
-- New migrations must extend the current main head, stay forward-only, and be merged one PR at a time. Never rewrite a migration already on main. Rebase and renumber only a new, unapplied migration after another schema PR lands. Run `python tooling/check_team.py --base origin/main` before review.
-- Business modules must not import sibling implementations. Required shared primitives belong in Foundation/contracts; optional connections belong in the composition layer. Standalone functionality must survive a missing or disabled sibling module.
-- Enforce exact permissions, module selection/activation/consent, tenant isolation, bounded queries and audit records. Assignment is not authorization. Test real PostgreSQL behavior for affected invariants.
-- Use separate clones/worktrees and separate development database state directories per developer. Never share `.env`, `.data`, credentials, database directories or a running database between branches with different schemas.
-- Do not spawn agents unless the user explicitly requests delegation. Update your own mission document when work is completed; do not mark tests or a remote setting complete without verification.
+CoreBase v2 is a clean-slate, Python-first, modular multi-tenant ERP.
+- **Primary Owner (~90% of work): `@Shaeeg`** — owns architecture, `core/`, roadmap, design system, primary modules, and all merges to `main`.
+- **Occasional Contributors (~10% of work): 3 teammates** — jump in on specific, self-contained tasks delegated by Shaeeg.
+
+The previous v1 codebase is archived read-only in git history at commit `a2eec8f` (`git show a2eec8f:<path>`) for checking edge cases only — **never resurrect v1's 21-package layout, speculative abstractions, or copy-paste old files wholesale**.
+
+---
+
+## 1. Golden Rules for Contributor AI Agents
+
+Because contributors work in this repo intermittently, **review speed and zero surprises matter most**. A PR that takes longer to review than to write hurts the team.
+
+1. **Work ONLY on the assigned task:** Implement exactly what was requested — nothing more. Do not invent "helpful" bonus features, extra endpoints, or speculative abstractions.
+2. **State a short plan before editing:** List the exact files you will create/edit, the must-have behavior, and what is explicitly out of scope. Keep the diff tight and surgical.
+3. **Mirror existing code 100%:** Before writing a new endpoint, service, test, or UI component, read an existing one written by Shaeeg and match its exact structure, naming, error handling, and style. Never introduce a new pattern or library.
+4. **Do NOT touch protected areas unless explicitly asked in the task:**
+   - `backend/src/corebase/core/` (DB, RLS, Auth, `PolicyService`, Audit, Outbox, `Party`, `Money`)
+   - `backend/src/corebase/app/` (FastAPI wiring, global config, module loading)
+   - `frontend/src/theme/` & shared layout shell
+   - `pyproject.toml`, `package.json`, lockfiles, CI workflows
+   - Existing Alembic migrations (never edit merged migrations; only add a new migration if the task explicitly calls for a schema change)
+5. **Never refactor or reformat unrelated files:** Keep `git diff` 100% scoped to your task.
+6. **Keep PRs small and demoable:** Aim for focused PRs that Shaeeg can review in 5–10 minutes, with a clear summary of what works and exact commands run.
+
+---
+
+## 2. Locked Technology Stack
+
+Do **not** add frameworks, databases, queues, or dependencies without Shaeeg's explicit approval.
+
+### Backend (Python-first)
+- **Runtime & tooling:** Python 3.12+, `uv`, `ruff` (lint + format), `mypy --strict`, `pytest` + `hypothesis`.
+- **HTTP & contracts:** **FastAPI** + **Pydantic v2** (strict models, `extra="forbid"` at API boundaries). FastAPI's OpenAPI 3.1 schema is the single source of truth for frontend types.
+- **Database:** **PostgreSQL 16+** with **SQLAlchemy 2.x (async)**, `psycopg[binary]`, and **Alembic**. Forced Row-Level Security (`corebase_app` has `NOBYPASSRLS`; `corebase_migrator` runs migrations only).
+- **Security:** Argon2id password hashing, opaque hashed `HttpOnly` session cookies + CSRF, single `PolicyService` authorization choke point, append-only audit log.
+- **Background work:** PostgreSQL **transactional outbox** + lightweight worker process from the same codebase. No Redis, Kafka, Celery, or Kubernetes.
+
+### Frontend (Tabler Design Language, Two-Level Vertical Tabs)
+- **Core:** React 19 + TypeScript + Vite.
+- **Routing & server state:** **TanStack Query** + type-safe module route registry (URL-synced).
+- **API client:** Auto-generated from FastAPI OpenAPI (`openapi-typescript` + `openapi-fetch`). **Never hand-write API types.**
+- **UI & styling:** **Tabler design language** (neutral `#f6f8fb` canvas, crisp `#ffffff` cards with 1px `#e6e7e9` borders, `#206bc4` primary accent, `#182433` ink, Inter font with `tabular-nums`, `@tabler/icons-react` icons) implemented with **Tailwind CSS v4** + accessible React primitives styled via CSS tokens in `frontend/src/theme/tokens.css`.
+- **Layout (Locked):** **Two-Level Vertical Tabs on Left** — slim dark slate module icon rail (`#182433`) on the far left + crisp white vertical sub-tabs column (`#ffffff`) beside it for the active module + top bar (company switcher, language toggle, user menu). Never invent alternate shells or one-off CSS frameworks.
+- **i18n:** English (`en`) and Azerbaijani (`az`), kept split per module.
+
+---
+
+## 3. Target Repository Layout & Hard Boundaries
+
+```text
+backend/
+  pyproject.toml
+  alembic.ini
+  migrations/versions/
+  src/corebase/
+    app/            # FastAPI entrypoint, config, module wiring, worker (protected)
+    core/           # db, rls, auth, policy, audit, outbox, approvals, money, party (protected)
+    modules/        # crm/, sales/, invoicing/, inventory/, purchase/, accounting/
+    connectors/     # explicit optional bridges between two modules
+    localization/   # country packs (az/, ...) behind provider protocols
+  tests/            # real PostgreSQL integration, isolation, and invariant tests
+frontend/
+  src/
+    api/            # OpenAPI-generated client & types (never hand-edit)
+    theme/          # design tokens, typography, app shell (protected)
+    components/     # shared UI primitives (tables, money inputs, modals, forms)
+    modules/        # <module>/ screens, hooks, and module-local i18n
+```
+
+### Hard Boundary Rules
+1. **`core/` is domain-neutral:** `core/` never imports `modules/`, `connectors/`, or `localization/`, and holds zero country-specific tax/fiscal logic.
+2. **No sibling module imports:** `modules/<A>/` never imports `modules/<B>/` or queries another module's tables directly.
+3. **Optional connectors only in `connectors/`:** Cross-module bridges verify both modules are enabled/permitted and leave each module 100% functional standalone.
+4. **Thin routes, clean services:** Business rules and transactions live in services — never in FastAPI routers or frontend components.
+
+---
+
+## 4. The 10 Non-Negotiable Engineering Invariants
+
+Never weaken or bypass any of these to make a feature or test pass:
+
+1. **Forced PostgreSQL RLS:** Every tenant table has `tenant_id UUID NOT NULL`, `ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY`, and a fail-closed policy reading `current_setting('app.tenant_id', true)`. Missing tenant context returns zero rows.
+2. **Single authorization choke point:** Every read and write checks `PolicyService` server-side (deny-by-default). UI visibility is never authorization.
+3. **Audit by default:** Critical creates, updates, deletes, status transitions, approvals, and permission changes write an audit record in the **same DB transaction**.
+4. **Exact decimal math:** All money and stock quantities use `NUMERIC(20,6)` + ISO currency/unit in PostgreSQL and `Decimal` in Python (exact decimal strings in JSON). **Never use `float`.**
+5. **Append-only ledgers:** Posted accounting entries and stock ledger rows are immutable. Corrections are always new reversing entries — never `UPDATE` or `DELETE`.
+6. **Module independence:** Every module must boot, pass tests, and work completely when sibling modules are disabled.
+7. **Concurrency & retry safety:** Document edits check optimistic `version` under row locks; creates, confirmations, and postings accept idempotency/retry keys.
+8. **Effective-dated localization:** Country tax rules live in `localization/<cc>/` with effective dates; documents snapshot applied rules.
+9. **Transactional outbox:** Emails, webhooks, and async events enqueue inside the same transaction and execute idempotently.
+10. **Real PostgreSQL proofs:** Tests run against real PostgreSQL — never SQLite fakes or mocked DB sessions.
+
+---
+
+## 5. Anti-Bloat Rules
+
+- **Small files:** Target **≤400 lines per file**. Split by responsibility (`models.py`, `schemas.py`, `service.py`, `router.py`, `permissions.py`) before files grow bloated.
+- **No unnecessary features:** If a feature is not in the task description, do not build it.
+- **No dead/fake UI:** Never add preview-only tabs, mock data screens, or non-working buttons.
+- **Bounded queries everywhere:** Every list endpoint enforces pagination with a strict max limit and applies search/filters **before** pagination.
+
+---
+
+## 6. Git, Branching & Local Isolation
+
+- Always branch from up-to-date `main`: `<name>/<short-task-slug>` (e.g., `omar/invoice-pdf-export`).
+- Never push directly to `main`, never force-push shared branches, never commit `.env` or secrets.
+- If a task requires a new Alembic migration: create **1 clean migration** whose `down_revision` points to `main`'s latest single head, and include `tenant_id` + forced RLS for any new tenant table.
+- Keep your own local `.env`, PostgreSQL database, and `.data/` directory.
+
+---
+
+## 7. Mandatory Pre-PR Verification Checklist
+
+Actually run every applicable check before finishing — **report exact results honestly and never claim checks you did not run**:
+
+- [ ] `ruff check` and `ruff format --check` pass (0 issues).
+- [ ] `mypy` (strict mode) passes (0 errors).
+- [ ] `pytest` passes against **real PostgreSQL**, covering:
+  - Cross-tenant isolation (Tenant B cannot read/write Tenant A's rows).
+  - Exact RBAC positive + negative permission cases.
+  - Standalone module behavior (with sibling modules disabled).
+  - Concurrency / idempotency / version conflict handling where applicable.
+- [ ] If migrations changed: `alembic heads` shows 1 head and clean upgrade from empty DB succeeds.
+- [ ] If frontend changed: OpenAPI client regenerated, `tsc --noEmit`, build, and tests pass; keyboard and mobile widths checked.
+- [ ] `git diff --stat` reviewed to confirm zero unrelated file changes.

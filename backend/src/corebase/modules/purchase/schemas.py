@@ -1,0 +1,192 @@
+"""Strict Pydantic schemas for Purchase Orders, Vendor Bills, and Payments."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Literal
+from uuid import UUID
+
+from pydantic import Field, field_serializer, field_validator
+
+from corebase.core.money import normalize_currency, parse_exact_decimal
+from corebase.core.schemas import StrictInput, StrictOutput
+
+PaymentMethod = Literal["bank_transfer", "cash", "card", "other"]
+
+
+class PurchaseLineInput(StrictInput):
+    item_code: str | None = Field(default=None, max_length=64)
+    description: str = Field(min_length=1, max_length=300)
+    unit: str = Field(default="EA", min_length=1, max_length=24)
+    quantity: str
+    unit_price: str
+    tax_rate: str = "0"
+
+    @field_validator("quantity")
+    @classmethod
+    def _v_qty(cls, v: str) -> str:
+        dec = parse_exact_decimal(v)
+        if dec <= 0:
+            raise ValueError("Quantity must be positive.")
+        return format(dec, "f")
+
+    @field_validator("unit_price")
+    @classmethod
+    def _v_price(cls, v: str) -> str:
+        dec = parse_exact_decimal(v)
+        if dec < 0:
+            raise ValueError("Unit price cannot be negative.")
+        return format(dec, "f")
+
+    @field_validator("tax_rate")
+    @classmethod
+    def _v_tax(cls, v: str) -> str:
+        dec = parse_exact_decimal(v)
+        if dec < 0 or dec > 100:
+            raise ValueError("Tax rate must be between 0 and 100.")
+        return format(dec, "f")
+
+
+class PurchaseLineOut(StrictOutput):
+    id: UUID
+    line_no: int
+    item_code: str | None
+    description: str
+    unit: str
+    quantity: Decimal
+    unit_price: Decimal
+    tax_rate: Decimal
+    line_subtotal: Decimal
+    line_tax: Decimal
+    line_total: Decimal
+
+    @field_serializer(
+        "quantity", "unit_price", "tax_rate", "line_subtotal", "line_tax", "line_total"
+    )
+    def _ser_dec(self, v: Decimal) -> str:
+        return format(v, "f")
+
+
+class PurchaseOrderCreate(StrictInput):
+    company_id: UUID
+    party_id: UUID
+    currency: str = Field(default="AZN", min_length=3, max_length=3)
+    notes: str | None = Field(default=None, max_length=2000)
+    lines: list[PurchaseLineInput] = Field(min_length=1, max_length=200)
+    idempotency_key: str | None = Field(default=None, max_length=120)
+
+    @field_validator("currency")
+    @classmethod
+    def _v_currency(cls, v: str) -> str:
+        return normalize_currency(v)
+
+
+class PurchaseOrderUpdate(StrictInput):
+    version: int = Field(ge=1)
+    notes: str | None = Field(default=None, max_length=2000)
+    lines: list[PurchaseLineInput] | None = Field(default=None, min_length=1, max_length=200)
+
+
+class PurchaseOrderReceive(StrictInput):
+    delivery_note: str | None = Field(default=None, max_length=500)
+
+
+class PurchaseOrderOut(StrictOutput):
+    id: UUID
+    company_id: UUID
+    party_id: UUID
+    order_number: str | None
+    currency: str
+    status: str
+    notes: str | None
+    delivery_note: str | None
+    subtotal: Decimal
+    tax_total: Decimal
+    grand_total: Decimal
+    confirmed_at: datetime | None
+    received_at: datetime | None
+    version: int
+    created_at: datetime
+    lines: list[PurchaseLineOut] = Field(default_factory=list)
+
+    @field_serializer("subtotal", "tax_total", "grand_total")
+    def _ser_tot(self, v: Decimal) -> str:
+        return format(v, "f")
+
+
+class VendorBillCreate(StrictInput):
+    company_id: UUID
+    party_id: UUID
+    vendor_ref: str | None = Field(default=None, max_length=120)
+    currency: str = Field(default="AZN", min_length=3, max_length=3)
+    due_date: date | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+    lines: list[PurchaseLineInput] = Field(min_length=1, max_length=200)
+    idempotency_key: str | None = Field(default=None, max_length=120)
+
+    @field_validator("currency")
+    @classmethod
+    def _v_currency(cls, v: str) -> str:
+        return normalize_currency(v)
+
+
+class SupplierPaymentCreate(StrictInput):
+    payment_date: date
+    amount: str
+    method: PaymentMethod = "bank_transfer"
+    reference: str | None = Field(default=None, max_length=120)
+    notes: str | None = Field(default=None, max_length=1000)
+    idempotency_key: str | None = Field(default=None, max_length=120)
+
+    @field_validator("amount")
+    @classmethod
+    def _v_amt(cls, v: str) -> str:
+        dec = parse_exact_decimal(v)
+        if dec <= 0:
+            raise ValueError("Payment amount must be positive.")
+        return format(dec, "f")
+
+
+class SupplierPaymentOut(StrictOutput):
+    id: UUID
+    company_id: UUID
+    bill_id: UUID
+    payment_date: date
+    amount: Decimal
+    currency: str
+    method: str
+    reference: str | None
+    notes: str | None
+    created_at: datetime
+
+    @field_serializer("amount")
+    def _ser_amt(self, v: Decimal) -> str:
+        return format(v, "f")
+
+
+class VendorBillOut(StrictOutput):
+    id: UUID
+    company_id: UUID
+    party_id: UUID
+    source_order_id: UUID | None
+    bill_number: str | None
+    vendor_ref: str | None
+    currency: str
+    status: str
+    bill_date: date | None
+    due_date: date | None
+    notes: str | None
+    subtotal: Decimal
+    tax_total: Decimal
+    grand_total: Decimal
+    amount_paid: Decimal
+    amount_due: Decimal
+    version: int
+    created_at: datetime
+    lines: list[PurchaseLineOut] = Field(default_factory=list)
+    payments: list[SupplierPaymentOut] = Field(default_factory=list)
+
+    @field_serializer("subtotal", "tax_total", "grand_total", "amount_paid", "amount_due")
+    def _ser_tot(self, v: Decimal) -> str:
+        return format(v, "f")

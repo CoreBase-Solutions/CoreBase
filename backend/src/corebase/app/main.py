@@ -1,0 +1,134 @@
+"""FastAPI application factory, module composition, SPA serving, and uvicorn launcher."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import uvicorn
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from corebase.core.admin_router import admin_router
+from corebase.core.config import get_settings
+from corebase.core.db import dispose_engines
+from corebase.core.errors import register_error_handlers
+from corebase.core.licensing import current_license
+from corebase.core.middleware import register_middlewares
+from corebase.core.router import router as core_router
+from corebase.localization.router import localization_router
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    yield
+    await dispose_engines()
+
+
+def _mount_business_modules(app: FastAPI) -> None:
+    cfg = get_settings()
+    enabled = {m.strip().lower() for m in cfg.modules}
+    lic = current_license(cfg)
+    if lic.mode == "licensed":
+        enabled &= set(lic.licensed_modules)
+    elif not lic.is_valid:
+        enabled = set()
+
+    if "crm" in enabled:
+        from corebase.modules.crm.router import crm_router
+
+        app.include_router(crm_router)
+
+    if "sales" in enabled:
+        from corebase.modules.sales.router import sales_router
+
+        app.include_router(sales_router)
+
+    if "invoicing" in enabled:
+        from corebase.modules.invoicing.router import invoicing_router
+
+        app.include_router(invoicing_router)
+
+    if "inventory" in enabled:
+        from corebase.modules.inventory.router import inventory_router
+
+        app.include_router(inventory_router)
+
+    if "purchase" in enabled:
+        from corebase.modules.purchase.router import purchase_router
+
+        app.include_router(purchase_router)
+
+    if "accounting" in enabled:
+        from corebase.connectors.accounting_drafts import accounting_localization_router
+        from corebase.modules.accounting.router import accounting_router
+
+        app.include_router(accounting_router)
+        app.include_router(accounting_localization_router)
+
+    if {"sales", "invoicing"}.issubset(enabled):
+        from corebase.connectors.sales_invoicing import sales_invoicing_router
+
+        app.include_router(sales_invoicing_router)
+
+    if {"purchase", "inventory"}.issubset(enabled):
+        from corebase.connectors.stock_handoff import purchase_inventory_router
+
+        app.include_router(purchase_inventory_router)
+
+    if {"sales", "inventory"}.issubset(enabled):
+        from corebase.connectors.stock_handoff import sales_inventory_router
+
+        app.include_router(sales_inventory_router)
+
+    if {"invoicing", "accounting"}.issubset(enabled):
+        from corebase.connectors.accounting_drafts import invoicing_accounting_router
+
+        app.include_router(invoicing_accounting_router)
+
+    if {"purchase", "accounting"}.issubset(enabled):
+        from corebase.connectors.accounting_drafts import purchase_accounting_router
+
+        app.include_router(purchase_accounting_router)
+
+
+def _mount_spa(app: FastAPI) -> None:
+    dist_dir = Path(get_settings().web_client_dir).resolve()
+    index_html = dist_dir / "index.html"
+    if not index_html.is_file():
+        return
+
+    assets_dir = dist_dir / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def _spa_fallback(full_path: str) -> FileResponse:
+        if full_path.startswith("api/") or full_path in ("docs", "redoc", "openapi.json"):
+            raise HTTPException(status_code=404, detail="Not found")
+        candidate = (dist_dir / full_path).resolve()
+        if candidate.is_file() and candidate.is_relative_to(dist_dir):
+            return FileResponse(candidate)
+        return FileResponse(index_html)
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="CoreBase API",
+        version="0.1.0",
+        lifespan=_lifespan,
+    )
+    register_middlewares(app)
+    register_error_handlers(app)
+    app.include_router(core_router)
+    app.include_router(admin_router)
+    app.include_router(localization_router)
+    _mount_business_modules(app)
+    _mount_spa(app)
+    return app
+
+
+def run() -> None:
+    uvicorn.run("corebase.app.main:create_app", factory=True, host="127.0.0.1", port=8000)

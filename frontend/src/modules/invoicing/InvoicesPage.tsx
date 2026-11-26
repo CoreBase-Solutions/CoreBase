@@ -1,0 +1,614 @@
+import { IconBan, IconCash, IconCheck, IconPlus, IconPrinter, IconReceiptRefund } from '@tabler/icons-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { api, extractErrorMessage } from '../../api/client';
+import type { components } from '../../api/schema';
+import { LineItemsEditor, emptyDraftLine } from '../../components/LineItemsEditor';
+import type { DraftLine } from '../../components/LineItemsEditor';
+import { formatMoney } from '../../components/money';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Input,
+  Modal,
+  PageHeader,
+  Pagination,
+  Select,
+} from '../../components/ui';
+import { useT } from '../../i18n';
+
+type InvoiceOut = components['schemas']['InvoiceOut'];
+const PAGE_SIZE = 20;
+
+export function InvoicesPage({
+  permissions,
+  activeCompanyId,
+}: {
+  permissions: string[];
+  activeCompanyId: string | null;
+}) {
+  const { t } = useT();
+  const qc = useQueryClient();
+  const canWrite = permissions.includes('invoicing.invoice.write');
+  const canPay = permissions.includes('invoicing.payment.write');
+
+  const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'issued' | 'partially_paid' | 'paid'>('all');
+  const [offset, setOffset] = useState(0);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [payInvoice, setPayInvoice] = useState<InvoiceOut | null>(null);
+  const [viewInvoice, setViewInvoice] = useState<InvoiceOut | null>(null);
+  const [error, setError] = useState('');
+
+  const [partyId, setPartyId] = useState('');
+  const [currency, setCurrency] = useState('AZN');
+  const [dueDate, setDueDate] = useState('');
+  const [lines, setLines] = useState<DraftLine[]>([emptyDraftLine()]);
+  const [idemKey, setIdemKey] = useState('');
+
+  const [payAmount, setPayAmount] = useState('');
+  const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [payMethod, setPayMethod] = useState<'bank_transfer' | 'cash' | 'card' | 'other'>('bank_transfer');
+  const [payRef, setPayRef] = useState('');
+  const [payIdemKey, setPayIdemKey] = useState('');
+
+  const summaryQ = useQuery({
+    queryKey: ['invoicing', 'summary'],
+    queryFn: async () => {
+      const { data, error: err } = await api.GET('/api/v1/invoicing/summary');
+      if (err) throw err;
+      return data;
+    },
+  });
+
+  const invoicesQ = useQuery({
+    queryKey: ['invoicing', 'invoices', statusFilter, offset],
+    queryFn: async () => {
+      const { data, error: err } = await api.GET('/api/v1/invoicing/invoices', {
+        params: {
+          query: {
+            status: statusFilter === 'all' ? undefined : statusFilter,
+            limit: PAGE_SIZE,
+            offset,
+          },
+        },
+      });
+      if (err) throw err;
+      return data;
+    },
+  });
+
+  const partiesQ = useQuery({
+    queryKey: ['parties', 'lookup'],
+    enabled: permissions.includes('core.party.read'),
+    queryFn: async () => {
+      const { data, error: err } = await api.GET('/api/v1/parties', {
+        params: { query: { limit: 100 } },
+      });
+      if (err) throw err;
+      return data.items;
+    },
+  });
+
+  const createInvoice = useMutation({
+    mutationFn: async () => {
+      if (!activeCompanyId) throw new Error('Select a legal company first.');
+      const { data, error: err } = await api.POST('/api/v1/invoicing/invoices', {
+        body: {
+          company_id: activeCompanyId,
+          party_id: partyId,
+          currency: currency.trim().toUpperCase(),
+          due_date: dueDate || null,
+          idempotency_key: idemKey,
+          lines: lines.map((ln) => ({
+            item_code: ln.item_code.trim() || null,
+            description: ln.description.trim(),
+            unit: ln.unit.trim() || 'EA',
+            quantity: ln.quantity.trim(),
+            unit_price: ln.unit_price.trim(),
+            tax_rate: ln.tax_rate.trim() || '0',
+          })),
+        },
+      });
+      if (err) throw err;
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['invoicing'] });
+      setCreateOpen(false);
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+  });
+
+  const issueInvoice = useMutation({
+    mutationFn: async (invoiceId: string) => {
+      const { data, error: err } = await api.POST('/api/v1/invoicing/invoices/{invoice_id}/issue', {
+        params: { path: { invoice_id: invoiceId } },
+      });
+      if (err) throw err;
+      return data;
+    },
+    onSuccess: () => {
+      setError('');
+      qc.invalidateQueries({ queryKey: ['invoicing'] });
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+  });
+
+  const voidInvoice = useMutation({
+    mutationFn: async (invoiceId: string) => {
+      const { data, error: err } = await api.POST('/api/v1/invoicing/invoices/{invoice_id}/void', {
+        params: { path: { invoice_id: invoiceId } },
+      });
+      if (err) throw err;
+      return data;
+    },
+    onSuccess: () => {
+      setError('');
+      qc.invalidateQueries({ queryKey: ['invoicing'] });
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+  });
+
+  const creditNote = useMutation({
+    mutationFn: async (invoiceId: string) => {
+      const { data, error: err } = await api.POST(
+        '/api/v1/invoicing/invoices/{invoice_id}/credit-note',
+        {
+          params: { path: { invoice_id: invoiceId } },
+        },
+      );
+      if (err) throw err;
+      return data;
+    },
+    onSuccess: () => {
+      setError('');
+      qc.invalidateQueries({ queryKey: ['invoicing'] });
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+  });
+
+  const recordPayment = useMutation({
+    mutationFn: async () => {
+      if (!payInvoice) throw new Error('Select an invoice.');
+      const { data, error: err } = await api.POST('/api/v1/invoicing/invoices/{invoice_id}/payments', {
+        params: { path: { invoice_id: payInvoice.id } },
+        body: {
+          payment_date: payDate,
+          amount: payAmount.trim(),
+          method: payMethod,
+          reference: payRef.trim() || null,
+          idempotency_key: payIdemKey,
+        },
+      });
+      if (err) throw err;
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['invoicing'] });
+      setPayInvoice(null);
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+  });
+
+  const parties = partiesQ.data ?? [];
+  const partyById = new Map(parties.map((p) => [p.id, p]));
+  const partyNames = new Map(parties.map((p) => [p.id, p.name]));
+  const items = invoicesQ.data?.items ?? [];
+  const total = invoicesQ.data?.total ?? 0;
+  const summaries = summaryQ.data ?? [];
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        pretitle={t('Invoicing')}
+        title={t('Invoices')}
+        actions={
+          canWrite && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setError('');
+                setPartyId(parties[0]?.id ?? '');
+                setCurrency('AZN');
+                setDueDate('');
+                setLines([emptyDraftLine()]);
+                setIdemKey(`inv-${crypto.randomUUID()}`);
+                setCreateOpen(true);
+              }}
+            >
+              <IconPlus size={16} />
+              {t('New Invoice')}
+            </Button>
+          )
+        }
+      />
+
+      {summaries.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 no-print">
+          {summaries.map((s) => (
+            <Card key={s.currency} className="p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
+                <span>Open Receivables ({s.currency})</span>
+                <Badge tone={s.overdue_count > 0 ? 'danger' : 'primary'}>
+                  {s.open_count} open
+                </Badge>
+              </div>
+              <div className="mt-2 text-xl font-semibold text-ink tabular-nums">
+                {formatMoney(s.total_due, s.currency)}
+              </div>
+              {s.overdue_count > 0 && (
+                <div className="mt-1 text-xs text-danger tabular-nums">
+                  {s.overdue_count} overdue · {formatMoney(s.overdue_due, s.currency)}
+                </div>
+              )}
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Card className="no-print">
+        <div className="px-5 py-3.5 border-b border-border flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex flex-wrap rounded-md border border-border overflow-hidden text-xs">
+            {(['all', 'draft', 'issued', 'partially_paid', 'paid'] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(key);
+                  setOffset(0);
+                }}
+                className={`px-3 h-8 font-medium capitalize cursor-pointer ${
+                  statusFilter === key
+                    ? 'bg-primary-soft text-primary'
+                    : 'bg-surface text-ink-muted hover:text-ink'
+                }`}
+              >
+                {key.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {error && !createOpen && !payInvoice && (
+          <div className="p-4">
+            <Alert>{error}</Alert>
+          </div>
+        )}
+
+        {items.length === 0 && !invoicesQ.isLoading ? (
+          <EmptyState title={t('No records found')} />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <th className="px-5 py-2.5">Invoice #</th>
+                  <th className="px-4 py-2.5">Customer</th>
+                  <th className="px-4 py-2.5">{t('Status')}</th>
+                  <th className="px-4 py-2.5 text-right">Total</th>
+                  <th className="px-4 py-2.5 text-right">Due</th>
+                  <th className="px-4 py-2.5 text-right">{t('Actions')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border text-sm">
+                {items.map((inv) => {
+                  const tone =
+                    inv.status === 'paid'
+                      ? 'success'
+                      : inv.status === 'partially_paid'
+                        ? 'warning'
+                        : inv.status === 'issued'
+                          ? 'primary'
+                          : inv.status === 'void'
+                            ? 'danger'
+                            : 'neutral';
+                  return (
+                    <tr key={inv.id} className="hover:bg-surface-subtle/60">
+                      <td className="px-5 py-3">
+                        <div className="font-medium tabular-nums text-ink">
+                          {inv.invoice_number ?? 'Draft'}
+                        </div>
+                        {inv.doc_type === 'credit_note' && (
+                          <span className="text-[11px] text-warning font-medium">Credit Note</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-ink-muted">
+                        {partyNames.get(inv.party_id) ?? inv.party_id.slice(0, 8)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge tone={tone}>{inv.status.replace('_', ' ')}</Badge>
+                      </td>
+                      <td className="px-4 py-3 text-right font-medium tabular-nums text-ink">
+                        {formatMoney(inv.grand_total, inv.currency)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-ink-muted">
+                        {formatMoney(inv.amount_due, inv.currency)}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex gap-1.5">
+                          <Button size="sm" variant="ghost" onClick={() => setViewInvoice(inv)}>
+                            <IconPrinter size={14} />
+                          </Button>
+                          {canWrite && inv.status === 'draft' && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                disabled={issueInvoice.isPending}
+                                onClick={() => issueInvoice.mutate(inv.id)}
+                              >
+                                <IconCheck size={14} />
+                                Issue
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={voidInvoice.isPending}
+                                onClick={() => voidInvoice.mutate(inv.id)}
+                                title="Void draft"
+                              >
+                                <IconBan size={14} />
+                              </Button>
+                            </>
+                          )}
+                          {canWrite &&
+                            inv.doc_type === 'invoice' &&
+                            (inv.status === 'issued' ||
+                              inv.status === 'partially_paid' ||
+                              inv.status === 'paid') && (
+                              <Button
+                                size="sm"
+                                disabled={creditNote.isPending}
+                                onClick={() => creditNote.mutate(inv.id)}
+                                title="Issue Credit Note"
+                              >
+                                <IconReceiptRefund size={14} />
+                                Credit
+                              </Button>
+                            )}
+                          {canWrite &&
+                            inv.doc_type === 'invoice' &&
+                            inv.status === 'issued' &&
+                            Number(inv.amount_paid) === 0 && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={voidInvoice.isPending}
+                                onClick={() => voidInvoice.mutate(inv.id)}
+                                title="Void invoice"
+                              >
+                                <IconBan size={14} />
+                              </Button>
+                            )}
+                          {canPay &&
+                            inv.doc_type === 'invoice' &&
+                            (inv.status === 'issued' || inv.status === 'partially_paid') && (
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                onClick={() => {
+                                  setError('');
+                                  setPayAmount(inv.amount_due);
+                                  setPayRef('');
+                                  setPayIdemKey(`pay-${crypto.randomUUID()}`);
+                                  setPayInvoice(inv);
+                                }}
+                              >
+                                <IconCash size={14} />
+                                Record Payment
+                              </Button>
+                            )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <Pagination
+          total={total}
+          limit={PAGE_SIZE}
+          offset={offset}
+          onChange={setOffset}
+          prevLabel={t('Previous')}
+          nextLabel={t('Next')}
+        />
+      </Card>
+
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t('New Invoice')}>
+        <form
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            setError('');
+            createInvoice.mutate();
+          }}
+          className="space-y-4"
+        >
+          {error && <Alert>{error}</Alert>}
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="Customer" required>
+              <Select required value={partyId} onChange={(e) => setPartyId(e.target.value)}>
+                {parties.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label={t('Currency')} required>
+              <Input
+                required
+                maxLength={3}
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+              />
+            </Field>
+            <Field label="Due date">
+              <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            </Field>
+          </div>
+          <LineItemsEditor lines={lines} onChange={setLines} />
+          <div className="flex justify-end gap-2 pt-3 border-t border-border">
+            <Button onClick={() => setCreateOpen(false)}>{t('Cancel')}</Button>
+            <Button type="submit" variant="primary" disabled={createInvoice.isPending}>
+              {t('Create')}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={payInvoice !== null}
+        onClose={() => setPayInvoice(null)}
+        title={`Record Payment · ${payInvoice?.invoice_number ?? ''}`}
+      >
+        <form
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            setError('');
+            recordPayment.mutate();
+          }}
+          className="space-y-3.5"
+        >
+          {error && <Alert>{error}</Alert>}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={`Amount (${payInvoice?.currency ?? ''})`} required>
+              <Input
+                required
+                className="tabular-nums"
+                value={payAmount}
+                onChange={(e) => setPayAmount(e.target.value)}
+              />
+            </Field>
+            <Field label="Payment date" required>
+              <Input
+                type="date"
+                required
+                value={payDate}
+                onChange={(e) => setPayDate(e.target.value)}
+              />
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Method">
+              <Select
+                value={payMethod}
+                onChange={(e) =>
+                  setPayMethod(e.target.value as 'bank_transfer' | 'cash' | 'card' | 'other')
+                }
+              >
+                <option value="bank_transfer">Bank transfer</option>
+                <option value="cash">Cash</option>
+                <option value="card">Card</option>
+                <option value="other">Other</option>
+              </Select>
+            </Field>
+            <Field label="Reference">
+              <Input value={payRef} onChange={(e) => setPayRef(e.target.value)} />
+            </Field>
+          </div>
+          <div className="flex justify-end gap-2 pt-3 border-t border-border">
+            <Button onClick={() => setPayInvoice(null)}>{t('Cancel')}</Button>
+            <Button type="submit" variant="primary" disabled={recordPayment.isPending}>
+              {t('Save')}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={viewInvoice !== null}
+        onClose={() => setViewInvoice(null)}
+        title={
+          viewInvoice?.doc_type === 'credit_note'
+            ? `Credit Note · ${viewInvoice.invoice_number ?? 'Draft'}`
+            : `Qaimə-Faktura / Invoice · ${viewInvoice?.invoice_number ?? 'Draft'}`
+        }
+      >
+        {viewInvoice && (
+          <div className="space-y-4 text-sm">
+            <div className="flex justify-between text-xs text-ink-muted">
+              <div>
+                <div className="font-semibold text-ink text-sm">
+                  {partyNames.get(viewInvoice.party_id) ?? viewInvoice.party_id}
+                </div>
+                {partyById.get(viewInvoice.party_id)?.tax_id && (
+                  <div className="font-mono">
+                    VÖEN: {partyById.get(viewInvoice.party_id)?.tax_id}
+                  </div>
+                )}
+                {viewInvoice.issue_date && <div>Issued: {viewInvoice.issue_date}</div>}
+                {viewInvoice.due_date && <div>Due: {viewInvoice.due_date}</div>}
+              </div>
+              <div className="text-right">
+                <Badge tone="primary">{viewInvoice.status.replace('_', ' ')}</Badge>
+              </div>
+            </div>
+
+            <table className="w-full text-left border-collapse text-xs border border-border">
+              <thead>
+                <tr className="bg-surface-subtle border-b border-border text-ink-muted">
+                  <th className="px-2.5 py-2">Description</th>
+                  <th className="px-2.5 py-2 text-right">Qty</th>
+                  <th className="px-2.5 py-2 text-right">Price</th>
+                  <th className="px-2.5 py-2 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {(viewInvoice.lines ?? []).map((ln) => (
+                  <tr key={ln.id}>
+                    <td className="px-2.5 py-2 text-ink">{ln.description}</td>
+                    <td className="px-2.5 py-2 text-right tabular-nums">{ln.quantity}</td>
+                    <td className="px-2.5 py-2 text-right tabular-nums">
+                      {formatMoney(ln.unit_price, viewInvoice.currency)}
+                    </td>
+                    <td className="px-2.5 py-2 text-right tabular-nums font-medium">
+                      {formatMoney(ln.line_total, viewInvoice.currency)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="flex justify-end">
+              <div className="w-56 space-y-1 text-xs tabular-nums">
+                <div className="flex justify-between text-ink-muted">
+                  <span>Subtotal</span>
+                  <span>{formatMoney(viewInvoice.subtotal, viewInvoice.currency)}</span>
+                </div>
+                <div className="flex justify-between text-ink-muted">
+                  <span>Tax</span>
+                  <span>{formatMoney(viewInvoice.tax_total, viewInvoice.currency)}</span>
+                </div>
+                <div className="flex justify-between font-semibold text-ink text-sm pt-1 border-t border-border">
+                  <span>Total</span>
+                  <span>{formatMoney(viewInvoice.grand_total, viewInvoice.currency)}</span>
+                </div>
+                <div className="flex justify-between text-ink-muted">
+                  <span>Balance Due</span>
+                  <span>{formatMoney(viewInvoice.amount_due, viewInvoice.currency)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-border no-print">
+              <Button onClick={() => setViewInvoice(null)}>{t('Cancel')}</Button>
+              <Button variant="primary" onClick={() => window.print()}>
+                <IconPrinter size={15} />
+                Print
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}

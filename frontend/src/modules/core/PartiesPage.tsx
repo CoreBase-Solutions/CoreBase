@@ -1,0 +1,334 @@
+import { IconPencil, IconPlus, IconSearch } from '@tabler/icons-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { api, extractErrorMessage } from '../../api/client';
+import type { components } from '../../api/schema';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Input,
+  Modal,
+  PageHeader,
+  Pagination,
+  Select,
+} from '../../components/ui';
+import { useT } from '../../i18n';
+
+type PartyOut = components['schemas']['PartyOut'];
+
+const PAGE_SIZE = 20;
+
+export function PartiesPage({ permissions }: { permissions: string[] }) {
+  const { t } = useT();
+  const qc = useQueryClient();
+  const canWrite = permissions.includes('core.party.write');
+
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'customer' | 'vendor'>('all');
+  const [offset, setOffset] = useState(0);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<PartyOut | null>(null);
+  const [formError, setFormError] = useState('');
+
+  const [partyType, setPartyType] = useState<'organization' | 'person'>('organization');
+  const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [taxId, setTaxId] = useState('');
+  const [isCustomer, setIsCustomer] = useState(true);
+  const [isVendor, setIsVendor] = useState(false);
+
+  const listQ = useQuery({
+    queryKey: ['parties', search, roleFilter, offset],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/parties', {
+        params: {
+          query: {
+            search: search.trim() || undefined,
+            is_customer: roleFilter === 'customer' ? true : undefined,
+            is_vendor: roleFilter === 'vendor' ? true : undefined,
+            limit: PAGE_SIZE,
+            offset,
+          },
+        },
+      });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      if (editing) {
+        const { data, error } = await api.PATCH('/api/v1/parties/{party_id}', {
+          params: { path: { party_id: editing.id } },
+          body: {
+            version: editing.version,
+            name: name.trim(),
+            code: code.trim() || null,
+            email: email.trim() || null,
+            phone: phone.trim() || null,
+            tax_id: taxId.trim() || null,
+            is_customer: isCustomer,
+            is_vendor: isVendor,
+          },
+        });
+        if (error) throw error;
+        return data;
+      }
+      const { data, error } = await api.POST('/api/v1/parties', {
+        body: {
+          party_type: partyType,
+          name: name.trim(),
+          code: code.trim() || null,
+          email: email.trim() || null,
+          phone: phone.trim() || null,
+          tax_id: taxId.trim() || null,
+          is_customer: isCustomer,
+          is_vendor: isVendor,
+        },
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['parties'] });
+      setModalOpen(false);
+      setEditing(null);
+    },
+    onError: (err) => setFormError(extractErrorMessage(err)),
+  });
+
+  function openCreate() {
+    setEditing(null);
+    setFormError('');
+    setPartyType('organization');
+    setName('');
+    setCode('');
+    setEmail('');
+    setPhone('');
+    setTaxId('');
+    setIsCustomer(true);
+    setIsVendor(false);
+    setModalOpen(true);
+  }
+
+  function openEdit(party: PartyOut) {
+    setEditing(party);
+    setFormError('');
+    setPartyType(party.party_type === 'person' ? 'person' : 'organization');
+    setName(party.name);
+    setCode(party.code ?? '');
+    setEmail(party.email ?? '');
+    setPhone(party.phone ?? '');
+    setTaxId(party.tax_id ?? '');
+    setIsCustomer(party.is_customer);
+    setIsVendor(party.is_vendor);
+    setModalOpen(true);
+  }
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setFormError('');
+    saveMutation.mutate();
+  }
+
+  const items = listQ.data?.items ?? [];
+  const total = listQ.data?.total ?? 0;
+
+  return (
+    <div>
+      <PageHeader
+        pretitle={t('Workspace')}
+        title={t('Parties')}
+        actions={
+          canWrite && (
+            <Button variant="primary" onClick={openCreate}>
+              <IconPlus size={16} />
+              {t('New Party')}
+            </Button>
+          )
+        }
+      />
+
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-border">
+          <div className="inline-flex rounded-md border border-border overflow-hidden text-xs">
+            {(['all', 'customer', 'vendor'] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  setRoleFilter(key);
+                  setOffset(0);
+                }}
+                className={`px-3 h-8 font-medium cursor-pointer ${
+                  roleFilter === key
+                    ? 'bg-primary-soft text-primary'
+                    : 'bg-surface text-ink-muted hover:text-ink'
+                }`}
+              >
+                {key === 'all' ? t('All') : key === 'customer' ? t('Customers') : t('Vendors')}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <IconSearch
+              size={15}
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle"
+            />
+            <Input
+              className="pl-8 h-8 text-xs"
+              placeholder={`${t('Search')}…`}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setOffset(0);
+              }}
+            />
+          </div>
+        </div>
+
+        {listQ.isError && (
+          <div className="p-4">
+            <Alert>{extractErrorMessage(listQ.error)}</Alert>
+          </div>
+        )}
+
+        {items.length === 0 && !listQ.isLoading ? (
+          <EmptyState title={t('No records found')} />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <th className="px-5 py-2.5">{t('Name')}</th>
+                  <th className="px-4 py-2.5">{t('Code')}</th>
+                  <th className="px-4 py-2.5">{t('Type')}</th>
+                  <th className="px-4 py-2.5">{t('Role')}</th>
+                  <th className="px-4 py-2.5">{t('Email')}</th>
+                  <th className="px-4 py-2.5">{t('Tax ID')}</th>
+                  {canWrite && <th className="px-4 py-2.5 text-right">{t('Actions')}</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border text-sm">
+                {items.map((p) => (
+                  <tr key={p.id} className="hover:bg-surface-subtle/60">
+                    <td className="px-5 py-3 font-medium text-ink">{p.name}</td>
+                    <td className="px-4 py-3 text-ink-muted tabular-nums">{p.code ?? '—'}</td>
+                    <td className="px-4 py-3 text-ink-muted">
+                      {p.party_type === 'person' ? t('Person') : t('Organization')}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        {p.is_customer && <Badge tone="primary">{t('Customers')}</Badge>}
+                        {p.is_vendor && <Badge tone="warning">{t('Vendors')}</Badge>}
+                        {!p.is_customer && !p.is_vendor && <Badge>—</Badge>}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-ink-muted">{p.email ?? '—'}</td>
+                    <td className="px-4 py-3 text-ink-muted tabular-nums">{p.tax_id ?? '—'}</td>
+                    {canWrite && (
+                      <td className="px-4 py-3 text-right">
+                        <Button size="sm" variant="ghost" onClick={() => openEdit(p)}>
+                          <IconPencil size={14} />
+                          {t('Edit')}
+                        </Button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <Pagination
+          total={total}
+          limit={PAGE_SIZE}
+          offset={offset}
+          onChange={setOffset}
+          prevLabel={t('Previous')}
+          nextLabel={t('Next')}
+        />
+      </Card>
+
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editing ? t('Edit Party') : t('New Party')}
+      >
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          {formError && <Alert>{formError}</Alert>}
+
+          {!editing && (
+            <Field label={t('Type')}>
+              <Select
+                value={partyType}
+                onChange={(e) => setPartyType(e.target.value as 'organization' | 'person')}
+              >
+                <option value="organization">{t('Organization')}</option>
+                <option value="person">{t('Person')}</option>
+              </Select>
+            </Field>
+          )}
+
+          <Field label={t('Name')} required>
+            <Input required value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('Code')}>
+              <Input value={code} onChange={(e) => setCode(e.target.value)} />
+            </Field>
+            <Field label={t('Tax ID')}>
+              <Input value={taxId} onChange={(e) => setTaxId(e.target.value)} />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('Email')}>
+              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </Field>
+            <Field label={t('Phone')}>
+              <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </Field>
+          </div>
+
+          <div className="flex items-center gap-5 pt-1">
+            <label className="inline-flex items-center gap-2 text-sm text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isCustomer}
+                onChange={(e) => setIsCustomer(e.target.checked)}
+              />
+              {t('Customers')}
+            </label>
+            <label className="inline-flex items-center gap-2 text-sm text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isVendor}
+                onChange={(e) => setIsVendor(e.target.checked)}
+              />
+              {t('Vendors')}
+            </label>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-border">
+            <Button onClick={() => setModalOpen(false)}>{t('Cancel')}</Button>
+            <Button type="submit" variant="primary" disabled={saveMutation.isPending}>
+              {editing ? t('Save') : t('Create')}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

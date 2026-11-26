@@ -1,0 +1,19 @@
+[Unit]
+Description=CoreBase ERP Background Outbox Worker
+After=network.target postgresql.service corebase.service
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=corebase
+Group=corebase
+WorkingDirectory=/opt/corebase/backend
+EnvironmentFile=/etc/corebase/app.env
+ExecStart=/opt/corebase/backend/.venv/bin/python -c "import asyncio; from corebase.core.worker import worker_loop; asyncio.run(worker_loop({}))"
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

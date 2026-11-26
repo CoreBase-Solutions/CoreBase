@@ -1,23 +1,19 @@
 [Unit]
-Description=CoreBase application
+Description=CoreBase ERP API & Web Application
 After=network.target postgresql.service
+Requires=postgresql.service
 
 [Service]
 Type=simple
 User=corebase
 Group=corebase
-WorkingDirectory=/opt/corebase/current
+WorkingDirectory=/opt/corebase/backend
 EnvironmentFile=/etc/corebase/app.env
-ExecStart=/opt/corebase/venv/bin/python -m corebase_application.runtime --host 127.0.0.1 --port 8000
+ExecStart=/opt/corebase/backend/.venv/bin/uvicorn corebase.app.main:create_app --factory --host 127.0.0.1 --port 8000 --workers 2
 Restart=on-failure
 RestartSec=5
-TimeoutStopSec=30
-UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths=/var/lib/corebase
 
 [Install]
 WantedBy=multi-user.target

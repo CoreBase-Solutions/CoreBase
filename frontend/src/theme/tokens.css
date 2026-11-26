@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+/*
+ * CoreBase Design System — Tabler Design Language + Two-Level Vertical Tabs
+ * Single source of truth for palette, spacing, typography, and borders.
+ */
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Tabler neutral & surface tokens */
+  --color-canvas: #f6f8fb;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f8fafc;
+  --color-border: #e6e7e9;
+  --color-border-strong: #d1d5db;
+
+  /* Tabler dark rail tokens */
+  --color-rail: #182433;
+  --color-rail-hover: #233347;
+  --color-rail-active: #206bc4;
+  --color-rail-text: #9fb3c8;
+
+  /* Tabler ink tokens */
+  --color-ink: #182433;
+  --color-ink-muted: #667382;
+  --color-ink-subtle: #929dab;
+
+  /* Tabler semantic accents */
+  --color-primary: #206bc4;
+  --color-primary-hover: #1b5aa6;
+  --color-primary-soft: #eef5fc;
+
+  --color-success: #2fb344;
+  --color-success-soft: #eaf7ec;
+
+  --color-warning: #f76707;
+  --color-warning-soft: #fef0e6;
+
+  --color-danger: #d63939;
+  --color-danger-soft: #fbeaea;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

@@ -1,0 +1,330 @@
+import { IconCheck, IconFileInvoice, IconPackageExport, IconTruckDelivery } from '@tabler/icons-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { api, extractErrorMessage } from '../../api/client';
+import { formatMoney } from '../../components/money';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Modal,
+  PageHeader,
+  Pagination,
+  Select,
+} from '../../components/ui';
+import { useT } from '../../i18n';
+
+const PAGE_SIZE = 20;
+
+export function OrdersPage({
+  permissions,
+  onInvoiceCreated,
+}: {
+  permissions: string[];
+  onInvoiceCreated: () => void;
+}) {
+  const { t } = useT();
+  const qc = useQueryClient();
+  const canWrite = permissions.includes('sales.order.write');
+  const canInvoice = permissions.includes('invoicing.invoice.write');
+  const canShipStock = permissions.includes('inventory.stock.write');
+
+  const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'confirmed' | 'delivered'>(
+    'all',
+  );
+  const [offset, setOffset] = useState(0);
+  const [shipOrderId, setShipOrderId] = useState<string | null>(null);
+  const [shipWhId, setShipWhId] = useState('');
+  const [error, setError] = useState('');
+
+  const ordersQ = useQuery({
+    queryKey: ['sales', 'orders', statusFilter, offset],
+    queryFn: async () => {
+      const { data, error: err } = await api.GET('/api/v1/sales/orders', {
+        params: {
+          query: {
+            status: statusFilter === 'all' ? undefined : statusFilter,
+            limit: PAGE_SIZE,
+            offset,
+          },
+        },
+      });
+      if (err) throw err;
+      return data;
+    },
+  });
+
+  const partiesQ = useQuery({
+    queryKey: ['parties', 'lookup'],
+    enabled: permissions.includes('core.party.read'),
+    queryFn: async () => {
+      const { data, error: err } = await api.GET('/api/v1/parties', {
+        params: { query: { limit: 100 } },
+      });
+      if (err) throw err;
+      return data.items;
+    },
+  });
+
+  const warehousesQ = useQuery({
+    queryKey: ['inventory', 'warehouses'],
+    enabled: canShipStock,
+    queryFn: async () => {
+      const { data, error: err } = await api.GET('/api/v1/inventory/warehouses');
+      if (err) throw err;
+      return data;
+    },
+  });
+
+  const confirmOrder = useMutation({
+    mutationFn: async (orderId: string) => {
+      const { data, error: err } = await api.POST('/api/v1/sales/orders/{order_id}/confirm', {
+        params: { path: { order_id: orderId } },
+      });
+      if (err) throw err;
+      return data;
+    },
+    onSuccess: () => {
+      setError('');
+      qc.invalidateQueries({ queryKey: ['sales', 'orders'] });
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+  });
+
+  const deliverOrder = useMutation({
+    mutationFn: async (orderId: string) => {
+      const { data, error: err } = await api.POST('/api/v1/sales/orders/{order_id}/deliver', {
+        params: { path: { order_id: orderId } },
+      });
+      if (err) throw err;
+      return data;
+    },
+    onSuccess: () => {
+      setError('');
+      qc.invalidateQueries({ queryKey: ['sales', 'orders'] });
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+  });
+
+  const shipFromStock = useMutation({
+    mutationFn: async () => {
+      if (!shipOrderId || !shipWhId) throw new Error('Select a warehouse.');
+      const { data, error: err } = await api.POST(
+        '/api/v1/sales/orders/{order_id}/ship-from-inventory',
+        {
+          params: { path: { order_id: shipOrderId } },
+          body: { warehouse_id: shipWhId },
+        },
+      );
+      if (err) throw err;
+      return data;
+    },
+    onSuccess: () => {
+      setError('');
+      setShipOrderId(null);
+      qc.invalidateQueries({ queryKey: ['sales', 'orders'] });
+      qc.invalidateQueries({ queryKey: ['inventory'] });
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+  });
+
+  const createInvoice = useMutation({
+    mutationFn: async (orderId: string) => {
+      const { data, error: err } = await api.POST('/api/v1/sales/orders/{order_id}/create-invoice', {
+        params: { path: { order_id: orderId } },
+      });
+      if (err) throw err;
+      return data;
+    },
+    onSuccess: () => {
+      setError('');
+      qc.invalidateQueries({ queryKey: ['invoicing'] });
+      onInvoiceCreated();
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+  });
+
+  const warehouses = warehousesQ.data ?? [];
+  const partyNames = new Map((partiesQ.data ?? []).map((p) => [p.id, p.name]));
+  const items = ordersQ.data?.items ?? [];
+  const total = ordersQ.data?.total ?? 0;
+
+  return (
+    <div>
+      <PageHeader pretitle={t('Sales')} title={t('Orders')} />
+
+      <Card>
+        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3">
+          <div className="inline-flex rounded-md border border-border overflow-hidden text-xs">
+            {(['all', 'draft', 'confirmed', 'delivered'] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(key);
+                  setOffset(0);
+                }}
+                className={`px-3 h-8 font-medium capitalize cursor-pointer ${
+                  statusFilter === key
+                    ? 'bg-primary-soft text-primary'
+                    : 'bg-surface text-ink-muted hover:text-ink'
+                }`}
+              >
+                {key}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {error && (
+          <div className="p-4">
+            <Alert>{error}</Alert>
+          </div>
+        )}
+
+        {items.length === 0 && !ordersQ.isLoading ? (
+          <EmptyState title={t('No records found')} />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <th className="px-5 py-2.5">Order #</th>
+                  <th className="px-4 py-2.5">Customer</th>
+                  <th className="px-4 py-2.5">{t('Status')}</th>
+                  <th className="px-4 py-2.5 text-right">Total</th>
+                  <th className="px-4 py-2.5 text-right">{t('Actions')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border text-sm">
+                {items.map((o) => {
+                  const tone =
+                    o.status === 'delivered'
+                      ? 'success'
+                      : o.status === 'confirmed'
+                        ? 'primary'
+                        : o.status === 'cancelled'
+                          ? 'danger'
+                          : 'neutral';
+                  return (
+                    <tr key={o.id} className="hover:bg-surface-subtle/60">
+                      <td className="px-5 py-3 font-medium tabular-nums text-ink">
+                        {o.order_number ?? 'Draft'}
+                      </td>
+                      <td className="px-4 py-3 text-ink-muted">
+                        {partyNames.get(o.party_id) ?? o.party_id.slice(0, 8)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge tone={tone}>{o.status}</Badge>
+                      </td>
+                      <td className="px-4 py-3 text-right font-medium tabular-nums text-ink">
+                        {formatMoney(o.grand_total, o.currency)}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex gap-1.5">
+                          {canWrite && o.status === 'draft' && (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              disabled={confirmOrder.isPending}
+                              onClick={() => confirmOrder.mutate(o.id)}
+                            >
+                              <IconCheck size={14} />
+                              Confirm
+                            </Button>
+                          )}
+                          {canWrite && o.status === 'confirmed' && (
+                            <Button
+                              size="sm"
+                              disabled={deliverOrder.isPending}
+                              onClick={() => deliverOrder.mutate(o.id)}
+                            >
+                              <IconTruckDelivery size={14} />
+                              Deliver
+                            </Button>
+                          )}
+                          {canShipStock && o.status === 'confirmed' && warehouses.length > 0 && (
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                setError('');
+                                setShipWhId(warehouses[0]?.id ?? '');
+                                setShipOrderId(o.id);
+                              }}
+                            >
+                              <IconPackageExport size={14} />
+                              Ship Stock
+                            </Button>
+                          )}
+                          {canInvoice && (o.status === 'confirmed' || o.status === 'delivered') && (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              disabled={createInvoice.isPending}
+                              onClick={() => createInvoice.mutate(o.id)}
+                            >
+                              <IconFileInvoice size={14} />
+                              Create Invoice
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <Pagination
+          total={total}
+          limit={PAGE_SIZE}
+          offset={offset}
+          onChange={setOffset}
+          prevLabel={t('Previous')}
+          nextLabel={t('Next')}
+        />
+      </Card>
+
+      <Modal
+        open={shipOrderId !== null}
+        onClose={() => setShipOrderId(null)}
+        title="Ship Sales Order from Warehouse"
+      >
+        <form
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            setError('');
+            shipFromStock.mutate();
+          }}
+          className="space-y-3.5"
+        >
+          {error && <Alert>{error}</Alert>}
+          <Field label="Warehouse" required>
+            <Select required value={shipWhId} onChange={(e) => setShipWhId(e.target.value)}>
+              {warehouses.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.code} · {w.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <p className="text-xs text-ink-muted">
+            Matches order line item codes against Inventory product SKUs and records an outbound shipment.
+          </p>
+          <div className="flex justify-end gap-2 pt-3 border-t border-border">
+            <Button onClick={() => setShipOrderId(null)}>{t('Cancel')}</Button>
+            <Button type="submit" variant="primary" disabled={shipFromStock.isPending}>
+              Ship Stock
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
