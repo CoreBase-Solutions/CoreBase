@@ -4,6 +4,7 @@ import {
   IconArrowUpRight,
   IconArrowsExchange,
   IconClipboardCheck,
+  IconFileSpreadsheet,
   IconSearch,
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -195,22 +196,32 @@ export function StockPage({ permissions }: { permissions: string[] }) {
         pretitle={t('Inventory')}
         title={t('Stock')}
         actions={
-          canWrite && (
-            <>
-              <Button onClick={() => openMove('transfer')}>
-                <IconArrowsExchange size={15} />
-                Transfer
-              </Button>
-              <Button onClick={() => openMove('shipment')}>
-                <IconArrowUpRight size={15} />
-                Ship
-              </Button>
-              <Button variant="primary" onClick={() => openMove('receipt')}>
-                <IconArrowDownLeft size={15} />
-                Receive
-              </Button>
-            </>
-          )
+          <>
+            <a
+              href={`/api/v1/exports/stock.xlsx${warehouseFilter ? `?warehouse_id=${encodeURIComponent(warehouseFilter)}` : ''}`}
+              download
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition-colors"
+            >
+              <IconFileSpreadsheet size={15} />
+              {t('Export Excel')}
+            </a>
+            {canWrite && (
+              <>
+                <Button onClick={() => openMove('transfer')}>
+                  <IconArrowsExchange size={15} />
+                  Transfer
+                </Button>
+                <Button onClick={() => openMove('shipment')}>
+                  <IconArrowUpRight size={15} />
+                  Ship
+                </Button>
+                <Button variant="primary" onClick={() => openMove('receipt')}>
+                  <IconArrowDownLeft size={15} />
+                  Receive
+                </Button>
+              </>
+            )}
+          </>
         }
       />
 

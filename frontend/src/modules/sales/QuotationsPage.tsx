@@ -1,8 +1,9 @@
-import { IconArrowRight, IconPlus } from '@tabler/icons-react';
+import { IconArrowRight, IconPlus, IconPrinter } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import type { components } from '../../api/schema';
 import { LineItemsEditor, emptyDraftLine } from '../../components/LineItemsEditor';
 import type { DraftLine } from '../../components/LineItemsEditor';
 import { formatMoney } from '../../components/money';
@@ -21,6 +22,7 @@ import {
 } from '../../components/ui';
 import { useT } from '../../i18n';
 
+type QuotationOut = components['schemas']['QuotationOut'];
 const PAGE_SIZE = 20;
 
 export function QuotationsPage({
@@ -40,6 +42,7 @@ export function QuotationsPage({
   const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'converted'>('all');
   const [offset, setOffset] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
+  const [viewQuote, setViewQuote] = useState<QuotationOut | null>(null);
   const [error, setError] = useState('');
 
   const [partyId, setPartyId] = useState('');
@@ -71,6 +74,18 @@ export function QuotationsPage({
     queryFn: async () => {
       const { data, error: err } = await api.GET('/api/v1/parties', {
         params: { query: { limit: 100 } },
+      });
+      if (err) throw err;
+      return data.items;
+    },
+  });
+
+  const companiesQ = useQuery({
+    queryKey: ['companies', 'switcher'],
+    enabled: permissions.includes('core.company.read'),
+    queryFn: async () => {
+      const { data, error: err } = await api.GET('/api/v1/companies', {
+        params: { query: { limit: 50 } },
       });
       if (err) throw err;
       return data.items;
@@ -123,7 +138,9 @@ export function QuotationsPage({
   });
 
   const parties = partiesQ.data ?? [];
+  const partyById = new Map(parties.map((p) => [p.id, p]));
   const partyNames = new Map(parties.map((p) => [p.id, p.name]));
+  const companyById = new Map((companiesQ.data ?? []).map((c) => [c.id, c]));
   const items = quotesQ.data?.items ?? [];
   const total = quotesQ.data?.total ?? 0;
 
@@ -189,14 +206,12 @@ export function QuotationsPage({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  <th className="px-5 py-2.5">Reference</th>
-                  <th className="px-4 py-2.5">Customer</th>
-                  <th className="px-4 py-2.5">Lines</th>
+                  <th className="px-5 py-2.5">{t('Reference')}</th>
+                  <th className="px-4 py-2.5">{t('Customer')}</th>
+                  <th className="px-4 py-2.5">{t('Lines')}</th>
                   <th className="px-4 py-2.5">{t('Status')}</th>
-                  <th className="px-4 py-2.5 text-right">Total</th>
-                  {canWrite && canOrder && (
-                    <th className="px-4 py-2.5 text-right">{t('Actions')}</th>
-                  )}
+                  <th className="px-4 py-2.5 text-right">{t('Total')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-sm">
@@ -217,22 +232,28 @@ export function QuotationsPage({
                     <td className="px-4 py-3 text-right font-medium tabular-nums text-ink">
                       {formatMoney(q.grand_total, q.currency)}
                     </td>
-                    {canWrite && canOrder && (
-                      <td className="px-4 py-3 text-right">
-                        {q.status === 'open' ? (
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setViewQuote(q)}
+                          title={t('Print')}
+                        >
+                          <IconPrinter size={14} />
+                        </Button>
+                        {canWrite && canOrder && q.status === 'open' && (
                           <Button
                             size="sm"
                             disabled={convertToOrder.isPending}
                             onClick={() => convertToOrder.mutate(q.id)}
                           >
-                            Convert to Order
+                            {t('Convert to Order')}
                             <IconArrowRight size={14} />
                           </Button>
-                        ) : (
-                          <span className="text-xs text-ink-subtle">—</span>
                         )}
-                      </td>
-                    )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -295,6 +316,108 @@ export function QuotationsPage({
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={viewQuote !== null}
+        onClose={() => setViewQuote(null)}
+        title={`QİYMƏT TƏKLİFİ / Quotation · ${viewQuote?.reference ?? ''}`}
+      >
+        {viewQuote && (() => {
+          const seller = companyById.get(viewQuote.company_id);
+          const buyer = partyById.get(viewQuote.party_id);
+          return (
+            <div className="space-y-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-ink-muted border-b border-border pb-3">
+                <div>
+                  <div className="uppercase text-[10px] font-semibold tracking-wider text-ink-subtle mb-1">
+                    {t('Seller')}
+                  </div>
+                  <div className="font-semibold text-ink text-sm">
+                    {seller?.name ?? 'CoreBase Company'}
+                  </div>
+                  {seller?.tax_id && <div className="font-mono">VÖEN: {seller.tax_id}</div>}
+                  {seller?.legal_address && <div>{seller.legal_address}</div>}
+                  {seller?.bank_name && <div>{seller.bank_name}</div>}
+                  {seller?.iban && <div className="font-mono">IBAN: {seller.iban}</div>}
+                </div>
+                <div className="sm:text-right">
+                  <div className="uppercase text-[10px] font-semibold tracking-wider text-ink-subtle mb-1">
+                    {t('Buyer')}
+                  </div>
+                  <div className="font-semibold text-ink text-sm">
+                    {buyer?.name ?? partyNames.get(viewQuote.party_id) ?? viewQuote.party_id}
+                  </div>
+                  {buyer?.tax_id && <div className="font-mono">VÖEN: {buyer.tax_id}</div>}
+                  {buyer?.legal_address && <div>{buyer.legal_address}</div>}
+                  <div className="mt-1">
+                    <Badge tone="primary">{viewQuote.status}</Badge>
+                  </div>
+                </div>
+              </div>
+
+              <table className="w-full text-left border-collapse text-xs border border-border">
+                <thead>
+                  <tr className="bg-surface-subtle border-b border-border text-ink-muted">
+                    <th className="px-2.5 py-2">#</th>
+                    <th className="px-2.5 py-2">Məhsul / Xidmət</th>
+                    <th className="px-2.5 py-2 text-right">Miqdar</th>
+                    <th className="px-2.5 py-2 text-right">Qiymət</th>
+                    <th className="px-2.5 py-2 text-right">Məbləğ</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {(viewQuote.lines ?? []).map((ln, idx) => (
+                    <tr key={ln.id}>
+                      <td className="px-2.5 py-2 tabular-nums">{idx + 1}</td>
+                      <td className="px-2.5 py-2 text-ink">{ln.description}</td>
+                      <td className="px-2.5 py-2 text-right tabular-nums">
+                        {ln.quantity} {ln.unit}
+                      </td>
+                      <td className="px-2.5 py-2 text-right tabular-nums">
+                        {formatMoney(ln.unit_price, viewQuote.currency)}
+                      </td>
+                      <td className="px-2.5 py-2 text-right tabular-nums font-medium">
+                        {formatMoney(ln.line_total, viewQuote.currency)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <div className="flex justify-end">
+                <div className="w-56 space-y-1 text-xs tabular-nums">
+                  <div className="flex justify-between text-ink-muted">
+                    <span>{t('Subtotal')}</span>
+                    <span>{formatMoney(viewQuote.subtotal, viewQuote.currency)}</span>
+                  </div>
+                  <div className="flex justify-between text-ink-muted">
+                    <span>{t('Tax')}</span>
+                    <span>{formatMoney(viewQuote.tax_total, viewQuote.currency)}</span>
+                  </div>
+                  <div className="flex justify-between font-semibold text-ink text-sm pt-1 border-t border-border">
+                    <span>{t('Total')}</span>
+                    <span>{formatMoney(viewQuote.grand_total, viewQuote.currency)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {viewQuote.notes && (
+                <div className="text-xs text-ink-muted border-t border-border pt-2">
+                  <strong className="text-ink">{t('Notes')}:</strong> {viewQuote.notes}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-border no-print">
+                <Button onClick={() => setViewQuote(null)}>{t('Cancel')}</Button>
+                <Button variant="primary" onClick={() => window.print()}>
+                  <IconPrinter size={15} />
+                  {t('Print')}
+                </Button>
+              </div>
+            </div>
+          );
+        })()}
       </Modal>
     </div>
   );

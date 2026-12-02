@@ -146,6 +146,9 @@ async def create_invoice(
         currency=data.currency,
         due_date=data.due_date,
         source_ref=data.source_ref,
+        eqaime_number=data.eqaime_number,
+        contract_number=data.contract_number,
+        contract_date=data.contract_date,
         notes=data.notes,
         idempotency_key=data.idempotency_key,
     )
@@ -212,6 +215,12 @@ async def update_invoice(
 
     if data.due_date is not None:
         inv.due_date = data.due_date
+    if data.eqaime_number is not None:
+        inv.eqaime_number = data.eqaime_number
+    if data.contract_number is not None:
+        inv.contract_number = data.contract_number
+    if data.contract_date is not None:
+        inv.contract_date = data.contract_date
     if data.notes is not None:
         inv.notes = data.notes
     if data.lines is not None:
@@ -253,6 +262,48 @@ async def update_invoice(
         resource_type="invoice",
         resource_id=inv.id,
         payload={"version": inv.version},
+    )
+    await session.flush()
+    lines, payments = await _load_details(session, inv.id)
+    await session.commit()
+    return inv, lines, payments
+
+
+async def update_invoice_fiscal_ref(
+    session: AsyncSession,
+    actor: Actor,
+    invoice_id: UUID,
+    *,
+    eqaime_number: str | None,
+    contract_number: str | None,
+    contract_date: date | None,
+) -> tuple[Invoice, list[InvoiceLine], list[Payment]]:
+    """Record or update non-financial fiscal references (E-qaimə №, contract) on an invoice."""
+    inv = await session.scalar(select(Invoice).where(Invoice.id == invoice_id).with_for_update())
+    if inv is None:
+        raise NotFoundError("Invoice not found.")
+    await PolicyService.require(
+        session, actor, "invoicing.invoice.write", company_id=inv.company_id
+    )
+    if inv.status == "void":
+        raise ConflictError("Cannot update references on a voided invoice.")
+
+    inv.eqaime_number = eqaime_number
+    if contract_number is not None:
+        inv.contract_number = contract_number
+    if contract_date is not None:
+        inv.contract_date = contract_date
+    AuditService.record(
+        session,
+        tenant_id=actor.tenant_id,
+        actor_id=actor.user_id,
+        action="invoicing.invoice.fiscal_ref_updated",
+        resource_type="invoice",
+        resource_id=inv.id,
+        payload={
+            "eqaime_number": inv.eqaime_number,
+            "contract_number": inv.contract_number,
+        },
     )
     await session.flush()
     lines, payments = await _load_details(session, inv.id)

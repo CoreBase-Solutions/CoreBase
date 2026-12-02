@@ -18,6 +18,7 @@ from corebase.modules.accounting.schemas import (
     AccountActivityRow,
     AccountCreate,
     AccountOut,
+    FinancialStatementsOut,
     FiscalPeriodCreate,
     FiscalPeriodOut,
     JournalCreate,
@@ -200,3 +201,16 @@ async def get_trial_balance(
     session: AsyncSession = Depends(get_db),
 ) -> TrialBalanceOut:
     return await service.trial_balance(session, actor, company_id=company_id, as_of=as_of)
+
+
+@accounting_router.get("/financial-statements", response_model=FinancialStatementsOut)
+async def get_financial_statements(
+    company_id: UUID,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> FinancialStatementsOut:
+    return await service.financial_statements(
+        session, actor, company_id=company_id, date_from=date_from, date_to=date_to
+    )

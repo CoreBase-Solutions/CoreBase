@@ -1,3 +1,4 @@
+import { IconFileSpreadsheet } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api/client';
@@ -42,13 +43,21 @@ export function AgingPage({ permissions }: { permissions: string[] }) {
         title={t('Receivables & Aging')}
         actions={
           <div className="flex items-center gap-2">
-            <span className="text-xs text-ink-muted">As of</span>
+            <span className="text-xs text-ink-muted">{t('As of')}</span>
             <Input
               type="date"
               className="h-8 w-40 text-xs"
               value={asOf}
               onChange={(e) => setAsOf(e.target.value)}
             />
+            <a
+              href={`/api/v1/exports/aging.xlsx?as_of=${encodeURIComponent(asOf)}`}
+              download
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition-colors"
+            >
+              <IconFileSpreadsheet size={15} />
+              {t('Export Excel')}
+            </a>
           </div>
         }
       />

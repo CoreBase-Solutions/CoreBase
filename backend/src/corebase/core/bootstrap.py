@@ -42,6 +42,12 @@ async def provision_tenant(
     company_name: str | None = None,
     currency: str = "AZN",
     country_code: str = "AZ",
+    tax_id: str | None = None,
+    tax_regime: str = "simplified",
+    legal_address: str | None = None,
+    bank_name: str | None = None,
+    iban: str | None = None,
+    swift: str | None = None,
     enable_modules: Mapping[str, Sequence[str]] | None = None,
 ) -> ProvisionedTenant:
     """Provision a new tenant atomically under forced RLS."""
@@ -57,6 +63,12 @@ async def provision_tenant(
         name=(company_name or tenant_name).strip(),
         currency=currency.strip().upper(),
         country_code=country_code.strip().upper(),
+        tax_id=tax_id.strip() if tax_id else None,
+        tax_regime=tax_regime,
+        legal_address=legal_address.strip() if legal_address else None,
+        bank_name=bank_name.strip() if bank_name else None,
+        iban=iban.strip() if iban else None,
+        swift=swift.strip() if swift else None,
     )
     session.add(company)
 

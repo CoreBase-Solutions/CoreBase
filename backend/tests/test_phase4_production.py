@@ -83,6 +83,8 @@ def test_signed_offline_license_verification_and_tamper_detection(
     assert exp_info.mode == "expired"
 
     # App factory restricts routes strictly to licensed_modules
+    monkeypatch.setenv("COREBASE_SECRET_KEY", "prod-secret-key-at-least-24-characters-long")
+    monkeypatch.setenv("COREBASE_COOKIE_SECURE", "true")
     monkeypatch.setenv("COREBASE_LICENSE_TOKEN", valid_token)
     clear_settings_cache()
     paths = set(create_app().openapi()["paths"].keys())

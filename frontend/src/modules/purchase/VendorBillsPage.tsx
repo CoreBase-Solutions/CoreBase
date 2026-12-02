@@ -1,9 +1,10 @@
-import { IconCash, IconCheck } from '@tabler/icons-react';
+import { IconCash, IconCheck, IconPaperclip } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import type { components } from '../../api/schema';
+import { AttachmentsPanel } from '../../components/AttachmentsPanel';
 import { formatMoney } from '../../components/money';
 import {
   Alert,
@@ -32,6 +33,7 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
   const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'posted' | 'partially_paid' | 'paid'>('all');
   const [offset, setOffset] = useState(0);
   const [payBill, setPayBill] = useState<VendorBillOut | null>(null);
+  const [attachBill, setAttachBill] = useState<VendorBillOut | null>(null);
   const [error, setError] = useState('');
 
   const [payAmount, setPayAmount] = useState('');
@@ -186,6 +188,14 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setAttachBill(b)}
+                          title={t('Attachments')}
+                        >
+                          <IconPaperclip size={14} />
+                        </Button>
                         {canWrite && b.status === 'draft' && (
                           <Button size="sm" variant="primary" onClick={() => postBill.mutate(b.id)}>
                             <IconCheck size={14} />
@@ -278,6 +288,20 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={attachBill !== null}
+        onClose={() => setAttachBill(null)}
+        title={`${t('Attachments')} · ${attachBill?.bill_number ?? 'Vendor Bill'}`}
+      >
+        {attachBill && (
+          <AttachmentsPanel
+            resourceType="purchase_bill"
+            resourceId={attachBill.id}
+            canWrite={canWrite}
+          />
+        )}
       </Modal>
     </div>
   );

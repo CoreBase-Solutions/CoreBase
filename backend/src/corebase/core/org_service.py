@@ -67,6 +67,11 @@ async def create_company(
         currency=data.currency,
         country_code=data.country_code,
         tax_id=data.tax_id,
+        tax_regime=data.tax_regime,
+        legal_address=data.legal_address,
+        bank_name=data.bank_name,
+        iban=data.iban,
+        swift=data.swift,
     )
     session.add(company)
     try:
@@ -104,15 +109,20 @@ async def update_company(
         raise ConflictError("Company was modified concurrently; reload and retry.")
 
     changes: dict[str, object] = {}
-    if data.name is not None:
-        company.name = data.name
-        changes["name"] = data.name
-    if data.tax_id is not None:
-        company.tax_id = data.tax_id
-        changes["tax_id"] = data.tax_id
-    if data.is_active is not None:
-        company.is_active = data.is_active
-        changes["is_active"] = data.is_active
+    for field in (
+        "name",
+        "tax_id",
+        "tax_regime",
+        "legal_address",
+        "bank_name",
+        "iban",
+        "swift",
+        "is_active",
+    ):
+        val = getattr(data, field)
+        if val is not None:
+            setattr(company, field, val)
+            changes[field] = val
     company.version += 1
 
     AuditService.record(
@@ -253,6 +263,11 @@ async def create_party(session: AsyncSession, actor: Actor, data: PartyCreate) -
         email=data.email,
         phone=data.phone,
         tax_id=data.tax_id,
+        legal_address=data.legal_address,
+        bank_name=data.bank_name,
+        iban=data.iban,
+        swift=data.swift,
+        private_note=data.private_note,
         is_customer=data.is_customer,
         is_vendor=data.is_vendor,
     )
@@ -292,6 +307,11 @@ async def update_party(
         "email",
         "phone",
         "tax_id",
+        "legal_address",
+        "bank_name",
+        "iban",
+        "swift",
+        "private_note",
         "is_customer",
         "is_vendor",
         "is_active",

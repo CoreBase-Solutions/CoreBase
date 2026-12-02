@@ -1,9 +1,10 @@
-import { IconMessagePlus, IconPlus, IconSearch } from '@tabler/icons-react';
+import { IconMessagePlus, IconPaperclip, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import type { components } from '../../api/schema';
+import { AttachmentsPanel } from '../../components/AttachmentsPanel';
 import { formatMoney } from '../../components/money';
 import {
   Alert,
@@ -36,6 +37,7 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
   const [offset, setOffset] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
   const [activityDeal, setActivityDeal] = useState<DealOut | null>(null);
+  const [attachDeal, setAttachDeal] = useState<DealOut | null>(null);
   const [error, setError] = useState('');
 
   const [partyId, setPartyId] = useState('');
@@ -208,11 +210,11 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  <th className="px-5 py-2.5">Deal</th>
-                  <th className="px-4 py-2.5">Customer</th>
-                  <th className="px-4 py-2.5">Stage</th>
-                  <th className="px-4 py-2.5 text-right">Amount</th>
-                  {canWrite && <th className="px-4 py-2.5 text-right">{t('Actions')}</th>}
+                  <th className="px-5 py-2.5">{t('Deal')}</th>
+                  <th className="px-4 py-2.5">{t('Customer')}</th>
+                  <th className="px-4 py-2.5">{t('Stage')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Amount')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-sm">
@@ -257,23 +259,33 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
                       <td className="px-4 py-3 text-right font-medium tabular-nums text-ink">
                         {formatMoney(d.amount, d.currency)}
                       </td>
-                      {canWrite && (
-                        <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex gap-1">
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => {
-                              setError('');
-                              setActKind('note');
-                              setActSummary('');
-                              setActivityDeal(d);
-                            }}
+                            onClick={() => setAttachDeal(d)}
+                            title={t('Attachments')}
                           >
-                            <IconMessagePlus size={14} />
-                            Log activity
+                            <IconPaperclip size={14} />
                           </Button>
-                        </td>
-                      )}
+                          {canWrite && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                setError('');
+                                setActKind('note');
+                                setActSummary('');
+                                setActivityDeal(d);
+                              }}
+                            >
+                              <IconMessagePlus size={14} />
+                              {t('Log activity')}
+                            </Button>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -385,6 +397,16 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={attachDeal !== null}
+        onClose={() => setAttachDeal(null)}
+        title={`${t('Attachments')} · ${attachDeal?.title ?? ''}`}
+      >
+        {attachDeal && (
+          <AttachmentsPanel resourceType="deal" resourceId={attachDeal.id} canWrite={canWrite} />
+        )}
       </Modal>
     </div>
   );

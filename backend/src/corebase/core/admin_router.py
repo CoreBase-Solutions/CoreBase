@@ -4,11 +4,17 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from corebase.core import approvals_service, modules_service, numbering, users_service
+from corebase.core import (
+    approvals_service,
+    attachments_service,
+    modules_service,
+    numbering,
+    users_service,
+)
 from corebase.core.db import get_db
 from corebase.core.licensing import current_license
 from corebase.core.models import User
@@ -18,11 +24,14 @@ from corebase.core.schemas import (
     ApprovalCreate,
     ApprovalDecision,
     ApprovalOut,
+    AttachmentOut,
+    AuditLogOut,
     LicenseStatusOut,
     NumberSeriesOut,
     NumberSeriesUpsert,
     PaginatedResponse,
     PasswordChangeRequest,
+    PasswordResetRequest,
     PermissionOut,
     RoleAssignmentCreate,
     RoleAssignmentOut,
@@ -100,6 +109,49 @@ async def users_set_status(
         session, actor, user_id=user_id, is_active=body.is_active
     )
     return UserOut.model_validate(user)
+
+
+@admin_router.post(
+    "/users/{user_id}/reset-password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["users"],
+)
+async def users_reset_password(
+    user_id: UUID,
+    body: PasswordResetRequest,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> None:
+    await users_service.admin_reset_password(
+        session, actor, user_id=user_id, new_password=body.new_password
+    )
+
+
+@admin_router.get("/audit-logs", response_model=PaginatedResponse[AuditLogOut], tags=["audit"])
+async def audit_logs_list(
+    action: str | None = Query(default=None, max_length=120),
+    resource_type: str | None = Query(default=None, max_length=64),
+    actor_id: UUID | None = None,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[AuditLogOut]:
+    rows, total = await users_service.list_audit_logs(
+        session,
+        actor,
+        action=action,
+        resource_type=resource_type,
+        actor_id=actor_id,
+        limit=limit,
+        offset=offset,
+    )
+    return PaginatedResponse(
+        items=[AuditLogOut.model_validate(r) for r in rows],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @admin_router.get("/permissions", response_model=list[PermissionOut], tags=["roles"])
@@ -343,3 +395,69 @@ async def system_license_status(
         expires_at=lic.expires_at.isoformat() if lic.expires_at else None,
         reason=lic.reason,
     )
+
+
+@admin_router.get("/attachments", response_model=list[AttachmentOut], tags=["attachments"])
+async def attachments_list(
+    resource_type: str = Query(min_length=1, max_length=48),
+    resource_id: str = Query(min_length=1, max_length=128),
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> list[AttachmentOut]:
+    rows = await attachments_service.list_attachments(
+        session, actor, resource_type=resource_type, resource_id=resource_id
+    )
+    return [AttachmentOut.model_validate(r) for r in rows]
+
+
+@admin_router.post(
+    "/attachments",
+    response_model=AttachmentOut,
+    status_code=status.HTTP_201_CREATED,
+    tags=["attachments"],
+)
+async def attachments_upload(
+    resource_type: str = Form(..., min_length=1, max_length=48),
+    resource_id: str = Form(..., min_length=1, max_length=128),
+    file: UploadFile = File(...),
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> AttachmentOut:
+    content = await file.read()
+    att = await attachments_service.upload_attachment(
+        session,
+        actor,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        filename=file.filename or "document.bin",
+        content_type=file.content_type or "application/octet-stream",
+        content=content,
+    )
+    return AttachmentOut.model_validate(att)
+
+
+@admin_router.get("/attachments/{attachment_id}/download", tags=["attachments"])
+async def attachments_download(
+    attachment_id: UUID,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> Response:
+    att, blob = await attachments_service.download_attachment(session, actor, attachment_id)
+    return Response(
+        content=blob,
+        media_type=att.content_type,
+        headers={"Content-Disposition": f'attachment; filename="{att.filename}"'},
+    )
+
+
+@admin_router.delete(
+    "/attachments/{attachment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["attachments"],
+)
+async def attachments_delete(
+    attachment_id: UUID,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> None:
+    await attachments_service.delete_attachment(session, actor, attachment_id)

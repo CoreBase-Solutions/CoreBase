@@ -26,9 +26,13 @@ from corebase.modules.accounting.models import (
 from corebase.modules.accounting.schemas import (
     AccountActivityRow,
     AccountCreate,
+    BalanceSheetOut,
+    FinancialStatementsOut,
     FiscalPeriodCreate,
+    IncomeStatementOut,
     JournalCreate,
     JournalEntryCreate,
+    StatementLineOut,
     TrialBalanceOut,
     TrialBalanceRow,
 )
@@ -627,3 +631,183 @@ async def account_activity(
         for entry, line in (await session.execute(rows_q)).all()
     ]
     return items, total
+
+
+async def financial_statements(
+    session: AsyncSession,
+    actor: Actor,
+    *,
+    company_id: UUID,
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> FinancialStatementsOut:
+    """Compute Profit & Loss (date_from..date_to) and Balance Sheet (as of date_to)."""
+    await PolicyService.require(session, actor, "accounting.entry.read", company_id=company_id)
+    company = await session.get(Company, company_id)
+    if company is None:
+        raise NotFoundError("Company not found.")
+
+    end = date_to or datetime.now(UTC).date()
+    start = date_from or date(end.year, 1, 1)
+    if end < start:
+        raise ValidationError("date_to must be on or after date_from.")
+
+    accounts = list(
+        (
+            await session.scalars(
+                select(Account).where(Account.company_id == company_id).order_by(Account.code.asc())
+            )
+        ).all()
+    )
+    zero = Decimal("0").quantize(MONEY_SCALE)
+
+    # 1. Period sums for P&L (start <= entry_date <= end)
+    pnl_q = (
+        select(
+            JournalLine.account_id,
+            func.coalesce(func.sum(JournalLine.debit), 0),
+            func.coalesce(func.sum(JournalLine.credit), 0),
+        )
+        .join(
+            JournalEntry,
+            (JournalEntry.tenant_id == JournalLine.tenant_id)
+            & (JournalEntry.id == JournalLine.entry_id),
+        )
+        .where(
+            JournalEntry.company_id == company_id,
+            JournalEntry.status == "posted",
+            JournalEntry.entry_date >= start,
+            JournalEntry.entry_date <= end,
+        )
+        .group_by(JournalLine.account_id)
+    )
+    pnl_sums = {
+        acct_id: (Decimal(str(dr)).quantize(MONEY_SCALE), Decimal(str(cr)).quantize(MONEY_SCALE))
+        for acct_id, dr, cr in (await session.execute(pnl_q)).all()
+    }
+
+    # 2. Cumulative sums for Balance Sheet (entry_date <= end)
+    bs_q = (
+        select(
+            JournalLine.account_id,
+            func.coalesce(func.sum(JournalLine.debit), 0),
+            func.coalesce(func.sum(JournalLine.credit), 0),
+        )
+        .join(
+            JournalEntry,
+            (JournalEntry.tenant_id == JournalLine.tenant_id)
+            & (JournalEntry.id == JournalLine.entry_id),
+        )
+        .where(
+            JournalEntry.company_id == company_id,
+            JournalEntry.status == "posted",
+            JournalEntry.entry_date <= end,
+        )
+        .group_by(JournalLine.account_id)
+    )
+    bs_sums = {
+        acct_id: (Decimal(str(dr)).quantize(MONEY_SCALE), Decimal(str(cr)).quantize(MONEY_SCALE))
+        for acct_id, dr, cr in (await session.execute(bs_q)).all()
+    }
+
+    revenues: list[StatementLineOut] = []
+    expenses: list[StatementLineOut] = []
+    total_revenue = zero
+    total_expense = zero
+
+    assets: list[StatementLineOut] = []
+    liabilities: list[StatementLineOut] = []
+    equity: list[StatementLineOut] = []
+    total_assets = zero
+    total_liabilities = zero
+    total_equity = zero
+    cum_revenue = zero
+    cum_expense = zero
+
+    for acct in accounts:
+        p_dr, p_cr = pnl_sums.get(acct.id, (zero, zero))
+        c_dr, c_cr = bs_sums.get(acct.id, (zero, zero))
+
+        if acct.account_type == "revenue":
+            bal = (p_cr - p_dr).quantize(MONEY_SCALE)
+            if bal != zero:
+                revenues.append(
+                    StatementLineOut(
+                        account_id=acct.id, code=acct.code, name=acct.name, balance=bal
+                    )
+                )
+            total_revenue += bal
+            cum_revenue += (c_cr - c_dr).quantize(MONEY_SCALE)
+        elif acct.account_type == "expense":
+            bal = (p_dr - p_cr).quantize(MONEY_SCALE)
+            if bal != zero:
+                expenses.append(
+                    StatementLineOut(
+                        account_id=acct.id, code=acct.code, name=acct.name, balance=bal
+                    )
+                )
+            total_expense += bal
+            cum_expense += (c_dr - c_cr).quantize(MONEY_SCALE)
+        elif acct.account_type == "asset":
+            bal = (c_dr - c_cr).quantize(MONEY_SCALE)
+            if bal != zero:
+                assets.append(
+                    StatementLineOut(
+                        account_id=acct.id, code=acct.code, name=acct.name, balance=bal
+                    )
+                )
+            total_assets += bal
+        elif acct.account_type == "liability":
+            bal = (c_cr - c_dr).quantize(MONEY_SCALE)
+            if bal != zero:
+                liabilities.append(
+                    StatementLineOut(
+                        account_id=acct.id, code=acct.code, name=acct.name, balance=bal
+                    )
+                )
+            total_liabilities += bal
+        elif acct.account_type == "equity":
+            bal = (c_cr - c_dr).quantize(MONEY_SCALE)
+            if bal != zero:
+                equity.append(
+                    StatementLineOut(
+                        account_id=acct.id, code=acct.code, name=acct.name, balance=bal
+                    )
+                )
+            total_equity += bal
+
+    total_revenue = total_revenue.quantize(MONEY_SCALE)
+    total_expense = total_expense.quantize(MONEY_SCALE)
+    net_income = (total_revenue - total_expense).quantize(MONEY_SCALE)
+
+    total_assets = total_assets.quantize(MONEY_SCALE)
+    total_liabilities = total_liabilities.quantize(MONEY_SCALE)
+    total_equity = total_equity.quantize(MONEY_SCALE)
+    current_earnings = (cum_revenue - cum_expense).quantize(MONEY_SCALE)
+    total_liab_eq = (total_liabilities + total_equity + current_earnings).quantize(MONEY_SCALE)
+
+    return FinancialStatementsOut(
+        company_id=company_id,
+        currency=company.currency,
+        income_statement=IncomeStatementOut(
+            date_from=start,
+            date_to=end,
+            revenues=revenues,
+            expenses=expenses,
+            total_revenue=total_revenue,
+            total_expense=total_expense,
+            net_income=net_income,
+        ),
+        balance_sheet=BalanceSheetOut(
+            as_of=end,
+            assets=assets,
+            liabilities=liabilities,
+            equity=equity,
+            total_assets=total_assets,
+            total_liabilities=total_liabilities,
+            total_equity=total_equity,
+            current_earnings=current_earnings,
+            total_liabilities_and_equity=total_liab_eq,
+            is_balanced=(total_assets == total_liab_eq),
+        ),
+    )

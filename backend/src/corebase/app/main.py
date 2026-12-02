@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from corebase.core.admin_router import admin_router
-from corebase.core.config import get_settings
+from corebase.core.config import get_settings, validate_production_settings
 from corebase.core.db import dispose_engines
 from corebase.core.errors import register_error_handlers
 from corebase.core.licensing import current_license
@@ -47,14 +47,22 @@ def _mount_business_modules(app: FastAPI) -> None:
         app.include_router(sales_router)
 
     if "invoicing" in enabled:
+        from corebase.connectors.banking_fx import bank_reconcile_router
+        from corebase.connectors.exports import invoicing_exports_router
         from corebase.modules.invoicing.router import invoicing_router
 
         app.include_router(invoicing_router)
+        app.include_router(invoicing_exports_router)
+        app.include_router(bank_reconcile_router)
 
     if "inventory" in enabled:
+        from corebase.connectors.exports import inventory_exports_router
+        from corebase.connectors.imports import inventory_imports_router
         from corebase.modules.inventory.router import inventory_router
 
         app.include_router(inventory_router)
+        app.include_router(inventory_exports_router)
+        app.include_router(inventory_imports_router)
 
     if "purchase" in enabled:
         from corebase.modules.purchase.router import purchase_router
@@ -63,10 +71,12 @@ def _mount_business_modules(app: FastAPI) -> None:
 
     if "accounting" in enabled:
         from corebase.connectors.accounting_drafts import accounting_localization_router
+        from corebase.connectors.exports import accounting_exports_router
         from corebase.modules.accounting.router import accounting_router
 
         app.include_router(accounting_router)
         app.include_router(accounting_localization_router)
+        app.include_router(accounting_exports_router)
 
     if {"sales", "invoicing"}.issubset(enabled):
         from corebase.connectors.sales_invoicing import sales_invoicing_router
@@ -115,6 +125,13 @@ def _mount_spa(app: FastAPI) -> None:
 
 
 def create_app() -> FastAPI:
+    cfg = get_settings()
+    validate_production_settings(cfg)
+    if cfg.env == "production":
+        lic = current_license(cfg)
+        if not lic.is_valid:
+            raise RuntimeError(f"Invalid production license: {lic.reason or lic.mode}")
+
     app = FastAPI(
         title="CoreBase API",
         version="0.1.0",
@@ -125,6 +142,12 @@ def create_app() -> FastAPI:
     app.include_router(core_router)
     app.include_router(admin_router)
     app.include_router(localization_router)
+
+    from corebase.connectors.banking_fx import az_fx_router
+    from corebase.connectors.imports import core_imports_router
+
+    app.include_router(core_imports_router)
+    app.include_router(az_fx_router)
     _mount_business_modules(app)
     _mount_spa(app)
     return app

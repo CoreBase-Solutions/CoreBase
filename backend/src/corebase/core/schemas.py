@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -46,12 +46,20 @@ class MeResponse(StrictOutput):
     csrf_token: str | None = None
 
 
+TaxRegime = Literal["simplified", "vat", "profit"]
+
+
 class CompanyCreate(StrictInput):
     code: str = Field(min_length=1, max_length=32)
     name: str = Field(min_length=1, max_length=200)
     currency: str = Field(default="AZN", min_length=3, max_length=3)
     country_code: str = Field(default="AZ", min_length=2, max_length=2)
     tax_id: str | None = Field(default=None, max_length=64)
+    tax_regime: TaxRegime = "simplified"
+    legal_address: str | None = Field(default=None, max_length=300)
+    bank_name: str | None = Field(default=None, max_length=150)
+    iban: str | None = Field(default=None, max_length=64)
+    swift: str | None = Field(default=None, max_length=32)
 
     @field_validator("currency")
     @classmethod
@@ -71,6 +79,11 @@ class CompanyUpdate(StrictInput):
     version: int = Field(ge=1)
     name: str | None = Field(default=None, min_length=1, max_length=200)
     tax_id: str | None = Field(default=None, max_length=64)
+    tax_regime: TaxRegime | None = None
+    legal_address: str | None = Field(default=None, max_length=300)
+    bank_name: str | None = Field(default=None, max_length=150)
+    iban: str | None = Field(default=None, max_length=64)
+    swift: str | None = Field(default=None, max_length=32)
     is_active: bool | None = None
 
 
@@ -81,6 +94,11 @@ class CompanyOut(StrictOutput):
     currency: str
     country_code: str
     tax_id: str | None
+    tax_regime: str
+    legal_address: str | None
+    bank_name: str | None
+    iban: str | None
+    swift: str | None
     is_active: bool
     version: int
     created_at: datetime
@@ -108,6 +126,11 @@ class PartyCreate(StrictInput):
     email: str | None = Field(default=None, max_length=254)
     phone: str | None = Field(default=None, max_length=64)
     tax_id: str | None = Field(default=None, max_length=64)
+    legal_address: str | None = Field(default=None, max_length=300)
+    bank_name: str | None = Field(default=None, max_length=150)
+    iban: str | None = Field(default=None, max_length=64)
+    swift: str | None = Field(default=None, max_length=32)
+    private_note: str | None = Field(default=None, max_length=2000)
     is_customer: bool = False
     is_vendor: bool = False
 
@@ -119,6 +142,11 @@ class PartyUpdate(StrictInput):
     email: str | None = Field(default=None, max_length=254)
     phone: str | None = Field(default=None, max_length=64)
     tax_id: str | None = Field(default=None, max_length=64)
+    legal_address: str | None = Field(default=None, max_length=300)
+    bank_name: str | None = Field(default=None, max_length=150)
+    iban: str | None = Field(default=None, max_length=64)
+    swift: str | None = Field(default=None, max_length=32)
+    private_note: str | None = Field(default=None, max_length=2000)
     is_customer: bool | None = None
     is_vendor: bool | None = None
     is_active: bool | None = None
@@ -132,6 +160,11 @@ class PartyOut(StrictOutput):
     email: str | None
     phone: str | None
     tax_id: str | None
+    legal_address: str | None
+    bank_name: str | None
+    iban: str | None
+    swift: str | None
+    private_note: str | None
     is_customer: bool
     is_vendor: bool
     is_active: bool
@@ -142,6 +175,20 @@ class PartyOut(StrictOutput):
 class PasswordChangeRequest(StrictInput):
     current_password: str = Field(min_length=1, max_length=256)
     new_password: str = Field(min_length=8, max_length=256)
+
+
+class PasswordResetRequest(StrictInput):
+    new_password: str = Field(min_length=8, max_length=256)
+
+
+class AuditLogOut(StrictOutput):
+    id: UUID
+    actor_id: UUID | None
+    action: str
+    resource_type: str
+    resource_id: str
+    payload: dict[str, Any]
+    created_at: datetime
 
 
 class UserCreate(StrictInput):
@@ -266,3 +313,15 @@ class LicenseStatusOut(StrictOutput):
     active_users: int
     expires_at: str | None
     reason: str | None = None
+
+
+class AttachmentOut(StrictOutput):
+    id: UUID
+    resource_type: str
+    resource_id: str
+    filename: str
+    content_type: str
+    size_bytes: int
+    sha256: str
+    uploaded_by: UUID | None
+    created_at: datetime

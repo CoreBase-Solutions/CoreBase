@@ -1,4 +1,4 @@
-import { IconPlus, IconShieldCheck } from '@tabler/icons-react';
+import { IconKey, IconPlus, IconShieldCheck } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -32,6 +32,8 @@ export function TeamPage({
   const [userModal, setUserModal] = useState(false);
   const [roleModal, setRoleModal] = useState(false);
   const [assignModal, setAssignModal] = useState(false);
+  const [resetTarget, setResetTarget] = useState<{ id: string; email: string } | null>(null);
+  const [resetPassword, setResetPassword] = useState('');
   const [error, setError] = useState('');
 
   const [email, setEmail] = useState('');
@@ -120,6 +122,22 @@ export function TeamPage({
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['users'] }),
+  });
+
+  const adminResetPw = useMutation({
+    mutationFn: async () => {
+      if (!resetTarget) throw new Error('Select a user.');
+      const { error: err } = await api.POST('/api/v1/users/{user_id}/reset-password', {
+        params: { path: { user_id: resetTarget.id } },
+        body: { new_password: resetPassword },
+      });
+      if (err) throw err;
+    },
+    onSuccess: () => {
+      setResetTarget(null);
+      setResetPassword('');
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
   });
 
   const createRole = useMutation({
@@ -265,17 +283,32 @@ export function TeamPage({
                       </td>
                       {canWrite && (
                         <td className="px-4 py-3 text-right">
-                          {u.id !== currentUserId && (
+                          <div className="inline-flex gap-1.5">
                             <Button
                               size="sm"
                               variant="ghost"
-                              onClick={() =>
-                                toggleUser.mutate({ id: u.id, isActive: !u.is_active })
-                              }
+                              onClick={() => {
+                                setError('');
+                                setResetPassword('');
+                                setResetTarget({ id: u.id, email: u.email });
+                              }}
+                              title={t('Reset Password')}
                             >
-                              {u.is_active ? t('Deactivate') : t('Activate')}
+                              <IconKey size={14} />
+                              {t('Reset Password')}
                             </Button>
-                          )}
+                            {u.id !== currentUserId && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  toggleUser.mutate({ id: u.id, isActive: !u.is_active })
+                                }
+                              >
+                                {u.is_active ? t('Deactivate') : t('Activate')}
+                              </Button>
+                            )}
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -442,6 +475,38 @@ export function TeamPage({
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <Button onClick={() => setAssignModal(false)}>{t('Cancel')}</Button>
             <Button type="submit" variant="primary" disabled={assignRole.isPending}>
+              {t('Save')}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={resetTarget !== null}
+        onClose={() => setResetTarget(null)}
+        title={`${t('Reset Password')} · ${resetTarget?.email ?? ''}`}
+      >
+        <form
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            setError('');
+            adminResetPw.mutate();
+          }}
+          className="space-y-3.5"
+        >
+          {error && <Alert>{error}</Alert>}
+          <Field label={t('New Password')} required>
+            <Input
+              type="password"
+              minLength={8}
+              required
+              value={resetPassword}
+              onChange={(e) => setResetPassword(e.target.value)}
+            />
+          </Field>
+          <div className="flex justify-end gap-2 pt-3 border-t border-border">
+            <Button onClick={() => setResetTarget(null)}>{t('Cancel')}</Button>
+            <Button type="submit" variant="primary" disabled={adminResetPw.isPending}>
               {t('Save')}
             </Button>
           </div>

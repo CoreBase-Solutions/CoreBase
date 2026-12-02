@@ -18,6 +18,7 @@ from corebase.modules.invoicing.schemas import (
     CurrencyAgingSummary,
     CustomerAgingRow,
     InvoiceCreate,
+    InvoiceFiscalRefUpdate,
     InvoiceLineOut,
     InvoiceOut,
     InvoiceUpdate,
@@ -122,6 +123,24 @@ async def invoices_update(
     session: AsyncSession = Depends(get_db),
 ) -> InvoiceOut:
     inv, lines, payments = await service.update_invoice(session, actor, invoice_id, body)
+    return _invoice_out(inv, lines, payments)
+
+
+@invoicing_router.patch("/invoices/{invoice_id}/fiscal-ref", response_model=InvoiceOut)
+async def invoices_update_fiscal_ref(
+    invoice_id: UUID,
+    body: InvoiceFiscalRefUpdate,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> InvoiceOut:
+    inv, lines, payments = await service.update_invoice_fiscal_ref(
+        session,
+        actor,
+        invoice_id,
+        eqaime_number=body.eqaime_number,
+        contract_number=body.contract_number,
+        contract_date=body.contract_date,
+    )
     return _invoice_out(inv, lines, payments)
 
 

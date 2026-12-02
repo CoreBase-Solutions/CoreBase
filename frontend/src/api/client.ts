@@ -31,6 +31,24 @@ api.use({
   },
 });
 
+export async function postMultipart<T>(url: string, formData: FormData): Promise<T> {
+  const csrf = readCookie('corebase_csrf');
+  const headers: Record<string, string> = {};
+  if (csrf) headers['X-CSRF-Token'] = csrf;
+  const resp = await fetch(url, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: formData,
+  });
+  const text = await resp.text();
+  const payload = text ? (JSON.parse(text) as unknown) : null;
+  if (!resp.ok) {
+    throw new Error(extractErrorMessage(payload, `Upload failed (${resp.status})`));
+  }
+  return payload as T;
+}
+
 export function extractErrorMessage(error: unknown, fallback = 'Request failed.'): string {
   if (error && typeof error === 'object') {
     const rec = error as Record<string, unknown>;

@@ -58,6 +58,10 @@ class Company(Base):
 
     __tablename__ = "companies"
     __table_args__ = (
+        CheckConstraint(
+            "tax_regime IN ('simplified', 'vat', 'profit')",
+            name="ck_companies_tax_regime",
+        ),
         UniqueConstraint("tenant_id", "id", name="uq_companies_tenant_id"),
         UniqueConstraint("tenant_id", "code", name="uq_companies_tenant_code"),
     )
@@ -71,6 +75,11 @@ class Company(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="AZN")
     country_code: Mapped[str] = mapped_column(String(2), nullable=False, default="AZ")
     tax_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    tax_regime: Mapped[str] = mapped_column(String(24), nullable=False, default="simplified")
+    legal_address: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    bank_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    iban: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    swift: Mapped[str | None] = mapped_column(String(32), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(
@@ -278,6 +287,11 @@ class Party(Base):
     email: Mapped[str | None] = mapped_column(String(254), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
     tax_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    legal_address: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    bank_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    iban: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    swift: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    private_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_customer: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_vendor: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
@@ -417,3 +431,35 @@ class Approval(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Attachment(Base):
+    """Tenant-scoped document attachment stored on local disk or object storage."""
+
+    __tablename__ = "core_attachments"
+    __table_args__ = (
+        CheckConstraint("size_bytes >= 0", name="ck_core_attachments_size"),
+        ForeignKeyConstraint(
+            ["tenant_id", "uploaded_by"],
+            ["users.tenant_id", "users.id"],
+            name="fk_core_attachments_uploader",
+            ondelete="SET NULL",
+        ),
+        Index("ix_core_attachments_resource", "tenant_id", "resource_type", "resource_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=False
+    )
+    resource_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    resource_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

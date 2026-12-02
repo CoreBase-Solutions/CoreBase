@@ -187,3 +187,58 @@ class AccountActivityRow(StrictOutput):
     @field_serializer("debit", "credit")
     def _ser_amt(self, v: Decimal) -> str:
         return format(v, "f")
+
+
+class StatementLineOut(StrictOutput):
+    account_id: UUID
+    code: str
+    name: str
+    balance: Decimal
+
+    @field_serializer("balance")
+    def _ser_bal(self, v: Decimal) -> str:
+        return format(v, "f")
+
+
+class IncomeStatementOut(StrictOutput):
+    date_from: date
+    date_to: date
+    revenues: list[StatementLineOut]
+    expenses: list[StatementLineOut]
+    total_revenue: Decimal
+    total_expense: Decimal
+    net_income: Decimal
+
+    @field_serializer("total_revenue", "total_expense", "net_income")
+    def _ser_tot(self, v: Decimal) -> str:
+        return format(v, "f")
+
+
+class BalanceSheetOut(StrictOutput):
+    as_of: date
+    assets: list[StatementLineOut]
+    liabilities: list[StatementLineOut]
+    equity: list[StatementLineOut]
+    total_assets: Decimal
+    total_liabilities: Decimal
+    total_equity: Decimal
+    current_earnings: Decimal
+    total_liabilities_and_equity: Decimal
+    is_balanced: bool
+
+    @field_serializer(
+        "total_assets",
+        "total_liabilities",
+        "total_equity",
+        "current_earnings",
+        "total_liabilities_and_equity",
+    )
+    def _ser_tot(self, v: Decimal) -> str:
+        return format(v, "f")
+
+
+class FinancialStatementsOut(StrictOutput):
+    company_id: UUID
+    currency: str
+    income_statement: IncomeStatementOut
+    balance_sheet: BalanceSheetOut

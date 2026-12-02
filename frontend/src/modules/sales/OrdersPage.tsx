@@ -1,8 +1,16 @@
-import { IconCheck, IconFileInvoice, IconPackageExport, IconTruckDelivery } from '@tabler/icons-react';
+import {
+  IconCheck,
+  IconFileInvoice,
+  IconPackageExport,
+  IconPrinter,
+  IconTruckDelivery,
+} from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import type { components } from '../../api/schema';
+import { AttachmentsPanel } from '../../components/AttachmentsPanel';
 import { formatMoney } from '../../components/money';
 import {
   Alert,
@@ -18,6 +26,7 @@ import {
 } from '../../components/ui';
 import { useT } from '../../i18n';
 
+type SalesOrderOut = components['schemas']['OrderOut'];
 const PAGE_SIZE = 20;
 
 export function OrdersPage({
@@ -39,6 +48,8 @@ export function OrdersPage({
   const [offset, setOffset] = useState(0);
   const [shipOrderId, setShipOrderId] = useState<string | null>(null);
   const [shipWhId, setShipWhId] = useState('');
+  const [actOrder, setActOrder] = useState<SalesOrderOut | null>(null);
+  const [actShowPrices, setActShowPrices] = useState(true);
   const [error, setError] = useState('');
 
   const ordersQ = useQuery({
@@ -77,6 +88,18 @@ export function OrdersPage({
       const { data, error: err } = await api.GET('/api/v1/inventory/warehouses');
       if (err) throw err;
       return data;
+    },
+  });
+
+  const companiesQ = useQuery({
+    queryKey: ['companies', 'switcher'],
+    enabled: permissions.includes('core.company.read'),
+    queryFn: async () => {
+      const { data, error: err } = await api.GET('/api/v1/companies', {
+        params: { query: { limit: 50 } },
+      });
+      if (err) throw err;
+      return data.items;
     },
   });
 
@@ -149,7 +172,9 @@ export function OrdersPage({
   });
 
   const warehouses = warehousesQ.data ?? [];
+  const partyById = new Map((partiesQ.data ?? []).map((p) => [p.id, p]));
   const partyNames = new Map((partiesQ.data ?? []).map((p) => [p.id, p.name]));
+  const companyById = new Map((companiesQ.data ?? []).map((c) => [c.id, c]));
   const items = ordersQ.data?.items ?? [];
   const total = ordersQ.data?.total ?? 0;
 
@@ -226,6 +251,17 @@ export function OrdersPage({
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setActShowPrices(true);
+                              setActOrder(o);
+                            }}
+                            title={t('Delivery Act')}
+                          >
+                            <IconPrinter size={14} />
+                          </Button>
                           {canWrite && o.status === 'draft' && (
                             <Button
                               size="sm"
@@ -324,6 +360,132 @@ export function OrdersPage({
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={actOrder !== null}
+        onClose={() => setActOrder(null)}
+        title={`TƏHVİL-TƏSLİM AKTI (${actShowPrices ? 'QİYMƏTLİ' : 'QİYMƏTSİZ'}) · ${actOrder?.order_number ?? 'Draft'}`}
+      >
+        {actOrder && (() => {
+          const seller = companyById.get(actOrder.company_id);
+          const buyer = partyById.get(actOrder.party_id);
+          return (
+            <div className="space-y-4 text-sm">
+              <div className="flex items-center justify-between no-print">
+                <div className="inline-flex rounded-md border border-border overflow-hidden text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setActShowPrices(true)}
+                    className={`px-3 h-7 font-medium cursor-pointer ${
+                      actShowPrices ? 'bg-primary-soft text-primary' : 'bg-surface text-ink-muted'
+                    }`}
+                  >
+                    Qiymətli (Valued)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActShowPrices(false)}
+                    className={`px-3 h-7 font-medium cursor-pointer ${
+                      !actShowPrices ? 'bg-primary-soft text-primary' : 'bg-surface text-ink-muted'
+                    }`}
+                  >
+                    Qiymətsiz (Unvalued)
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 text-xs text-ink-muted border-b border-border pb-3">
+                <div>
+                  <div className="font-semibold text-ink">Təhvil verən (Təchizatçı):</div>
+                  <div className="text-ink mt-0.5">{seller?.name ?? 'CoreBase Company'}</div>
+                  {seller?.tax_id && <div className="font-mono">VÖEN: {seller.tax_id}</div>}
+                  {seller?.legal_address && <div>{seller.legal_address}</div>}
+                </div>
+                <div>
+                  <div className="font-semibold text-ink">Təhvil alan (Müştəri):</div>
+                  <div className="text-ink mt-0.5">
+                    {buyer?.name ?? partyNames.get(actOrder.party_id) ?? actOrder.party_id}
+                  </div>
+                  {buyer?.tax_id && <div className="font-mono">VÖEN: {buyer.tax_id}</div>}
+                  {buyer?.legal_address && <div>{buyer.legal_address}</div>}
+                </div>
+              </div>
+
+              <table className="w-full text-left border-collapse text-xs border border-border">
+                <thead>
+                  <tr className="bg-surface-subtle border-b border-border text-ink-muted">
+                    <th className="px-2.5 py-2">#</th>
+                    <th className="px-2.5 py-2">Məhsul / Xidmət</th>
+                    <th className="px-2.5 py-2 text-center">Vahid</th>
+                    <th className="px-2.5 py-2 text-right">Miqdar</th>
+                    {actShowPrices && <th className="px-2.5 py-2 text-right">Qiymət</th>}
+                    {actShowPrices && <th className="px-2.5 py-2 text-right">Məbləğ</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {(actOrder.lines ?? []).map((ln, idx) => (
+                    <tr key={ln.id}>
+                      <td className="px-2.5 py-2 tabular-nums">{idx + 1}</td>
+                      <td className="px-2.5 py-2 text-ink">{ln.description}</td>
+                      <td className="px-2.5 py-2 text-center text-ink-muted">{ln.unit}</td>
+                      <td className="px-2.5 py-2 text-right tabular-nums">{ln.quantity}</td>
+                      {actShowPrices && (
+                        <td className="px-2.5 py-2 text-right tabular-nums">
+                          {formatMoney(ln.unit_price, actOrder.currency)}
+                        </td>
+                      )}
+                      {actShowPrices && (
+                        <td className="px-2.5 py-2 text-right tabular-nums font-medium">
+                          {formatMoney(ln.line_total, actOrder.currency)}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {actShowPrices && (
+                <div className="flex justify-end text-xs font-semibold text-ink tabular-nums">
+                  Yekun məbləğ: {formatMoney(actOrder.grand_total, actOrder.currency)}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-6 pt-6 text-xs">
+                <div>
+                  <div className="font-semibold text-ink">Təhvil verdi:</div>
+                  <div className="text-ink-muted">{seller?.name ?? ''}</div>
+                  <div className="mt-8 pt-1 border-t border-border text-[11px] text-ink-muted">
+                    Ad, Soyad / İmza / Möhür
+                  </div>
+                </div>
+                <div>
+                  <div className="font-semibold text-ink">Təhvil aldı:</div>
+                  <div className="text-ink-muted">
+                    {buyer?.name ?? partyNames.get(actOrder.party_id) ?? ''}
+                  </div>
+                  <div className="mt-8 pt-1 border-t border-border text-[11px] text-ink-muted">
+                    Ad, Soyad / İmza / Möhür
+                  </div>
+                </div>
+              </div>
+
+              <AttachmentsPanel
+                resourceType="sales_order"
+                resourceId={actOrder.id}
+                canWrite={canWrite}
+              />
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-border no-print">
+                <Button onClick={() => setActOrder(null)}>{t('Cancel')}</Button>
+                <Button variant="primary" onClick={() => window.print()}>
+                  <IconPrinter size={15} />
+                  {t('Print')}
+                </Button>
+              </div>
+            </div>
+          );
+        })()}
       </Modal>
     </div>
   );

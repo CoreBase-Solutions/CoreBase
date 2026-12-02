@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
@@ -50,6 +50,18 @@ class VatSummaryRow(StrictOutput):
         "sales_taxable_base",
         "purchase_taxable_base",
     )
+    def _ser_dec(self, v: Decimal) -> str:
+        return format(v, "f")
+
+
+class SimplifiedTaxSummaryRow(StrictOutput):
+    currency: str
+    invoice_count: int
+    gross_turnover: Decimal
+    tax_rate_percent: Decimal
+    simplified_tax_payable: Decimal
+
+    @field_serializer("gross_turnover", "tax_rate_percent", "simplified_tax_payable")
     def _ser_dec(self, v: Decimal) -> str:
         return format(v, "f")
 
@@ -306,6 +318,65 @@ async def company_vat_summary(
                 net_vat_payable=(out_vat - in_vat).quantize(MONEY_SCALE),
                 sales_taxable_base=s_base.quantize(MONEY_SCALE),
                 purchase_taxable_base=p_base.quantize(MONEY_SCALE),
+            )
+        )
+    return out
+
+
+@accounting_localization_router.get(
+    "/simplified-tax-summary", response_model=list[SimplifiedTaxSummaryRow]
+)
+async def company_simplified_tax_summary(
+    company_id: UUID,
+    start_date: date,
+    end_date: date,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> list[SimplifiedTaxSummaryRow]:
+    """Compute Azerbaijan Simplified Tax (Sadələşdirilmiş vergi 2%) on issued turnover."""
+    await PolicyService.require(session, actor, "accounting.entry.read", company_id=company_id)
+    company = await session.get(Company, company_id)
+    if company is None:
+        raise NotFoundError("Company not found.")
+
+    pack = get_country_pack(company.country_code)
+    rate_percent = next(
+        (r.rate_percent for r in pack.tax_rules(end_date) if r.code == "AZ_SIMPLIFIED_2"),
+        Decimal("2.000000"),
+    )
+    rate_ratio = rate_percent / Decimal("100")
+    zero = Decimal("0").quantize(MONEY_SCALE)
+
+    invoices = (
+        await session.scalars(
+            select(Invoice).where(
+                Invoice.company_id == company_id,
+                Invoice.status.in_(("issued", "partially_paid", "paid")),
+                Invoice.issue_date >= start_date,
+                Invoice.issue_date <= end_date,
+            )
+        )
+    ).all()
+
+    turnover: dict[str, Decimal] = {}
+    counts: dict[str, int] = {}
+    for inv in invoices:
+        sign = Decimal("-1") if inv.doc_type == "credit_note" else Decimal("1")
+        turnover[inv.currency] = turnover.get(inv.currency, zero) + inv.subtotal * sign
+        counts[inv.currency] = counts.get(inv.currency, 0) + 1
+
+    out: list[SimplifiedTaxSummaryRow] = []
+    for cur in sorted(turnover):
+        gross = turnover[cur].quantize(MONEY_SCALE)
+        taxable = max(gross, zero)
+        payable = (taxable * rate_ratio).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
+        out.append(
+            SimplifiedTaxSummaryRow(
+                currency=cur,
+                invoice_count=counts[cur],
+                gross_turnover=gross,
+                tax_rate_percent=rate_percent.quantize(MONEY_SCALE),
+                simplified_tax_payable=payable,
             )
         )
     return out

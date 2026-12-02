@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +13,7 @@ from corebase.core.audit import AuditService
 from corebase.core.errors import ConflictError, NotFoundError, UnauthorizedError, ValidationError
 from corebase.core.licensing import current_license
 from corebase.core.models import (
+    AuditLog,
     Branch,
     Company,
     Permission,
@@ -170,6 +171,79 @@ async def change_own_password(
         resource_id=actor.user_id,
     )
     await session.commit()
+
+
+async def admin_reset_password(
+    session: AsyncSession,
+    actor: Actor,
+    *,
+    user_id: UUID,
+    new_password: str,
+) -> None:
+    """Admin-initiated password reset that also revokes all active sessions of the target user."""
+    await PolicyService.require(session, actor, "core.user.write")
+    user = await session.scalar(select(User).where(User.id == user_id).with_for_update())
+    if user is None:
+        raise NotFoundError("User not found.")
+    try:
+        user.password_hash = hash_password(new_password)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+
+    await session.execute(
+        update(Session)
+        .where(Session.user_id == user_id, Session.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )
+    AuditService.record(
+        session,
+        tenant_id=actor.tenant_id,
+        actor_id=actor.user_id,
+        action="core.user.password_reset",
+        resource_type="user",
+        resource_id=user.id,
+        payload={"target_email": user.email},
+    )
+    await session.commit()
+
+
+async def list_audit_logs(
+    session: AsyncSession,
+    actor: Actor,
+    *,
+    action: str | None = None,
+    resource_type: str | None = None,
+    actor_id: UUID | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> tuple[list[AuditLog], int]:
+    """Read-only paginated access to the tenant's append-only audit log."""
+    await PolicyService.require(session, actor, "core.audit.read")
+    limit = max(1, min(limit, MAX_PAGE_LIMIT))
+    offset = max(0, offset)
+
+    filters: list[ColumnElement[bool]] = []
+    if action and action.strip():
+        escaped = action.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        filters.append(AuditLog.action.ilike(f"%{escaped}%", escape="\\"))
+    if resource_type and resource_type.strip():
+        filters.append(AuditLog.resource_type == resource_type.strip())
+    if actor_id is not None:
+        filters.append(AuditLog.actor_id == actor_id)
+
+    total = int((await session.scalar(select(func.count(AuditLog.id)).where(*filters))) or 0)
+    rows = list(
+        (
+            await session.scalars(
+                select(AuditLog)
+                .where(*filters)
+                .order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+                .limit(limit)
+                .offset(offset)
+            )
+        ).all()
+    )
+    return rows, total
 
 
 async def list_permissions(session: AsyncSession, actor: Actor) -> list[Permission]:

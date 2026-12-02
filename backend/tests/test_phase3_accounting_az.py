@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -99,14 +100,19 @@ async def test_az_pack_double_entry_four_eyes_immutability_reversal_and_connecto
     assert journal_res.status_code == 201
     journal_id = journal_res.json()["id"]
 
+    today = date.today()
+    today_iso = today.isoformat()
+    year_start = date(today.year, 1, 1).isoformat()
+    year_end = date(today.year, 12, 31).isoformat()
+
     period_res = await api_client.post(
         "/api/v1/accounting/periods",
         headers=h_admin,
         json={
             "company_id": str(prov.company.id),
-            "code": "2026-11",
-            "start_date": "2026-11-01",
-            "end_date": "2026-11-30",
+            "code": f"FY-{today.year}",
+            "start_date": year_start,
+            "end_date": year_end,
         },
     )
     assert period_res.status_code == 201
@@ -119,7 +125,7 @@ async def test_az_pack_double_entry_four_eyes_immutability_reversal_and_connecto
         json={
             "company_id": str(prov.company.id),
             "journal_id": journal_id,
-            "entry_date": "2026-11-26",
+            "entry_date": today_iso,
             "lines": [
                 {"account_id": accts["211"], "debit": "100.00", "credit": "0"},
                 {"account_id": accts["601"], "debit": "0", "credit": "99.00"},
@@ -199,7 +205,7 @@ async def test_az_pack_double_entry_four_eyes_immutability_reversal_and_connecto
         # Trial Balance proves exact debit == credit == 1180.000000
         tb = await rev.get(
             "/api/v1/accounting/trial-balance",
-            params={"company_id": str(prov.company.id), "as_of": "2026-11-30"},
+            params={"company_id": str(prov.company.id), "as_of": year_end},
         )
         assert tb.status_code == 200
         assert tb.json()["total_debit"] == "1180.000000"
@@ -232,12 +238,12 @@ async def test_az_pack_double_entry_four_eyes_immutability_reversal_and_connecto
         r1 = await rev.post(
             f"/api/v1/accounting/entries/{entry_id}/reverse",
             headers=h_rev,
-            json={"reversal_date": "2026-11-27"},
+            json={"reversal_date": today_iso},
         )
         r2 = await rev.post(
             f"/api/v1/accounting/entries/{entry_id}/reverse",
             headers=h_rev,
-            json={"reversal_date": "2026-11-27"},
+            json={"reversal_date": today_iso},
         )
         assert r1.status_code == 201 and r2.status_code == 201
         assert r1.json()["id"] == r2.json()["id"]
@@ -245,7 +251,7 @@ async def test_az_pack_double_entry_four_eyes_immutability_reversal_and_connecto
 
         tb_after = await rev.get(
             "/api/v1/accounting/trial-balance",
-            params={"company_id": str(prov.company.id), "as_of": "2026-11-30"},
+            params={"company_id": str(prov.company.id), "as_of": year_end},
         )
         ar_row = next(r for r in tb_after.json()["rows"] if r["code"] == "211")
         assert ar_row["net_balance"] == "0.000000"
@@ -258,7 +264,7 @@ async def test_az_pack_double_entry_four_eyes_immutability_reversal_and_connecto
             json={
                 "company_id": str(prov.company.id),
                 "journal_id": journal_id,
-                "entry_date": "2026-11-28",
+                "entry_date": today_iso,
                 "lines": [
                     {"account_id": accts["223"], "debit": "50.00", "credit": "0"},
                     {"account_id": accts["601"], "debit": "0", "credit": "50.00"},

@@ -1,9 +1,18 @@
-import { IconBan, IconCash, IconCheck, IconPlus, IconPrinter, IconReceiptRefund } from '@tabler/icons-react';
+import {
+  IconBan,
+  IconCash,
+  IconCheck,
+  IconFileSpreadsheet,
+  IconPlus,
+  IconPrinter,
+  IconReceiptRefund,
+} from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import type { components } from '../../api/schema';
+import { AttachmentsPanel } from '../../components/AttachmentsPanel';
 import { LineItemsEditor, emptyDraftLine } from '../../components/LineItemsEditor';
 import type { DraftLine } from '../../components/LineItemsEditor';
 import { formatMoney } from '../../components/money';
@@ -47,8 +56,14 @@ export function InvoicesPage({
   const [partyId, setPartyId] = useState('');
   const [currency, setCurrency] = useState('AZN');
   const [dueDate, setDueDate] = useState('');
+  const [eqaimeNum, setEqaimeNum] = useState('');
+  const [contractNum, setContractNum] = useState('');
+  const [contractDate, setContractDate] = useState('');
   const [lines, setLines] = useState<DraftLine[]>([emptyDraftLine()]);
   const [idemKey, setIdemKey] = useState('');
+
+  const [editEqaime, setEditEqaime] = useState('');
+  const [editContract, setEditContract] = useState('');
 
   const [payAmount, setPayAmount] = useState('');
   const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -94,6 +109,18 @@ export function InvoicesPage({
     },
   });
 
+  const companiesQ = useQuery({
+    queryKey: ['companies', 'switcher'],
+    enabled: permissions.includes('core.company.read'),
+    queryFn: async () => {
+      const { data, error: err } = await api.GET('/api/v1/companies', {
+        params: { query: { limit: 50 } },
+      });
+      if (err) throw err;
+      return data.items;
+    },
+  });
+
   const createInvoice = useMutation({
     mutationFn: async () => {
       if (!activeCompanyId) throw new Error('Select a legal company first.');
@@ -103,6 +130,9 @@ export function InvoicesPage({
           party_id: partyId,
           currency: currency.trim().toUpperCase(),
           due_date: dueDate || null,
+          eqaime_number: eqaimeNum.trim() || null,
+          contract_number: contractNum.trim() || null,
+          contract_date: contractDate || null,
           idempotency_key: idemKey,
           lines: lines.map((ln) => ({
             item_code: ln.item_code.trim() || null,
@@ -172,6 +202,29 @@ export function InvoicesPage({
     onError: (err) => setError(extractErrorMessage(err)),
   });
 
+  const saveFiscalRef = useMutation({
+    mutationFn: async () => {
+      if (!viewInvoice) throw new Error('Select an invoice.');
+      const { data, error: err } = await api.PATCH(
+        '/api/v1/invoicing/invoices/{invoice_id}/fiscal-ref',
+        {
+          params: { path: { invoice_id: viewInvoice.id } },
+          body: {
+            eqaime_number: editEqaime.trim() || null,
+            contract_number: editContract.trim() || null,
+          },
+        },
+      );
+      if (err) throw err;
+      return data;
+    },
+    onSuccess: (updated) => {
+      setViewInvoice(updated);
+      qc.invalidateQueries({ queryKey: ['invoicing'] });
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+  });
+
   const recordPayment = useMutation({
     mutationFn: async () => {
       if (!payInvoice) throw new Error('Select an invoice.');
@@ -198,6 +251,7 @@ export function InvoicesPage({
   const parties = partiesQ.data ?? [];
   const partyById = new Map(parties.map((p) => [p.id, p]));
   const partyNames = new Map(parties.map((p) => [p.id, p.name]));
+  const companyById = new Map((companiesQ.data ?? []).map((c) => [c.id, c]));
   const items = invoicesQ.data?.items ?? [];
   const total = invoicesQ.data?.total ?? 0;
   const summaries = summaryQ.data ?? [];
@@ -208,23 +262,36 @@ export function InvoicesPage({
         pretitle={t('Invoicing')}
         title={t('Invoices')}
         actions={
-          canWrite && (
-            <Button
-              variant="primary"
-              onClick={() => {
-                setError('');
-                setPartyId(parties[0]?.id ?? '');
-                setCurrency('AZN');
-                setDueDate('');
-                setLines([emptyDraftLine()]);
-                setIdemKey(`inv-${crypto.randomUUID()}`);
-                setCreateOpen(true);
-              }}
+          <>
+            <a
+              href={`/api/v1/exports/invoices.xlsx${statusFilter !== 'all' ? `?status=${encodeURIComponent(statusFilter)}` : ''}`}
+              download
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle transition-colors"
             >
-              <IconPlus size={16} />
-              {t('New Invoice')}
-            </Button>
-          )
+              <IconFileSpreadsheet size={15} />
+              {t('Export Excel')}
+            </a>
+            {canWrite && (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setError('');
+                  setPartyId(parties[0]?.id ?? '');
+                  setCurrency('AZN');
+                  setDueDate('');
+                  setEqaimeNum('');
+                  setContractNum('');
+                  setContractDate('');
+                  setLines([emptyDraftLine()]);
+                  setIdemKey(`inv-${crypto.randomUUID()}`);
+                  setCreateOpen(true);
+                }}
+              >
+                <IconPlus size={16} />
+                {t('New Invoice')}
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -331,7 +398,15 @@ export function InvoicesPage({
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex gap-1.5">
-                          <Button size="sm" variant="ghost" onClick={() => setViewInvoice(inv)}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setEditEqaime(inv.eqaime_number ?? '');
+                              setEditContract(inv.contract_number ?? '');
+                              setViewInvoice(inv);
+                            }}
+                          >
                             <IconPrinter size={14} />
                           </Button>
                           {canWrite && inv.status === 'draft' && (
@@ -455,6 +530,29 @@ export function InvoicesPage({
               <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </Field>
           </div>
+          <div className="grid grid-cols-3 gap-3">
+            <Field label={t('E-qaimə №')}>
+              <Input
+                placeholder="EQ-2026-..."
+                value={eqaimeNum}
+                onChange={(e) => setEqaimeNum(e.target.value)}
+              />
+            </Field>
+            <Field label={t('Contract №')}>
+              <Input
+                placeholder="MÜQ-2026-01"
+                value={contractNum}
+                onChange={(e) => setContractNum(e.target.value)}
+              />
+            </Field>
+            <Field label={t('Contract Date')}>
+              <Input
+                type="date"
+                value={contractDate}
+                onChange={(e) => setContractDate(e.target.value)}
+              />
+            </Field>
+          </div>
           <LineItemsEditor lines={lines} onChange={setLines} />
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <Button onClick={() => setCreateOpen(false)}>{t('Cancel')}</Button>
@@ -533,23 +631,55 @@ export function InvoicesPage({
             : `Qaimə-Faktura / Invoice · ${viewInvoice?.invoice_number ?? 'Draft'}`
         }
       >
-        {viewInvoice && (
+        {viewInvoice && (() => {
+          const seller = companyById.get(viewInvoice.company_id);
+          const buyer = partyById.get(viewInvoice.party_id);
+          return (
           <div className="space-y-4 text-sm">
-            <div className="flex justify-between text-xs text-ink-muted">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-ink-muted border-b border-border pb-3">
               <div>
-                <div className="font-semibold text-ink text-sm">
-                  {partyNames.get(viewInvoice.party_id) ?? viewInvoice.party_id}
+                <div className="uppercase text-[10px] font-semibold tracking-wider text-ink-subtle mb-1">
+                  {t('Seller')}
                 </div>
-                {partyById.get(viewInvoice.party_id)?.tax_id && (
-                  <div className="font-mono">
-                    VÖEN: {partyById.get(viewInvoice.party_id)?.tax_id}
+                <div className="font-semibold text-ink text-sm">
+                  {seller?.name ?? 'CoreBase Company'}
+                </div>
+                {seller?.tax_id && <div className="font-mono">VÖEN: {seller.tax_id}</div>}
+                {seller?.legal_address && <div>{seller.legal_address}</div>}
+                {seller?.bank_name && <div>{seller.bank_name}</div>}
+                {seller?.iban && <div className="font-mono">IBAN: {seller.iban}</div>}
+                {seller?.swift && <div className="font-mono">SWIFT: {seller.swift}</div>}
+              </div>
+              <div className="sm:text-right">
+                <div className="uppercase text-[10px] font-semibold tracking-wider text-ink-subtle mb-1">
+                  {t('Buyer')}
+                </div>
+                <div className="font-semibold text-ink text-sm">
+                  {buyer?.name ?? partyNames.get(viewInvoice.party_id) ?? viewInvoice.party_id}
+                </div>
+                {buyer?.tax_id && <div className="font-mono">VÖEN: {buyer.tax_id}</div>}
+                {buyer?.legal_address && <div>{buyer.legal_address}</div>}
+                {buyer?.iban && <div className="font-mono">IBAN: {buyer.iban}</div>}
+                <div className="mt-1.5 flex sm:justify-end items-center gap-2">
+                  {viewInvoice.issue_date && <span>Issued: {viewInvoice.issue_date}</span>}
+                  {viewInvoice.due_date && <span>Due: {viewInvoice.due_date}</span>}
+                  <Badge tone="primary">{viewInvoice.status.replace('_', ' ')}</Badge>
+                </div>
+                {(viewInvoice.eqaime_number || viewInvoice.contract_number) && (
+                  <div className="mt-1 flex flex-wrap sm:justify-end gap-x-3 text-ink">
+                    {viewInvoice.eqaime_number && (
+                      <span className="font-mono">
+                        <strong>E-qaimə №:</strong> {viewInvoice.eqaime_number}
+                      </span>
+                    )}
+                    {viewInvoice.contract_number && (
+                      <span className="font-mono">
+                        <strong>Müqavilə №:</strong> {viewInvoice.contract_number}
+                        {viewInvoice.contract_date ? ` (${viewInvoice.contract_date})` : ''}
+                      </span>
+                    )}
                   </div>
                 )}
-                {viewInvoice.issue_date && <div>Issued: {viewInvoice.issue_date}</div>}
-                {viewInvoice.due_date && <div>Due: {viewInvoice.due_date}</div>}
-              </div>
-              <div className="text-right">
-                <Badge tone="primary">{viewInvoice.status.replace('_', ' ')}</Badge>
               </div>
             </div>
 
@@ -599,15 +729,48 @@ export function InvoicesPage({
               </div>
             </div>
 
+            {canWrite && viewInvoice.status !== 'void' && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end border-t border-border pt-3 no-print">
+                <Field label={t('E-qaimə №')}>
+                  <Input
+                    className="h-8 text-xs font-mono"
+                    value={editEqaime}
+                    onChange={(e) => setEditEqaime(e.target.value)}
+                  />
+                </Field>
+                <Field label={t('Contract №')}>
+                  <Input
+                    className="h-8 text-xs font-mono"
+                    value={editContract}
+                    onChange={(e) => setEditContract(e.target.value)}
+                  />
+                </Field>
+                <Button
+                  size="sm"
+                  disabled={saveFiscalRef.isPending}
+                  onClick={() => saveFiscalRef.mutate()}
+                >
+                  {t('Save')}
+                </Button>
+              </div>
+            )}
+
+            <AttachmentsPanel
+              resourceType="invoice"
+              resourceId={viewInvoice.id}
+              canWrite={canWrite}
+            />
+
             <div className="flex justify-end gap-2 pt-3 border-t border-border no-print">
               <Button onClick={() => setViewInvoice(null)}>{t('Cancel')}</Button>
               <Button variant="primary" onClick={() => window.print()}>
                 <IconPrinter size={15} />
-                Print
+                {t('Print')}
               </Button>
             </div>
           </div>
-        )}
+          );
+        })()}
       </Modal>
     </div>
   );

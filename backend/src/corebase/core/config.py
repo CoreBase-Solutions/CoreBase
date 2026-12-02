@@ -8,6 +8,9 @@ from typing import Literal
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+DEFAULT_DEV_SECRET_KEY = "dev-only-change-me-in-production"
+DEFAULT_DEV_LICENSE_SIGNING_KEY = "dev-license-signing-key-change-in-prod"
+
 
 def _to_psycopg_url(url: str) -> str:
     if url.startswith("postgresql+psycopg://"):
@@ -45,8 +48,8 @@ class Settings(BaseSettings):
     db_pool_size: int = Field(default=5, ge=1, le=50)
     db_max_overflow: int = Field(default=5, ge=0, le=50)
 
-    secret_key: SecretStr = SecretStr("dev-only-change-me-in-production")
-    license_signing_key: SecretStr = SecretStr("dev-license-signing-key-change-in-prod")
+    secret_key: SecretStr = SecretStr(DEFAULT_DEV_SECRET_KEY)
+    license_signing_key: SecretStr = SecretStr(DEFAULT_DEV_LICENSE_SIGNING_KEY)
     license_token: str | None = None
     session_ttl_hours: int = Field(default=24, ge=1, le=720)
     session_cookie_name: str = "corebase_session"
@@ -81,3 +84,27 @@ def get_settings() -> Settings:
 
 def clear_settings_cache() -> None:
     get_settings.cache_clear()
+
+
+def validate_production_settings(settings: Settings | None = None) -> None:
+    """Fail fast in production if insecure dev defaults or missing TLS/license settings remain."""
+    cfg = settings or get_settings()
+    if cfg.env != "production":
+        return
+
+    problems: list[str] = []
+    sec = cfg.secret_key.get_secret_value()
+    if sec == DEFAULT_DEV_SECRET_KEY or len(sec) < 24:
+        problems.append("COREBASE_SECRET_KEY must be set to a random secret (>= 24 chars).")
+    lic_key = cfg.license_signing_key.get_secret_value()
+    if lic_key == DEFAULT_DEV_LICENSE_SIGNING_KEY or len(lic_key) < 24:
+        problems.append(
+            "COREBASE_LICENSE_SIGNING_KEY must be set to a random secret (>= 24 chars)."
+        )
+    if not cfg.cookie_secure:
+        problems.append("COREBASE_COOKIE_SECURE must be true in production (HTTPS required).")
+    if not cfg.license_token:
+        problems.append("COREBASE_LICENSE_TOKEN must be set in production.")
+
+    if problems:
+        raise RuntimeError("Invalid production configuration:\n- " + "\n- ".join(problems))

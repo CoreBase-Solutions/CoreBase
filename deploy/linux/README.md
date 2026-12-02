@@ -31,7 +31,23 @@ uv run python scripts/issue_license.py \
   --expires 2027-12-31
 ```
 
-## 5. Enable Services & Backups
+## 5. Bootstrap Client Workspace (Clean Production Setup)
+Initialize the client's real legal entity, VÖEN, bank requisites, first admin user, initial fiscal year, and AZ Chart of Accounts (no fake demo data):
+```bash
+cd /opt/corebase/backend
+uv run python scripts/provision_client.py \
+  --slug baku-micro \
+  --company-name "Baku Micro Trade MMC" \
+  --voen 1401234561 \
+  --tax-regime simplified \
+  --bank-name "Kapital Bank ASC" \
+  --iban AZ21AIIB38010019441234567890 \
+  --admin-email director@bakumicro.az \
+  --admin-name "Director" \
+  --admin-password "<initial-strong-password>"
+```
+
+## 6. Enable Services & Backups
 ```bash
 sudo cp deploy/linux/corebase.service deploy/linux/corebase-worker.service /etc/systemd/system/
 sudo systemctl daemon-reload

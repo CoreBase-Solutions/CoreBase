@@ -1,8 +1,17 @@
-import { IconBoxSeam, IconCheck, IconFileInvoice, IconPlus, IconTruck } from '@tabler/icons-react';
+import {
+  IconBoxSeam,
+  IconCheck,
+  IconFileInvoice,
+  IconPaperclip,
+  IconPlus,
+  IconTruck,
+} from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import type { components } from '../../api/schema';
+import { AttachmentsPanel } from '../../components/AttachmentsPanel';
 import { LineItemsEditor, emptyDraftLine } from '../../components/LineItemsEditor';
 import type { DraftLine } from '../../components/LineItemsEditor';
 import { formatMoney } from '../../components/money';
@@ -21,6 +30,7 @@ import {
 } from '../../components/ui';
 import { useT } from '../../i18n';
 
+type PurchaseOrderOut = components['schemas']['PurchaseOrderOut'];
 const PAGE_SIZE = 20;
 
 export function PurchaseOrdersPage({
@@ -43,6 +53,7 @@ export function PurchaseOrdersPage({
   const [createOpen, setCreateOpen] = useState(false);
   const [handoffPoId, setHandoffPoId] = useState<string | null>(null);
   const [handoffWhId, setHandoffWhId] = useState('');
+  const [attachPo, setAttachPo] = useState<PurchaseOrderOut | null>(null);
   const [error, setError] = useState('');
 
   const [partyId, setPartyId] = useState('');
@@ -278,6 +289,14 @@ export function PurchaseOrdersPage({
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex flex-wrap justify-end gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setAttachPo(o)}
+                          title={t('Attachments')}
+                        >
+                          <IconPaperclip size={14} />
+                        </Button>
                         {canWrite && o.status === 'draft' && (
                           <Button size="sm" variant="primary" onClick={() => confirmPo.mutate(o.id)}>
                             <IconCheck size={14} />
@@ -397,10 +416,24 @@ export function PurchaseOrdersPage({
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <Button onClick={() => setHandoffPoId(null)}>{t('Cancel')}</Button>
             <Button type="submit" variant="primary" disabled={receiveToStock.isPending}>
-              Receive Stock
+              {t('Receive Stock')}
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={attachPo !== null}
+        onClose={() => setAttachPo(null)}
+        title={`${t('Attachments')} · ${attachPo?.order_number ?? 'PO'}`}
+      >
+        {attachPo && (
+          <AttachmentsPanel
+            resourceType="purchase_order"
+            resourceId={attachPo.id}
+            canWrite={canWrite}
+          />
+        )}
       </Modal>
     </div>
   );

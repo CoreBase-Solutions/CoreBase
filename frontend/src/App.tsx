@@ -18,48 +18,125 @@ import {
   IconPackage,
   IconReceipt,
   IconReceiptTax,
+  IconReportAnalytics,
   IconScale,
   IconSettings,
+  IconShieldCheck,
   IconShieldLock,
   IconShoppingCart,
   IconTag,
   IconTruck,
+  IconUpload,
   IconUserCircle,
   IconUsers,
 } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { api } from './api/client';
-import { AccountingSetupPage } from './modules/accounting/AccountingSetupPage';
-import { AzTaxPage } from './modules/accounting/AzTaxPage';
-import { EntriesPage } from './modules/accounting/EntriesPage';
-import { TrialBalancePage } from './modules/accounting/TrialBalancePage';
 import { LoginPage } from './modules/auth/LoginPage';
-import { ApprovalsPage } from './modules/core/ApprovalsPage';
-import { CompaniesPage } from './modules/core/CompaniesPage';
-import { LicensePage } from './modules/core/LicensePage';
-import { OverviewPage } from './modules/core/OverviewPage';
-import { PartiesPage } from './modules/core/PartiesPage';
-import { SettingsPage } from './modules/core/SettingsPage';
-import { TeamPage } from './modules/core/TeamPage';
-import { ActivitiesPage } from './modules/crm/ActivitiesPage';
-import { CustomersPage } from './modules/crm/CustomersPage';
-import { DealsPage } from './modules/crm/DealsPage';
-import { MovementsPage } from './modules/inventory/MovementsPage';
-import { ProductsPage } from './modules/inventory/ProductsPage';
-import { StockPage } from './modules/inventory/StockPage';
-import { WarehousesPage } from './modules/inventory/WarehousesPage';
-import { AgingPage } from './modules/invoicing/AgingPage';
-import { InvoicesPage } from './modules/invoicing/InvoicesPage';
-import { PaymentsPage } from './modules/invoicing/PaymentsPage';
-import { PurchaseOrdersPage } from './modules/purchase/PurchaseOrdersPage';
-import { VendorBillsPage } from './modules/purchase/VendorBillsPage';
-import { VendorsPage } from './modules/purchase/VendorsPage';
-import { OrdersPage } from './modules/sales/OrdersPage';
-import { PriceListPage } from './modules/sales/PriceListPage';
-import { QuotationsPage } from './modules/sales/QuotationsPage';
 import { AppShell } from './theme/AppShell';
 import type { NavModule } from './theme/AppShell';
+
+const OverviewPage = lazy(() =>
+  import('./modules/core/OverviewPage').then((m) => ({ default: m.OverviewPage })),
+);
+const PartiesPage = lazy(() =>
+  import('./modules/core/PartiesPage').then((m) => ({ default: m.PartiesPage })),
+);
+const CompaniesPage = lazy(() =>
+  import('./modules/core/CompaniesPage').then((m) => ({ default: m.CompaniesPage })),
+);
+const ApprovalsPage = lazy(() =>
+  import('./modules/core/ApprovalsPage').then((m) => ({ default: m.ApprovalsPage })),
+);
+const DataImportPage = lazy(() =>
+  import('./modules/core/DataImportPage').then((m) => ({ default: m.DataImportPage })),
+);
+const SettingsPage = lazy(() =>
+  import('./modules/core/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const TeamPage = lazy(() =>
+  import('./modules/core/TeamPage').then((m) => ({ default: m.TeamPage })),
+);
+const AuditLogPage = lazy(() =>
+  import('./modules/core/AuditLogPage').then((m) => ({ default: m.AuditLogPage })),
+);
+const LicensePage = lazy(() =>
+  import('./modules/core/LicensePage').then((m) => ({ default: m.LicensePage })),
+);
+
+const DealsPage = lazy(() =>
+  import('./modules/crm/DealsPage').then((m) => ({ default: m.DealsPage })),
+);
+const CustomersPage = lazy(() =>
+  import('./modules/crm/CustomersPage').then((m) => ({ default: m.CustomersPage })),
+);
+const ActivitiesPage = lazy(() =>
+  import('./modules/crm/ActivitiesPage').then((m) => ({ default: m.ActivitiesPage })),
+);
+
+const QuotationsPage = lazy(() =>
+  import('./modules/sales/QuotationsPage').then((m) => ({ default: m.QuotationsPage })),
+);
+const OrdersPage = lazy(() =>
+  import('./modules/sales/OrdersPage').then((m) => ({ default: m.OrdersPage })),
+);
+const PriceListPage = lazy(() =>
+  import('./modules/sales/PriceListPage').then((m) => ({ default: m.PriceListPage })),
+);
+
+const InvoicesPage = lazy(() =>
+  import('./modules/invoicing/InvoicesPage').then((m) => ({ default: m.InvoicesPage })),
+);
+const PaymentsPage = lazy(() =>
+  import('./modules/invoicing/PaymentsPage').then((m) => ({ default: m.PaymentsPage })),
+);
+const AgingPage = lazy(() =>
+  import('./modules/invoicing/AgingPage').then((m) => ({ default: m.AgingPage })),
+);
+
+const StockPage = lazy(() =>
+  import('./modules/inventory/StockPage').then((m) => ({ default: m.StockPage })),
+);
+const ProductsPage = lazy(() =>
+  import('./modules/inventory/ProductsPage').then((m) => ({ default: m.ProductsPage })),
+);
+const WarehousesPage = lazy(() =>
+  import('./modules/inventory/WarehousesPage').then((m) => ({ default: m.WarehousesPage })),
+);
+const MovementsPage = lazy(() =>
+  import('./modules/inventory/MovementsPage').then((m) => ({ default: m.MovementsPage })),
+);
+
+const PurchaseOrdersPage = lazy(() =>
+  import('./modules/purchase/PurchaseOrdersPage').then((m) => ({ default: m.PurchaseOrdersPage })),
+);
+const VendorBillsPage = lazy(() =>
+  import('./modules/purchase/VendorBillsPage').then((m) => ({ default: m.VendorBillsPage })),
+);
+const VendorsPage = lazy(() =>
+  import('./modules/purchase/VendorsPage').then((m) => ({ default: m.VendorsPage })),
+);
+
+const TrialBalancePage = lazy(() =>
+  import('./modules/accounting/TrialBalancePage').then((m) => ({ default: m.TrialBalancePage })),
+);
+const FinancialStatementsPage = lazy(() =>
+  import('./modules/accounting/FinancialStatementsPage').then((m) => ({
+    default: m.FinancialStatementsPage,
+  })),
+);
+const EntriesPage = lazy(() =>
+  import('./modules/accounting/EntriesPage').then((m) => ({ default: m.EntriesPage })),
+);
+const AzTaxPage = lazy(() =>
+  import('./modules/accounting/AzTaxPage').then((m) => ({ default: m.AzTaxPage })),
+);
+const AccountingSetupPage = lazy(() =>
+  import('./modules/accounting/AccountingSetupPage').then((m) => ({
+    default: m.AccountingSetupPage,
+  })),
+);
 
 function parsePath(): { moduleId: string; tabId: string } {
   const parts = location.pathname.split('/').filter(Boolean);
@@ -142,6 +219,9 @@ export function App() {
     ...(permissions.includes('core.approval.read')
       ? [{ id: 'approvals', label: 'Approvals', icon: <IconChecklist size={17} /> }]
       : []),
+    ...(permissions.includes('core.party.write') || permissions.includes('inventory.product.write')
+      ? [{ id: 'imports', label: 'Data Import', icon: <IconUpload size={17} /> }]
+      : []),
   ];
 
   const crmTabs = [
@@ -207,6 +287,11 @@ export function App() {
     ...(permissions.includes('accounting.entry.read')
       ? [
           { id: 'trial-balance', label: 'Trial Balance', icon: <IconScale size={17} /> },
+          {
+            id: 'statements',
+            label: 'Financial Statements',
+            icon: <IconReportAnalytics size={17} />,
+          },
           { id: 'entries', label: 'Journal Entries', icon: <IconListDetails size={17} /> },
           { id: 'az-tax', label: 'AZ Tax & VAT', icon: <IconReceiptTax size={17} /> },
         ]
@@ -220,6 +305,9 @@ export function App() {
     { id: 'account', label: 'Account', icon: <IconUserCircle size={17} /> },
     ...(permissions.includes('core.user.read')
       ? [{ id: 'team', label: 'Team & Roles', icon: <IconShieldLock size={17} /> }]
+      : []),
+    ...(permissions.includes('core.audit.read')
+      ? [{ id: 'audit', label: 'Audit Log', icon: <IconShieldCheck size={17} /> }]
       : []),
     { id: 'license', label: 'System & License', icon: <IconKey size={17} /> },
   ];
@@ -335,6 +423,9 @@ export function App() {
       );
     }
     if (route.moduleId === 'accounting' && accountingTabs.length > 0) {
+      if (route.tabId === 'statements' && permissions.includes('accounting.entry.read')) {
+        return <FinancialStatementsPage activeCompanyId={effectiveCompanyId} />;
+      }
       if (route.tabId === 'entries' && permissions.includes('accounting.entry.read')) {
         return (
           <EntriesPage
@@ -358,6 +449,9 @@ export function App() {
       if (route.tabId === 'team' && permissions.includes('core.user.read')) {
         return <TeamPage permissions={permissions} currentUserId={me!.user_id} />;
       }
+      if (route.tabId === 'audit' && permissions.includes('core.audit.read')) {
+        return <AuditLogPage />;
+      }
       if (route.tabId === 'license') return <LicensePage />;
       return <SettingsPage me={me!} />;
     }
@@ -369,6 +463,9 @@ export function App() {
     }
     if (route.tabId === 'approvals' && permissions.includes('core.approval.read')) {
       return <ApprovalsPage permissions={permissions} currentUserId={me!.user_id} />;
+    }
+    if (route.tabId === 'imports') {
+      return <DataImportPage permissions={permissions} />;
     }
     return <OverviewPage permissions={permissions} onNavigate={navigate} />;
   }
@@ -386,7 +483,11 @@ export function App() {
       userEmail={me.email}
       onLogout={() => void handleLogout()}
     >
-      {renderPage()}
+      <Suspense
+        fallback={<div className="py-16 text-center text-xs text-ink-muted">Loading…</div>}
+      >
+        {renderPage()}
+      </Suspense>
     </AppShell>
   );
 }

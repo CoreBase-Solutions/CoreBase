@@ -74,6 +74,9 @@ class InvoiceCreate(StrictInput):
     currency: str = Field(default="AZN", min_length=3, max_length=3)
     due_date: date | None = None
     source_ref: str | None = Field(default=None, max_length=120)
+    eqaime_number: str | None = Field(default=None, max_length=64)
+    contract_number: str | None = Field(default=None, max_length=64)
+    contract_date: date | None = None
     notes: str | None = Field(default=None, max_length=2000)
     lines: list[InvoiceLineInput] = Field(min_length=1, max_length=200)
     idempotency_key: str | None = Field(default=None, max_length=120)
@@ -87,8 +90,17 @@ class InvoiceCreate(StrictInput):
 class InvoiceUpdate(StrictInput):
     version: int = Field(ge=1)
     due_date: date | None = None
+    eqaime_number: str | None = Field(default=None, max_length=64)
+    contract_number: str | None = Field(default=None, max_length=64)
+    contract_date: date | None = None
     notes: str | None = Field(default=None, max_length=2000)
     lines: list[InvoiceLineInput] | None = Field(default=None, min_length=1, max_length=200)
+
+
+class InvoiceFiscalRefUpdate(StrictInput):
+    eqaime_number: str | None = Field(default=None, max_length=64)
+    contract_number: str | None = Field(default=None, max_length=64)
+    contract_date: date | None = None
 
 
 class PaymentCreate(StrictInput):
@@ -137,6 +149,9 @@ class InvoiceOut(StrictOutput):
     status: str
     issue_date: date | None
     due_date: date | None
+    eqaime_number: str | None
+    contract_number: str | None
+    contract_date: date | None
     notes: str | None
     subtotal: Decimal
     tax_total: Decimal

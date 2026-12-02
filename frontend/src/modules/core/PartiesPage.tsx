@@ -41,6 +41,11 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [taxId, setTaxId] = useState('');
+  const [legalAddress, setLegalAddress] = useState('');
+  const [bankName, setBankName] = useState('');
+  const [iban, setIban] = useState('');
+  const [swift, setSwift] = useState('');
+  const [privateNote, setPrivateNote] = useState('');
   const [isCustomer, setIsCustomer] = useState(true);
   const [isVendor, setIsVendor] = useState(false);
 
@@ -75,6 +80,11 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
             email: email.trim() || null,
             phone: phone.trim() || null,
             tax_id: taxId.trim() || null,
+            legal_address: legalAddress.trim() || null,
+            bank_name: bankName.trim() || null,
+            iban: iban.trim() || null,
+            swift: swift.trim() || null,
+            private_note: privateNote.trim() || null,
             is_customer: isCustomer,
             is_vendor: isVendor,
           },
@@ -90,6 +100,11 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
           email: email.trim() || null,
           phone: phone.trim() || null,
           tax_id: taxId.trim() || null,
+          legal_address: legalAddress.trim() || null,
+          bank_name: bankName.trim() || null,
+          iban: iban.trim() || null,
+          swift: swift.trim() || null,
+          private_note: privateNote.trim() || null,
           is_customer: isCustomer,
           is_vendor: isVendor,
         },
@@ -114,6 +129,11 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
     setEmail('');
     setPhone('');
     setTaxId('');
+    setLegalAddress('');
+    setBankName('');
+    setIban('');
+    setSwift('');
+    setPrivateNote('');
     setIsCustomer(true);
     setIsVendor(false);
     setModalOpen(true);
@@ -128,6 +148,11 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
     setEmail(party.email ?? '');
     setPhone(party.phone ?? '');
     setTaxId(party.tax_id ?? '');
+    setLegalAddress(party.legal_address ?? '');
+    setBankName(party.bank_name ?? '');
+    setIban(party.iban ?? '');
+    setSwift(party.swift ?? '');
+    setPrivateNote(party.private_note ?? '');
     setIsCustomer(party.is_customer);
     setIsVendor(party.is_vendor);
     setModalOpen(true);
@@ -301,6 +326,35 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
               <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
             </Field>
           </div>
+
+          <Field label={t('Legal Address')}>
+            <Input value={legalAddress} onChange={(e) => setLegalAddress(e.target.value)} />
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('Bank')}>
+              <Input value={bankName} onChange={(e) => setBankName(e.target.value)} />
+            </Field>
+            <Field label="SWIFT / BIC">
+              <Input value={swift} onChange={(e) => setSwift(e.target.value)} />
+            </Field>
+          </div>
+
+          <Field label="IBAN">
+            <Input
+              className="font-mono"
+              value={iban}
+              onChange={(e) => setIban(e.target.value)}
+            />
+          </Field>
+
+          <Field label={t('Internal Note')}>
+            <Input
+              placeholder="Internal only — never printed on invoices or delivery acts"
+              value={privateNote}
+              onChange={(e) => setPrivateNote(e.target.value)}
+            />
+          </Field>
 
           <div className="flex items-center gap-5 pt-1">
             <label className="inline-flex items-center gap-2 text-sm text-ink cursor-pointer">
