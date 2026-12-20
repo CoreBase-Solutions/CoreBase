@@ -1,4 +1,4 @@
-"""PostgreSQL transactional outbox worker (FOR UPDATE SKIP LOCKED + exponential backoff)."""
+"""PostgreSQL transactional outbox worker using FOR UPDATE SKIP LOCKED."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.db import get_session_factory, set_tenant_context
+from corebase.core.mailer import OutboundEmail, get_mailer
 from corebase.core.models import OutboxEvent, Tenant
 
 logger = logging.getLogger("corebase.worker")
@@ -21,17 +22,37 @@ EventHandler = Callable[[AsyncSession, OutboxEvent], Awaitable[None]]
 MAX_ATTEMPTS = 5
 
 
+async def _handle_email_send(_session: AsyncSession, ev: OutboxEvent) -> None:
+    payload = ev.payload
+    to_addr = str(payload.get("to") or "").strip()
+    subject = str(payload.get("subject") or "CoreBase Notification").strip()
+    body_text = str(payload.get("body_text") or payload.get("body") or "")
+    if not to_addr:
+        raise ValueError("Outbox email.send payload requires a non-empty 'to' address.")
+    mailer = get_mailer()
+    await asyncio.to_thread(
+        mailer.send,
+        OutboundEmail(to=to_addr, subject=subject, body_text=body_text),
+    )
+
+
+def default_handlers() -> dict[str, EventHandler]:
+    """Return built-in outbox handlers for the CoreBase worker daemon."""
+    return {
+        "email.send": _handle_email_send,
+    }
+
+
 async def process_tenant_outbox_batch(
     session: AsyncSession,
     *,
     tenant_id: UUID,
     handlers: dict[str, EventHandler],
-    batch_size: int = 20,
+    batch_size: int = 25,
 ) -> int:
-    """Claim and process pending outbox events for one tenant under forced RLS."""
+    """Claim and process up to ``batch_size`` due outbox events for one tenant."""
     await set_tenant_context(session, tenant_id)
     now = datetime.now(UTC)
-
     events = list(
         (
             await session.scalars(
@@ -54,12 +75,17 @@ async def process_tenant_outbox_batch(
         handler = handlers.get(ev.event_type)
         ev.attempts += 1
         if handler is None:
-            ev.status = "done"
-            ev.processed_at = now
-            processed += 1
+            logger.warning(
+                "No registered outbox handler for event %s (%s); dead-lettering as failed.",
+                ev.id,
+                ev.event_type,
+            )
+            ev.status = "failed"
+            ev.processed_at = datetime.now(UTC)
             continue
         try:
-            await handler(session, ev)
+            async with session.begin_nested():
+                await handler(session, ev)
             ev.status = "done"
             ev.processed_at = datetime.now(UTC)
             processed += 1
@@ -93,6 +119,16 @@ async def run_worker_once(handlers: dict[str, EventHandler]) -> int:
 async def worker_loop(handlers: dict[str, EventHandler], poll_interval: float = 2.0) -> None:
     """Continuous background loop for ``corebase-worker.service``."""
     logger.info("CoreBase outbox worker started (poll=%.1fs)", poll_interval)
+    consecutive_errors = 0
     while True:
-        count = await run_worker_once(handlers)
-        await asyncio.sleep(0.2 if count > 0 else poll_interval)
+        try:
+            count = await run_worker_once(handlers)
+            consecutive_errors = 0
+            await asyncio.sleep(0.2 if count > 0 else poll_interval)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            consecutive_errors += 1
+            backoff = min(30.0, poll_interval * (2 ** min(consecutive_errors, 4)))
+            logger.exception("Outbox worker iteration failed; retrying in %.1fs", backoff)
+            await asyncio.sleep(backoff)

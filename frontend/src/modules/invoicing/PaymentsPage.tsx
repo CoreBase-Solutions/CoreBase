@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { api, extractErrorMessage, postMultipart } from '../../api/client';
+import { usePartiesLookup } from '../../api/queries';
 import type { components } from '../../api/schema';
 import { formatMoney } from '../../components/money';
 import {
@@ -14,6 +15,7 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  QueryError,
 } from '../../components/ui';
 import { useT } from '../../i18n';
 
@@ -48,17 +50,7 @@ export function PaymentsPage({ permissions }: { permissions: string[] }) {
     },
   });
 
-  const partiesQ = useQuery({
-    queryKey: ['parties', 'lookup'],
-    enabled: permissions.includes('core.party.read'),
-    queryFn: async () => {
-      const { data, error } = await api.GET('/api/v1/parties', {
-        params: { query: { limit: 100 } },
-      });
-      if (error) throw error;
-      return data.items;
-    },
-  });
+  const partiesQ = usePartiesLookup(permissions.includes('core.party.read'));
 
   const previewBank = useMutation({
     mutationFn: async (file: File) => {
@@ -157,7 +149,15 @@ export function PaymentsPage({ permissions }: { permissions: string[] }) {
           </div>
         </div>
 
-        {items.length === 0 && !listQ.isLoading ? (
+        {listQ.isError && (
+          <QueryError
+            error={listQ.error}
+            onRetry={() => void listQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {items.length === 0 && !listQ.isLoading && !listQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">

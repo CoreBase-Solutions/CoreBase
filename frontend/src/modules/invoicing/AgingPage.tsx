@@ -2,8 +2,9 @@ import { IconFileSpreadsheet } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api/client';
+import { usePartiesLookup } from '../../api/queries';
 import { formatMoney } from '../../components/money';
-import { Card, CardHeader, EmptyState, Input, PageHeader } from '../../components/ui';
+import { Card, CardHeader, EmptyState, Input, PageHeader, QueryError } from '../../components/ui';
 import { useT } from '../../i18n';
 
 export function AgingPage({ permissions }: { permissions: string[] }) {
@@ -21,17 +22,7 @@ export function AgingPage({ permissions }: { permissions: string[] }) {
     },
   });
 
-  const partiesQ = useQuery({
-    queryKey: ['parties', 'lookup'],
-    enabled: permissions.includes('core.party.read'),
-    queryFn: async () => {
-      const { data, error } = await api.GET('/api/v1/parties', {
-        params: { query: { limit: 100 } },
-      });
-      if (error) throw error;
-      return data.items;
-    },
-  });
+  const partiesQ = usePartiesLookup(permissions.includes('core.party.read'));
 
   const partyNames = new Map((partiesQ.data ?? []).map((p) => [p.id, p.name]));
   const rows = agingQ.data ?? [];
@@ -67,7 +58,14 @@ export function AgingPage({ permissions }: { permissions: string[] }) {
           title="Open Customer Balances by Overdue Bucket"
           subtitle="Grouped strictly by currency (never summed across currencies)."
         />
-        {rows.length === 0 && !agingQ.isLoading ? (
+        {agingQ.isError && (
+          <QueryError
+            error={agingQ.error}
+            onRetry={() => void agingQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+        {rows.length === 0 && !agingQ.isLoading && !agingQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -13,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from corebase.core.admin_router import admin_router
 from corebase.core.config import get_settings, validate_production_settings
-from corebase.core.db import dispose_engines
+from corebase.core.db import configure_windows_event_loop, dispose_engines
 from corebase.core.errors import register_error_handlers
 from corebase.core.licensing import current_license
 from corebase.core.middleware import register_middlewares
@@ -144,10 +145,14 @@ def create_app() -> FastAPI:
         if not lic.is_valid:
             raise RuntimeError(f"Invalid production license: {lic.reason or lic.mode}")
 
+    is_prod = cfg.env == "production"
     app = FastAPI(
         title="CoreBase API",
         version="0.1.0",
         lifespan=_lifespan,
+        docs_url=None if is_prod else "/docs",
+        redoc_url=None if is_prod else "/redoc",
+        openapi_url=None if is_prod else "/openapi.json",
     )
     register_middlewares(app)
     register_error_handlers(app)
@@ -166,4 +171,12 @@ def create_app() -> FastAPI:
 
 
 def run() -> None:
-    uvicorn.run("corebase.app.main:create_app", factory=True, host="127.0.0.1", port=8000)
+    configure_windows_event_loop()
+    loop = "asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto"
+    uvicorn.run(
+        "corebase.app.main:create_app",
+        factory=True,
+        host="127.0.0.1",
+        port=8000,
+        loop=loop,
+    )

@@ -179,17 +179,30 @@ async def list_quotations(
             )
         ).all()
     )
-    result = [(q, await _load_quote_lines(session, q.id)) for q in quotes]
-    return result, total
+    if not quotes:
+        return [], total
+    q_ids = [q.id for q in quotes]
+    all_q_lines = (
+        await session.scalars(
+            select(SalesQuotationLine)
+            .where(SalesQuotationLine.quotation_id.in_(q_ids))
+            .order_by(SalesQuotationLine.quotation_id.asc(), SalesQuotationLine.line_no.asc())
+        )
+    ).all()
+    lines_by_q: dict[UUID, list[SalesQuotationLine]] = {qid: [] for qid in q_ids}
+    for ln in all_q_lines:
+        lines_by_q[ln.quotation_id].append(ln)
+    return [(q, lines_by_q[q.id]) for q in quotes], total
 
 
 async def get_quotation(
     session: AsyncSession, actor: Actor, quotation_id: UUID
 ) -> tuple[SalesQuotation, list[SalesQuotationLine]]:
-    await PolicyService.require(session, actor, "sales.quote.read")
     quote = await session.get(SalesQuotation, quotation_id)
     if quote is None:
+        await PolicyService.require(session, actor, "sales.quote.read")
         raise NotFoundError("Quotation not found.")
+    await PolicyService.require(session, actor, "sales.quote.read", company_id=quote.company_id)
     return quote, await _load_quote_lines(session, quote.id)
 
 
@@ -454,16 +467,30 @@ async def list_orders(
             )
         ).all()
     )
-    return [(o, await _load_order_lines(session, o.id)) for o in orders], total
+    if not orders:
+        return [], total
+    o_ids = [o.id for o in orders]
+    all_o_lines = (
+        await session.scalars(
+            select(SalesOrderLine)
+            .where(SalesOrderLine.order_id.in_(o_ids))
+            .order_by(SalesOrderLine.order_id.asc(), SalesOrderLine.line_no.asc())
+        )
+    ).all()
+    lines_by_o: dict[UUID, list[SalesOrderLine]] = {oid: [] for oid in o_ids}
+    for ln in all_o_lines:
+        lines_by_o[ln.order_id].append(ln)
+    return [(o, lines_by_o[o.id]) for o in orders], total
 
 
 async def get_order(
     session: AsyncSession, actor: Actor, order_id: UUID
 ) -> tuple[SalesOrder, list[SalesOrderLine]]:
-    await PolicyService.require(session, actor, "sales.order.read")
     order = await session.get(SalesOrder, order_id)
     if order is None:
+        await PolicyService.require(session, actor, "sales.order.read")
         raise NotFoundError("Sales order not found.")
+    await PolicyService.require(session, actor, "sales.order.read", company_id=order.company_id)
     return order, await _load_order_lines(session, order.id)
 
 

@@ -24,7 +24,7 @@ export function AttachmentsPanel({
   resourceId: string;
   canWrite: boolean;
 }) {
-  const { t } = useT();
+  const { t, formatDate } = useT();
   const qc = useQueryClient();
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
@@ -84,7 +84,9 @@ export function AttachmentsPanel({
   function onDragLeave(e: DragEvent<HTMLDivElement>) {
     if (!canWrite) return;
     e.preventDefault();
-    setDragging(false);
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setDragging(false);
+    }
   }
 
   function onDrop(e: DragEvent<HTMLDivElement>) {
@@ -153,7 +155,7 @@ export function AttachmentsPanel({
               <div className="min-w-0">
                 <div className="font-medium text-ink truncate">{att.filename}</div>
                 <div className="text-ink-muted tabular-nums">
-                  {formatSize(att.size_bytes)} · {new Date(att.created_at).toLocaleDateString()}
+                  {formatSize(att.size_bytes)} · {formatDate(att.created_at)}
                 </div>
               </div>
               <div className="inline-flex items-center gap-1 shrink-0">

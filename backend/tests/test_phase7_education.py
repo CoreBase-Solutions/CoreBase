@@ -274,7 +274,8 @@ async def test_study_abroad_students_fit_calculator_and_commission_invoicing(
     app_after = await api_client.get(f"/api/v1/education/applications/{app_id}")
     assert app_after.status_code == 200
     assert app_after.json()["commission_status"] == "invoiced"
-    assert app_after.json()["invoice_id"] == comm_inv.json()["id"]
+    assert app_after.json()["invoice_id"] == svc_inv.json()["id"]
+    assert app_after.json()["commission_invoice_id"] == comm_inv.json()["id"]
 
 
 @pytest.mark.asyncio

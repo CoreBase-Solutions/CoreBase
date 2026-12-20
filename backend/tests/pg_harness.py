@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -67,7 +68,13 @@ class EphemeralPostgres:
             capture_output=True,
             text=True,
         )
-        pg_opts = f"-F -h 127.0.0.1 -p {self.port} -k {self.socket_dir}"
+        pg_opts = (
+            f"-F -h 127.0.0.1 -p {self.port}"
+            if sys.platform == "win32"
+            else f"-F -h 127.0.0.1 -p {self.port} -k {self.socket_dir}"
+        )
+        # On Windows, capture_output=True leaks pipe handles into the detached postgres.exe
+        # child process and blocks subprocess.run(). Logs already go to -l postgres.log.
         subprocess.run(
             [
                 pg_ctl,
@@ -81,8 +88,9 @@ class EphemeralPostgres:
                 "start",
             ],
             check=True,
-            capture_output=True,
-            text=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL,
         )
         subprocess.run(
             [

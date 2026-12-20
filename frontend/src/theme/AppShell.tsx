@@ -7,7 +7,7 @@ import {
   IconSun,
   IconX,
 } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useT } from '../i18n';
 import { useTheme } from './ThemeProvider';
@@ -63,6 +63,15 @@ export function AppShell({
   const { preference, setPreference } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
+
   const activeModule = modules.find((m) => m.id === activeModuleId) ?? modules[0];
   const activeTab = activeModule.tabs.find((tab) => tab.id === activeTabId) ?? activeModule.tabs[0];
 
@@ -80,16 +89,16 @@ export function AppShell({
       {/* Level 1: Far-left slim dark Tabler module icon rail */}
       <aside
         aria-label="Modules"
-        className="w-[60px] shrink-0 bg-rail flex flex-col items-center py-3 border-r border-white/10"
+        className="w-[60px] shrink-0 bg-rail flex flex-col items-center py-3 border-r border-white/10 min-h-0"
       >
         <div
           title="CoreBase"
-          className="w-9 h-9 rounded-md bg-primary text-white font-bold text-sm flex items-center justify-center mb-4 shadow-xs"
+          className="w-9 h-9 shrink-0 rounded-md bg-primary text-white font-bold text-sm flex items-center justify-center mb-4 shadow-xs"
         >
           CB
         </div>
 
-        <nav className="flex flex-col items-center gap-1.5 w-full px-2">
+        <nav className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center gap-1.5 w-full px-2">
           {modules.map((mod) => {
             const isActive = mod.id === activeModule.id;
             return (
@@ -100,7 +109,7 @@ export function AppShell({
                 aria-label={t(mod.label)}
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => handleSelectModule(mod)}
-                className={`relative w-10 h-10 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                className={`relative shrink-0 w-10 h-10 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-rail-active text-white shadow-xs'
                     : 'text-rail-text hover:bg-rail-hover hover:text-white'
@@ -125,12 +134,32 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="md:hidden p-1 rounded text-ink-muted hover:text-ink"
+            className="md:hidden p-1 rounded text-ink-muted hover:text-ink cursor-pointer"
             aria-label="Close navigation"
           >
             <IconX size={18} />
           </button>
         </div>
+
+        {companies.length > 0 && (
+          <div className="sm:hidden px-3 py-2.5 border-b border-border bg-surface-subtle/50">
+            <div className="flex items-center gap-1.5 border border-border rounded-md px-2 h-8 bg-surface">
+              <IconBuilding size={15} className="text-ink-muted shrink-0" />
+              <select
+                aria-label={t('Companies')}
+                value={activeCompanyId ?? companies[0].id}
+                onChange={(e) => onSelectCompany(e.target.value)}
+                className="w-full bg-transparent text-xs font-medium text-ink focus:outline-none cursor-pointer"
+              >
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} · {c.name} ({c.currency})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
 
         <nav className="flex-1 p-2.5 space-y-1 overflow-y-auto">
           {activeModule.tabs.map((tab) => {
@@ -171,7 +200,12 @@ export function AppShell({
 
       {/* Mobile slide-over drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 flex md:hidden no-print">
+        <div
+          className="fixed inset-0 z-40 flex md:hidden no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('Navigation')}
+        >
           <div className="relative z-10 h-full shadow-xl">{sidebarContent}</div>
           <div
             className="flex-1 bg-black/60 backdrop-blur-[1px]"
@@ -190,7 +224,7 @@ export function AppShell({
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
-              className="md:hidden p-1.5 rounded-md border border-border text-ink-muted hover:text-ink"
+              className="md:hidden p-1.5 rounded-md border border-border text-ink-muted hover:text-ink cursor-pointer"
             >
               <IconMenu2 size={18} />
             </button>

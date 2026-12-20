@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
-import { Badge, Card, CardHeader, PageHeader } from '../../components/ui';
+import { Badge, Card, CardHeader, PageHeader, QueryError } from '../../components/ui';
 import { useT } from '../../i18n';
 
 export function LicensePage() {
@@ -21,6 +21,16 @@ export function LicensePage() {
     <div className="space-y-5">
       <PageHeader pretitle={t('Settings')} title={t('System & License')} />
 
+      {licQ.isError && (
+        <Card>
+          <QueryError
+            error={licQ.error}
+            onRetry={() => void licQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        </Card>
+      )}
+
       {lic && (
         <Card>
           <CardHeader
@@ -28,7 +38,7 @@ export function LicensePage() {
             subtitle="Private Server License & Deployment Entitlements"
             action={
               <Badge tone={lic.is_valid ? 'success' : 'danger'}>
-                {lic.is_valid ? lic.mode : lic.mode}
+                {lic.is_valid ? lic.mode : `${lic.mode} (${t('Invalid')})`}
               </Badge>
             }
           />

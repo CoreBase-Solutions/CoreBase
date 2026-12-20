@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { useCompanies } from '../../api/queries';
 import {
   Alert,
   Badge,
@@ -14,6 +15,7 @@ import {
   Input,
   Modal,
   PageHeader,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
@@ -85,17 +87,7 @@ export function TeamPage({
     },
   });
 
-  const companiesQ = useQuery({
-    queryKey: ['companies', 'switcher'],
-    enabled: permissions.includes('core.company.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/companies', {
-        params: { query: { limit: 50 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const companiesQ = useCompanies(permissions.includes('core.company.read'));
 
   const createUser = useMutation({
     mutationFn: async () => {
@@ -121,7 +113,11 @@ export function TeamPage({
       if (err) throw err;
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['users'] }),
+    onSuccess: () => {
+      setError('');
+      void qc.invalidateQueries({ queryKey: ['users'] });
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
   });
 
   const adminResetPw = useMutation({
@@ -240,9 +236,18 @@ export function TeamPage({
         }
       />
 
+      {error && !userModal && !roleModal && !assignModal && !resetTarget && <Alert>{error}</Alert>}
+
       <Card>
         <CardHeader title={t('Users')} subtitle={`${users.length} total`} />
-        {users.length === 0 ? (
+        {usersQ.isError && (
+          <QueryError
+            error={usersQ.error}
+            onRetry={() => void usersQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+        {users.length === 0 && !usersQ.isLoading && !usersQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">

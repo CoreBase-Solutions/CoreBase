@@ -88,16 +88,30 @@ async def list_orders(
             )
         ).all()
     )
-    return [(o, await _load_po_lines(session, o.id)) for o in orders], total
+    if not orders:
+        return [], total
+    order_ids = [o.id for o in orders]
+    all_lines = (
+        await session.scalars(
+            select(PurchaseOrderLine)
+            .where(PurchaseOrderLine.order_id.in_(order_ids))
+            .order_by(PurchaseOrderLine.order_id.asc(), PurchaseOrderLine.line_no.asc())
+        )
+    ).all()
+    lines_by_order: dict[UUID, list[PurchaseOrderLine]] = {oid: [] for oid in order_ids}
+    for ln in all_lines:
+        lines_by_order[ln.order_id].append(ln)
+    return [(o, lines_by_order[o.id]) for o in orders], total
 
 
 async def get_order(
     session: AsyncSession, actor: Actor, order_id: UUID
 ) -> tuple[PurchaseOrder, list[PurchaseOrderLine]]:
-    await PolicyService.require(session, actor, "purchase.order.read")
     order = await session.get(PurchaseOrder, order_id)
     if order is None:
+        await PolicyService.require(session, actor, "purchase.order.read")
         raise NotFoundError("Purchase order not found.")
+    await PolicyService.require(session, actor, "purchase.order.read", company_id=order.company_id)
     return order, await _load_po_lines(session, order.id)
 
 
@@ -379,11 +393,42 @@ async def list_bills(
             )
         ).all()
     )
-    items: list[tuple[PurchaseBill, list[PurchaseBillLine], list[PurchasePayment]]] = []
-    for bill in rows:
-        lines, payments = await _load_bill_details(session, bill.id)
-        items.append((bill, lines, payments))
-    return items, total
+    if not rows:
+        return [], total
+    bill_ids = [b.id for b in rows]
+    all_lines = (
+        await session.scalars(
+            select(PurchaseBillLine)
+            .where(PurchaseBillLine.bill_id.in_(bill_ids))
+            .order_by(PurchaseBillLine.bill_id.asc(), PurchaseBillLine.line_no.asc())
+        )
+    ).all()
+    all_payments = (
+        await session.scalars(
+            select(PurchasePayment)
+            .where(PurchasePayment.bill_id.in_(bill_ids))
+            .order_by(PurchasePayment.payment_date.asc(), PurchasePayment.created_at.asc())
+        )
+    ).all()
+    lines_by_bill: dict[UUID, list[PurchaseBillLine]] = {bid: [] for bid in bill_ids}
+    for ln in all_lines:
+        lines_by_bill[ln.bill_id].append(ln)
+    pays_by_bill: dict[UUID, list[PurchasePayment]] = {bid: [] for bid in bill_ids}
+    for p in all_payments:
+        pays_by_bill[p.bill_id].append(p)
+    return [(bill, lines_by_bill[bill.id], pays_by_bill[bill.id]) for bill in rows], total
+
+
+async def get_bill(
+    session: AsyncSession, actor: Actor, bill_id: UUID
+) -> tuple[PurchaseBill, list[PurchaseBillLine], list[PurchasePayment]]:
+    bill = await session.get(PurchaseBill, bill_id)
+    if bill is None:
+        await PolicyService.require(session, actor, "purchase.bill.read")
+        raise NotFoundError("Vendor bill not found.")
+    await PolicyService.require(session, actor, "purchase.bill.read", company_id=bill.company_id)
+    lines, payments = await _load_bill_details(session, bill.id)
+    return bill, lines, payments
 
 
 async def create_bill(
@@ -534,19 +579,26 @@ async def post_bill(
 async def record_supplier_payment(
     session: AsyncSession, actor: Actor, bill_id: UUID, data: SupplierPaymentCreate
 ) -> tuple[PurchaseBill, PurchasePayment]:
+    company_id = await session.scalar(
+        select(PurchaseBill.company_id).where(PurchaseBill.id == bill_id)
+    )
+    if company_id is None:
+        await PolicyService.require(session, actor, "purchase.payment.write")
+        raise NotFoundError("Vendor bill not found.")
+    await PolicyService.require(session, actor, "purchase.payment.write", company_id=company_id)
+
     bill = await session.scalar(
         select(PurchaseBill).where(PurchaseBill.id == bill_id).with_for_update()
     )
     if bill is None:
         raise NotFoundError("Vendor bill not found.")
-    await PolicyService.require(
-        session, actor, "purchase.payment.write", company_id=bill.company_id
-    )
     if data.idempotency_key:
         existing = await session.scalar(
             select(PurchasePayment).where(PurchasePayment.idempotency_key == data.idempotency_key)
         )
         if existing is not None:
+            if existing.bill_id != bill.id:
+                raise ConflictError("Idempotency key was already used for a different vendor bill.")
             return bill, existing
 
     if bill.status not in ("posted", "partially_paid"):

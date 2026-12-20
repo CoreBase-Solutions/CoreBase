@@ -10,7 +10,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.audit import AuditService
-from corebase.core.errors import ConflictError, NotFoundError, UnauthorizedError, ValidationError
+from corebase.core.errors import (
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    UnauthorizedError,
+    ValidationError,
+)
 from corebase.core.licensing import current_license
 from corebase.core.models import (
     AuditLog,
@@ -116,6 +122,18 @@ async def set_user_active(
     user = await session.scalar(select(User).where(User.id == user_id).with_for_update())
     if user is None:
         raise NotFoundError("User not found.")
+
+    if is_active and not user.is_active:
+        lic = current_license()
+        if lic.max_users > 0:
+            active_count = int(
+                (await session.scalar(select(func.count(User.id)).where(User.is_active.is_(True))))
+                or 0
+            )
+            if active_count >= lic.max_users:
+                raise ConflictError(
+                    f"License seat limit reached ({active_count}/{lic.max_users} active users)."
+                )
 
     user.is_active = is_active
     if not is_active:
@@ -283,6 +301,12 @@ async def create_role(
     unknown = [k for k in requested if k not in valid_keys]
     if unknown:
         raise ValidationError(f"Unknown permission keys: {', '.join(unknown)}")
+
+    # Prevent privilege escalation: caller may only grant permissions they effectively hold
+    caller_perms = set(await PolicyService.list_effective_permissions(session, actor))
+    disallowed = [k for k in requested if k not in caller_perms]
+    if disallowed:
+        raise ForbiddenError(f"Cannot grant permissions you do not hold: {', '.join(disallowed)}")
 
     role = Role(
         tenant_id=actor.tenant_id,

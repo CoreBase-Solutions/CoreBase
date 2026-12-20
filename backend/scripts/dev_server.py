@@ -10,6 +10,7 @@ import asyncio
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import uvicorn
@@ -19,7 +20,12 @@ from sqlalchemy import select
 
 from corebase.core.bootstrap import provision_tenant
 from corebase.core.config import clear_settings_cache
-from corebase.core.db import dispose_engines, get_session_factory, set_tenant_context
+from corebase.core.db import (
+    configure_windows_event_loop,
+    dispose_engines,
+    get_session_factory,
+    set_tenant_context,
+)
 from corebase.core.models import Role, RoleAssignment, Tenant, TenantModule, User
 from corebase.core.security import hash_password
 from corebase.modules.accounting import ACCOUNTING_PERMISSIONS
@@ -64,7 +70,11 @@ def _ensure_postgres() -> tuple[str, str]:
 
     status = subprocess.run([pg_ctl, "-D", str(data_dir), "status"], capture_output=True)
     if status.returncode != 0:
-        pg_opts = f"-h 127.0.0.1 -p {PG_PORT} -k {sock_dir}"
+        pg_opts = (
+            f"-h 127.0.0.1 -p {PG_PORT}"
+            if sys.platform == "win32"
+            else f"-h 127.0.0.1 -p {PG_PORT} -k {sock_dir}"
+        )
         subprocess.run(
             [
                 pg_ctl,
@@ -221,6 +231,7 @@ async def _seed_demo_tenant() -> None:
 
 
 def main() -> None:
+    configure_windows_event_loop()
     app_url, migrator_url = _ensure_postgres()
     os.environ["COREBASE_DATABASE_URL"] = app_url
     os.environ["COREBASE_DATABASE_MIGRATOR_URL"] = migrator_url
@@ -229,7 +240,14 @@ def main() -> None:
 
     asyncio.run(_seed_demo_tenant())
     print("CoreBase dev server ready at http://127.0.0.1:8000 (API docs: /docs)")
-    uvicorn.run("corebase.app.main:create_app", factory=True, host="127.0.0.1", port=8000)
+    loop = "asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto"
+    uvicorn.run(
+        "corebase.app.main:create_app",
+        factory=True,
+        host="127.0.0.1",
+        port=8000,
+        loop=loop,
+    )
 
 
 if __name__ == "__main__":

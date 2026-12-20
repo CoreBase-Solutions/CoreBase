@@ -2,7 +2,13 @@ import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useT } from '../i18n';
-import { formatMoney } from './money';
+import {
+  addDecimals,
+  calcTaxAmount,
+  formatMoney,
+  mulDecimals,
+  toFixedDecimal,
+} from './money';
 import { Button, Input } from './ui';
 
 export interface DraftLine {
@@ -107,7 +113,7 @@ export function LineItemsEditor({
               item_code: prod.sku,
               description: prod.name,
               unit: prod.unit,
-              unit_price: priceMatch ? Number(priceMatch.unit_price).toFixed(2) : ln.unit_price,
+              unit_price: priceMatch ? toFixedDecimal(priceMatch.unit_price, 2) : ln.unit_price,
               tax_rate: ln.tax_rate || defaultTaxRate,
             }
           : ln,
@@ -124,18 +130,16 @@ export function LineItemsEditor({
     onChange(lines.filter((_, idx) => idx !== index));
   }
 
-  // Live preview totals (exact matching happens server-side with Decimal)
-  let subtotal = 0;
-  let taxTotal = 0;
+  // Live preview totals using exact scaled integer math (matching server-side Decimal)
+  let subtotal = '0.00';
+  let taxTotal = '0.00';
   for (const ln of lines) {
-    const qty = Number(ln.quantity) || 0;
-    const price = Number(ln.unit_price) || 0;
-    const rate = Number(ln.tax_rate) || 0;
-    const sub = qty * price;
-    subtotal += sub;
-    taxTotal += (sub * rate) / 100;
+    const sub = mulDecimals(ln.quantity, ln.unit_price);
+    const lineTax = calcTaxAmount(sub, ln.tax_rate);
+    subtotal = addDecimals(subtotal, sub);
+    taxTotal = addDecimals(taxTotal, lineTax);
   }
-  const grandTotal = subtotal + taxTotal;
+  const grandTotal = addDecimals(subtotal, taxTotal);
 
   return (
     <div className="space-y-2">
@@ -153,11 +157,11 @@ export function LineItemsEditor({
             <tr className="bg-surface-subtle border-b border-border text-[11px] uppercase text-ink-muted whitespace-nowrap">
               {products.length > 0 && <th className="px-2 py-2 w-36">{t('Product')}</th>}
               <th className="px-2 py-2 w-24">{t('Code')}</th>
-              <th className="px-2 py-2 min-w-[180px]">Description *</th>
-              <th className="px-2 py-2 w-16">Unit</th>
-              <th className="px-2 py-2 w-20">Qty *</th>
-              <th className="px-2 py-2 w-24">Price *</th>
-              <th className="px-2 py-2 w-20">Tax %</th>
+              <th className="px-2 py-2 min-w-[180px]">{t('Description')} *</th>
+              <th className="px-2 py-2 w-16">{t('Unit')}</th>
+              <th className="px-2 py-2 w-20">{t('Quantity')} *</th>
+              <th className="px-2 py-2 w-24">{t('Price')} *</th>
+              <th className="px-2 py-2 w-20">{t('Tax %')}</th>
               <th className="px-2 py-2 w-9" />
             </tr>
           </thead>
@@ -250,14 +254,18 @@ export function LineItemsEditor({
       <div className="flex justify-end pt-1">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs tabular-nums text-ink-muted">
           <span>
-            {t('Subtotal')}: <strong className="text-ink">{formatMoney(subtotal.toFixed(2), currency)}</strong>
+            {t('Subtotal')}:{' '}
+            <strong className="text-ink">{formatMoney(toFixedDecimal(subtotal, 2), currency)}</strong>
           </span>
           <span>
-            {t('Tax')}: <strong className="text-ink">{formatMoney(taxTotal.toFixed(2), currency)}</strong>
+            {t('Tax')}:{' '}
+            <strong className="text-ink">{formatMoney(toFixedDecimal(taxTotal, 2), currency)}</strong>
           </span>
           <span className="text-sm">
             {t('Total')}:{' '}
-            <strong className="text-primary">{formatMoney(grandTotal.toFixed(2), currency)}</strong>
+            <strong className="text-primary">
+              {formatMoney(toFixedDecimal(grandTotal, 2), currency)}
+            </strong>
           </span>
         </div>
       </div>

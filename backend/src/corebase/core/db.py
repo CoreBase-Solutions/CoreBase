@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import sys
 from collections.abc import AsyncIterator
 from uuid import UUID
 
@@ -15,6 +17,14 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.orm import DeclarativeBase
 
 from corebase.core.config import Settings, get_settings
+
+
+def configure_windows_event_loop() -> None:
+    """Use SelectorEventLoop on Windows so psycopg 3 async works out of the box."""
+    if sys.platform == "win32":
+        policy_cls = getattr(asyncio, "WindowsSelectorEventLoopPolicy", None)
+        if policy_cls is not None:
+            asyncio.set_event_loop_policy(policy_cls())
 
 
 class Base(DeclarativeBase):

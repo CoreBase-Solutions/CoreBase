@@ -11,6 +11,7 @@ import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import type { components } from '../../api/schema';
 import { formatMoney } from '../../components/money';
+import { safeUrl } from '../../components/safeUrl';
 import {
   Alert,
   Badge,
@@ -21,8 +22,10 @@ import {
   Input,
   Modal,
   PageHeader,
+  QueryError,
   Select,
 } from '../../components/ui';
+import { useDebouncedValue } from '../../components/useDebouncedValue';
 import { useT } from '../../i18n';
 
 type DegreeLevel = components['schemas']['ProgramCreate']['degree_level'];
@@ -53,6 +56,7 @@ export function UniversitiesPage({ permissions }: { permissions: string[] }) {
   const canWrite = permissions.includes('education.abroad.write');
 
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [selectedUniId, setSelectedUniId] = useState<string>('');
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -84,10 +88,10 @@ export function UniversitiesPage({ permissions }: { permissions: string[] }) {
   ]);
 
   const unisQ = useQuery({
-    queryKey: ['education', 'universities', search],
+    queryKey: ['education', 'universities', debouncedSearch],
     queryFn: async () => {
       const { data, error: err } = await api.GET('/api/v1/education/universities', {
-        params: { query: { search: search.trim() || undefined } },
+        params: { query: { search: debouncedSearch.trim() || undefined } },
       });
       if (err) throw err;
       return data;
@@ -234,7 +238,7 @@ export function UniversitiesPage({ permissions }: { permissions: string[] }) {
         }
       />
 
-      {error && <Alert>{error}</Alert>}
+      {error && !uniOpen && !progOpen && <Alert>{error}</Alert>}
       {info && <Alert tone="success">{info}</Alert>}
 
       {/* Partner Universities */}
@@ -259,7 +263,15 @@ export function UniversitiesPage({ permissions }: { permissions: string[] }) {
           )}
         </div>
 
-        {unis.length === 0 ? (
+        {unisQ.isError && (
+          <QueryError
+            error={unisQ.error}
+            onRetry={() => void unisQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {unis.length === 0 && !unisQ.isLoading && !unisQ.isError ? (
           <EmptyState
             title={t('No partner universities yet')}
             description={t('Click "Seed Sample EU Universities" or add your agency partner universities.')}
@@ -304,20 +316,23 @@ export function UniversitiesPage({ permissions }: { permissions: string[] }) {
                         {Number(u.commission_rate_percent).toFixed(1)}%
                       </td>
                       <td className="py-2.5 px-4 text-right text-xs">
-                        {u.website ? (
-                          <a
-                            href={u.website}
-                            target="_blank"
-                            rel="noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 text-primary hover:underline"
-                          >
-                            {t('Visit')}
-                            <IconExternalLink size={12} />
-                          </a>
-                        ) : (
-                          '—'
-                        )}
+                        {(() => {
+                          const safeHref = safeUrl(u.website);
+                          return safeHref ? (
+                            <a
+                              href={safeHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 text-primary hover:underline"
+                            >
+                              {t('Visit')}
+                              <IconExternalLink size={12} />
+                            </a>
+                          ) : (
+                            '—'
+                          );
+                        })()}
                       </td>
                     </tr>
                   );
@@ -339,7 +354,14 @@ export function UniversitiesPage({ permissions }: { permissions: string[] }) {
           </div>
           <span className="text-xs text-ink-muted">{progs.length}</span>
         </div>
-        {progs.length === 0 ? (
+        {progsQ.isError && (
+          <QueryError
+            error={progsQ.error}
+            onRetry={() => void progsQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+        {progs.length === 0 && !progsQ.isLoading && !progsQ.isError ? (
           <EmptyState
             title={t('No programs found')}
             description={t('Add degree programs with tuition ranges and minimum IELTS/SAT requirements.')}
@@ -402,14 +424,23 @@ export function UniversitiesPage({ permissions }: { permissions: string[] }) {
       </Card>
 
       {/* New University Modal */}
-      <Modal open={uniOpen} onClose={() => setUniOpen(false)} title={t('New University')}>
+      <Modal
+        open={uniOpen}
+        onClose={() => {
+          setError('');
+          setUniOpen(false);
+        }}
+        title={t('New University')}
+      >
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
+            setError('');
             createUni.mutate();
           }}
           className="space-y-3"
         >
+          {error && <Alert>{error}</Alert>}
           <Field label={t('University Name')}>
             <Input value={uName} onChange={(e) => setUName(e.target.value)} required />
           </Field>
@@ -429,14 +460,26 @@ export function UniversitiesPage({ permissions }: { permissions: string[] }) {
               <Input value={uComm} onChange={(e) => setUComm(e.target.value)} />
             </Field>
             <Field label={t('Website')}>
-              <Input value={uWebsite} onChange={(e) => setUWebsite(e.target.value)} placeholder="https://…" />
+              <Input
+                type="url"
+                value={uWebsite}
+                onChange={(e) => setUWebsite(e.target.value)}
+                placeholder="https://…"
+              />
             </Field>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" onClick={() => setUniOpen(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setError('');
+                setUniOpen(false);
+              }}
+            >
               {t('Cancel')}
             </Button>
-            <Button type="submit" disabled={createUni.isPending}>
+            <Button type="submit" variant="primary" disabled={createUni.isPending}>
               {t('Create')}
             </Button>
           </div>
@@ -444,14 +487,24 @@ export function UniversitiesPage({ permissions }: { permissions: string[] }) {
       </Modal>
 
       {/* New Program Modal */}
-      <Modal open={progOpen} onClose={() => setProgOpen(false)} title={t('New Program')} size="lg">
+      <Modal
+        open={progOpen}
+        onClose={() => {
+          setError('');
+          setProgOpen(false);
+        }}
+        title={t('New Program')}
+        size="lg"
+      >
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
+            setError('');
             createProg.mutate();
           }}
           className="space-y-3"
         >
+          {error && <Alert>{error}</Alert>}
           <Field label={t('University')}>
             <Select value={pUniId} onChange={(e) => setPUniId(e.target.value)} required>
               <option value="">—</option>
@@ -606,10 +659,17 @@ export function UniversitiesPage({ permissions }: { permissions: string[] }) {
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" onClick={() => setProgOpen(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setError('');
+                setProgOpen(false);
+              }}
+            >
               {t('Cancel')}
             </Button>
-            <Button type="submit" disabled={createProg.isPending}>
+            <Button type="submit" variant="primary" disabled={createProg.isPending}>
               {t('Create')}
             </Button>
           </div>

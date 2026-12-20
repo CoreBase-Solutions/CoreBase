@@ -25,7 +25,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.bootstrap import ProvisionedTenant, provision_tenant
-from corebase.core.db import dispose_engines, get_session_factory, set_tenant_context
+from corebase.core.db import (
+    configure_windows_event_loop,
+    dispose_engines,
+    get_session_factory,
+    set_tenant_context,
+)
 from corebase.core.licensing import current_license
 from corebase.core.models import Tenant
 from corebase.localization.registry import get_country_pack
@@ -216,6 +221,7 @@ async def _run_cli(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    configure_windows_event_loop()
     parser = _build_parser()
     asyncio.run(_run_cli(parser.parse_args()))
 

@@ -2,8 +2,34 @@ import createClient from 'openapi-fetch';
 import type { paths } from './schema';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const UNAUTHORIZED_EXCLUDED_PATHS = new Set(['/api/v1/auth/login', '/api/v1/auth/me']);
+
+type UnauthorizedHandler = () => void;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
+  unauthorizedHandler = handler;
+}
+
+function getPathname(rawUrl: string): string {
+  try {
+    const base = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+    return new URL(rawUrl, base).pathname;
+  } catch {
+    return rawUrl.split('?')[0] ?? rawUrl;
+  }
+}
+
+function notifyUnauthorizedIfApplicable(url: string) {
+  const pathname = getPathname(url);
+  if (!UNAUTHORIZED_EXCLUDED_PATHS.has(pathname)) {
+    unauthorizedHandler?.();
+  }
+}
 
 function readCookie(name: string): string {
+  if (typeof document === 'undefined') return '';
   const prefix = `${name}=`;
   for (const part of document.cookie.split(';')) {
     const trimmed = part.trim();
@@ -29,6 +55,34 @@ api.use({
     }
     return request;
   },
+  async onResponse({ request, response }) {
+    if (response.status === 401) {
+      notifyUnauthorizedIfApplicable(request.url);
+    }
+    if (response.status >= 400 && response.status < 500) {
+      const contentType = response.headers.get('content-type') ?? '';
+      if (contentType.includes('application/json') || contentType.includes('+json')) {
+        try {
+          const parsed = (await response.clone().json()) as unknown;
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && !('status' in parsed)) {
+            const headers = new Headers(response.headers);
+            headers.delete('content-length');
+            return new Response(
+              JSON.stringify({ ...(parsed as Record<string, unknown>), status: response.status }),
+              {
+                status: response.status,
+                statusText: response.statusText,
+                headers,
+              },
+            );
+          }
+        } catch {
+          // Leave original response untouched when body is not valid JSON
+        }
+      }
+    }
+    return response;
+  },
 });
 
 export async function postMultipart<T>(url: string, formData: FormData): Promise<T> {
@@ -41,10 +95,22 @@ export async function postMultipart<T>(url: string, formData: FormData): Promise
     headers,
     body: formData,
   });
+  if (resp.status === 401) {
+    notifyUnauthorizedIfApplicable(url);
+  }
   const text = await resp.text();
-  const payload = text ? (JSON.parse(text) as unknown) : null;
+  let payload: unknown = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text) as unknown;
+    } catch {
+      payload = { detail: text.slice(0, 200) || resp.statusText };
+    }
+  }
   if (!resp.ok) {
-    throw new Error(extractErrorMessage(payload, `Upload failed (${resp.status})`));
+    const err = new Error(extractErrorMessage(payload, `Upload failed (${resp.status})`));
+    (err as Error & { status?: number }).status = resp.status;
+    throw err;
   }
   return payload as T;
 }

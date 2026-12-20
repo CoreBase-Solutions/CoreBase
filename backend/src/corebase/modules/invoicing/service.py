@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, delete, func, select
+from sqlalchemy import ColumnElement, case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.audit import AuditService
@@ -100,20 +100,40 @@ async def list_invoices(
             )
         ).all()
     )
-    items: list[tuple[Invoice, list[InvoiceLine], list[Payment]]] = []
-    for inv in rows:
-        lines, payments = await _load_details(session, inv.id)
-        items.append((inv, lines, payments))
-    return items, total
+    if not rows:
+        return [], total
+    inv_ids = [inv.id for inv in rows]
+    all_lines = (
+        await session.scalars(
+            select(InvoiceLine)
+            .where(InvoiceLine.invoice_id.in_(inv_ids))
+            .order_by(InvoiceLine.invoice_id.asc(), InvoiceLine.line_no.asc())
+        )
+    ).all()
+    all_payments = (
+        await session.scalars(
+            select(Payment)
+            .where(Payment.invoice_id.in_(inv_ids))
+            .order_by(Payment.payment_date.asc(), Payment.created_at.asc())
+        )
+    ).all()
+    lines_by_inv: dict[UUID, list[InvoiceLine]] = {iid: [] for iid in inv_ids}
+    for ln in all_lines:
+        lines_by_inv[ln.invoice_id].append(ln)
+    pays_by_inv: dict[UUID, list[Payment]] = {iid: [] for iid in inv_ids}
+    for pay in all_payments:
+        pays_by_inv[pay.invoice_id].append(pay)
+    return [(inv, lines_by_inv[inv.id], pays_by_inv[inv.id]) for inv in rows], total
 
 
 async def get_invoice(
     session: AsyncSession, actor: Actor, invoice_id: UUID
 ) -> tuple[Invoice, list[InvoiceLine], list[Payment]]:
-    await PolicyService.require(session, actor, "invoicing.invoice.read")
     inv = await session.get(Invoice, invoice_id)
     if inv is None:
+        await PolicyService.require(session, actor, "invoicing.invoice.read")
         raise NotFoundError("Invoice not found.")
+    await PolicyService.require(session, actor, "invoicing.invoice.read", company_id=inv.company_id)
     lines, payments = await _load_details(session, inv.id)
     return inv, lines, payments
 
@@ -279,12 +299,15 @@ async def update_invoice_fiscal_ref(
     contract_date: date | None,
 ) -> tuple[Invoice, list[InvoiceLine], list[Payment]]:
     """Record or update non-financial fiscal references (E-qaimə №, contract) on an invoice."""
+    company_id = await session.scalar(select(Invoice.company_id).where(Invoice.id == invoice_id))
+    if company_id is None:
+        await PolicyService.require(session, actor, "invoicing.invoice.write")
+        raise NotFoundError("Invoice not found.")
+    await PolicyService.require(session, actor, "invoicing.invoice.write", company_id=company_id)
+
     inv = await session.scalar(select(Invoice).where(Invoice.id == invoice_id).with_for_update())
     if inv is None:
         raise NotFoundError("Invoice not found.")
-    await PolicyService.require(
-        session, actor, "invoicing.invoice.write", company_id=inv.company_id
-    )
     if inv.status == "void":
         raise ConflictError("Cannot update references on a voided invoice.")
 
@@ -293,6 +316,7 @@ async def update_invoice_fiscal_ref(
         inv.contract_number = contract_number
     if contract_date is not None:
         inv.contract_date = contract_date
+    inv.version += 1
     AuditService.record(
         session,
         tenant_id=actor.tenant_id,
@@ -314,12 +338,15 @@ async def update_invoice_fiscal_ref(
 async def issue_invoice(
     session: AsyncSession, actor: Actor, invoice_id: UUID
 ) -> tuple[Invoice, list[InvoiceLine], list[Payment]]:
+    company_id = await session.scalar(select(Invoice.company_id).where(Invoice.id == invoice_id))
+    if company_id is None:
+        await PolicyService.require(session, actor, "invoicing.invoice.write")
+        raise NotFoundError("Invoice not found.")
+    await PolicyService.require(session, actor, "invoicing.invoice.write", company_id=company_id)
+
     inv = await session.scalar(select(Invoice).where(Invoice.id == invoice_id).with_for_update())
     if inv is None:
         raise NotFoundError("Invoice not found.")
-    await PolicyService.require(
-        session, actor, "invoicing.invoice.write", company_id=inv.company_id
-    )
     if inv.status == "issued":
         lines, payments = await _load_details(session, inv.id)
         return inv, lines, payments
@@ -353,12 +380,15 @@ async def issue_invoice(
 async def void_invoice(
     session: AsyncSession, actor: Actor, invoice_id: UUID
 ) -> tuple[Invoice, list[InvoiceLine], list[Payment]]:
+    company_id = await session.scalar(select(Invoice.company_id).where(Invoice.id == invoice_id))
+    if company_id is None:
+        await PolicyService.require(session, actor, "invoicing.invoice.write")
+        raise NotFoundError("Invoice not found.")
+    await PolicyService.require(session, actor, "invoicing.invoice.write", company_id=company_id)
+
     inv = await session.scalar(select(Invoice).where(Invoice.id == invoice_id).with_for_update())
     if inv is None:
         raise NotFoundError("Invoice not found.")
-    await PolicyService.require(
-        session, actor, "invoicing.invoice.write", company_id=inv.company_id
-    )
     if inv.amount_paid > Decimal("0"):
         raise ConflictError("Cannot void an invoice with recorded payments; issue a credit note.")
     if inv.status == "void":
@@ -385,18 +415,23 @@ async def void_invoice(
 async def record_payment(
     session: AsyncSession, actor: Actor, invoice_id: UUID, data: PaymentCreate
 ) -> tuple[Invoice, Payment]:
+    company_id = await session.scalar(select(Invoice.company_id).where(Invoice.id == invoice_id))
+    if company_id is None:
+        await PolicyService.require(session, actor, "invoicing.payment.write")
+        raise NotFoundError("Invoice not found.")
+    await PolicyService.require(session, actor, "invoicing.payment.write", company_id=company_id)
+
     inv = await session.scalar(select(Invoice).where(Invoice.id == invoice_id).with_for_update())
     if inv is None:
         raise NotFoundError("Invoice not found.")
-    await PolicyService.require(
-        session, actor, "invoicing.payment.write", company_id=inv.company_id
-    )
 
     if data.idempotency_key:
         existing = await session.scalar(
             select(Payment).where(Payment.idempotency_key == data.idempotency_key)
         )
         if existing is not None:
+            if existing.invoice_id != inv.id:
+                raise ConflictError("Idempotency key was already used for a different invoice.")
             return inv, existing
 
     if inv.doc_type != "invoice":
@@ -452,14 +487,28 @@ async def record_payment(
 async def issue_credit_note(
     session: AsyncSession, actor: Actor, invoice_id: UUID
 ) -> tuple[Invoice, list[InvoiceLine]]:
+    company_id = await session.scalar(select(Invoice.company_id).where(Invoice.id == invoice_id))
+    if company_id is None:
+        await PolicyService.require(session, actor, "invoicing.invoice.write")
+        raise NotFoundError("Invoice not found.")
+    await PolicyService.require(session, actor, "invoicing.invoice.write", company_id=company_id)
+
     orig = await session.scalar(select(Invoice).where(Invoice.id == invoice_id).with_for_update())
     if orig is None:
         raise NotFoundError("Invoice not found.")
-    await PolicyService.require(
-        session, actor, "invoicing.invoice.write", company_id=orig.company_id
-    )
     if orig.doc_type != "invoice" or orig.status not in ("issued", "partially_paid", "paid"):
         raise ConflictError("Credit notes can only be issued for issued or paid invoices.")
+
+    existing_cn = await session.scalar(
+        select(Invoice).where(
+            Invoice.doc_type == "credit_note",
+            Invoice.credited_invoice_id == orig.id,
+        )
+    )
+    if existing_cn is not None:
+        raise ConflictError(
+            f"Credit note ({existing_cn.invoice_number}) already exists for this invoice."
+        )
 
     orig_lines, _ = await _load_details(session, orig.id)
     cn_number = await allocate_number(
@@ -523,37 +572,34 @@ async def unpaid_summary_by_currency(
 ) -> list[CurrencyAgingSummary]:
     await PolicyService.require(session, actor, "invoicing.invoice.read")
     today = as_of or datetime.now(UTC).date()
+    is_overdue = (Invoice.due_date.is_not(None)) & (Invoice.due_date < today)
 
-    rows = (
-        await session.scalars(
-            select(Invoice).where(
-                Invoice.doc_type == "invoice",
-                Invoice.status.in_(("issued", "partially_paid")),
-                Invoice.amount_due > 0,
-            )
+    agg_q = (
+        select(
+            Invoice.currency,
+            func.count(Invoice.id),
+            func.coalesce(func.sum(case((is_overdue, 1), else_=0)), 0),
+            func.coalesce(func.sum(Invoice.amount_due), 0),
+            func.coalesce(func.sum(case((is_overdue, Invoice.amount_due), else_=0)), 0),
         )
-    ).all()
-
-    buckets: dict[str, list[Invoice]] = {}
-    for inv in rows:
-        buckets.setdefault(inv.currency, []).append(inv)
-
-    summaries: list[CurrencyAgingSummary] = []
-    for currency in sorted(buckets):
-        invs = buckets[currency]
-        total_due = sum((i.amount_due for i in invs), Decimal("0")).quantize(MONEY_SCALE)
-        overdue = [i for i in invs if i.due_date is not None and i.due_date < today]
-        overdue_due = sum((i.amount_due for i in overdue), Decimal("0")).quantize(MONEY_SCALE)
-        summaries.append(
-            CurrencyAgingSummary(
-                currency=currency,
-                open_count=len(invs),
-                overdue_count=len(overdue),
-                total_due=total_due,
-                overdue_due=overdue_due,
-            )
+        .where(
+            Invoice.doc_type == "invoice",
+            Invoice.status.in_(("issued", "partially_paid")),
+            Invoice.amount_due > 0,
         )
-    return summaries
+        .group_by(Invoice.currency)
+        .order_by(Invoice.currency.asc())
+    )
+    return [
+        CurrencyAgingSummary(
+            currency=cur,
+            open_count=int(open_cnt),
+            overdue_count=int(overdue_cnt),
+            total_due=Decimal(str(tot_due)).quantize(MONEY_SCALE),
+            overdue_due=Decimal(str(ov_due)).quantize(MONEY_SCALE),
+        )
+        for cur, open_cnt, overdue_cnt, tot_due, ov_due in (await session.execute(agg_q)).all()
+    ]
 
 
 async def list_payments_ledger(
@@ -607,47 +653,41 @@ async def receivables_aging(
 ) -> list[CustomerAgingRow]:
     await PolicyService.require(session, actor, "invoicing.invoice.read")
     today = as_of or datetime.now(UTC).date()
-    zero = Decimal("0").quantize(MONEY_SCALE)
+    d30 = today - timedelta(days=30)
+    d60 = today - timedelta(days=60)
 
-    rows = (
-        await session.scalars(
-            select(Invoice).where(
-                Invoice.doc_type == "invoice",
-                Invoice.status.in_(("issued", "partially_paid")),
-                Invoice.amount_due > 0,
-            )
+    is_current = (Invoice.due_date.is_(None)) | (Invoice.due_date >= today)
+    is_1_30 = (Invoice.due_date < today) & (Invoice.due_date >= d30)
+    is_31_60 = (Invoice.due_date < d30) & (Invoice.due_date >= d60)
+    is_61_plus = Invoice.due_date < d60
+
+    agg_q = (
+        select(
+            Invoice.party_id,
+            Invoice.currency,
+            func.coalesce(func.sum(case((is_current, Invoice.amount_due), else_=0)), 0),
+            func.coalesce(func.sum(case((is_1_30, Invoice.amount_due), else_=0)), 0),
+            func.coalesce(func.sum(case((is_31_60, Invoice.amount_due), else_=0)), 0),
+            func.coalesce(func.sum(case((is_61_plus, Invoice.amount_due), else_=0)), 0),
+            func.coalesce(func.sum(Invoice.amount_due), 0),
         )
-    ).all()
-
-    buckets: dict[tuple[UUID, str], list[Decimal]] = {}
-    for inv in rows:
-        key = (inv.party_id, inv.currency)
-        if key not in buckets:
-            buckets[key] = [zero, zero, zero, zero]
-        days_past = (today - inv.due_date).days if inv.due_date is not None else 0
-        if days_past <= 0:
-            buckets[key][0] += inv.amount_due
-        elif days_past <= 30:
-            buckets[key][1] += inv.amount_due
-        elif days_past <= 60:
-            buckets[key][2] += inv.amount_due
-        else:
-            buckets[key][3] += inv.amount_due
-
-    result: list[CustomerAgingRow] = []
-    for (party_id, currency), (b0, b1, b2, b3) in sorted(
-        buckets.items(), key=lambda x: (x[0][1], str(x[0][0]))
-    ):
-        total = (b0 + b1 + b2 + b3).quantize(MONEY_SCALE)
-        result.append(
-            CustomerAgingRow(
-                party_id=party_id,
-                currency=currency,
-                current_due=b0.quantize(MONEY_SCALE),
-                days_1_30=b1.quantize(MONEY_SCALE),
-                days_31_60=b2.quantize(MONEY_SCALE),
-                days_61_plus=b3.quantize(MONEY_SCALE),
-                total_due=total,
-            )
+        .where(
+            Invoice.doc_type == "invoice",
+            Invoice.status.in_(("issued", "partially_paid")),
+            Invoice.amount_due > 0,
         )
-    return result
+        .group_by(Invoice.party_id, Invoice.currency)
+        .order_by(Invoice.currency.asc(), Invoice.party_id.asc())
+    )
+    return [
+        CustomerAgingRow(
+            party_id=party_id,
+            currency=currency,
+            current_due=Decimal(str(b0)).quantize(MONEY_SCALE),
+            days_1_30=Decimal(str(b1)).quantize(MONEY_SCALE),
+            days_31_60=Decimal(str(b2)).quantize(MONEY_SCALE),
+            days_61_plus=Decimal(str(b3)).quantize(MONEY_SCALE),
+            total_due=Decimal(str(tot)).quantize(MONEY_SCALE),
+        )
+        for party_id, currency, b0, b1, b2, b3, tot in (await session.execute(agg_q)).all()
+    ]

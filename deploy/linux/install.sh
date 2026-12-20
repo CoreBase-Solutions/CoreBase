@@ -22,21 +22,20 @@ chown -R corebase:corebase "${STORAGE_DIR}" "${BACKUP_DIR}"
 
 if [[ ! -f "${ENV_FILE}" ]]; then
   SECRET_KEY="$(openssl rand -hex 32)"
-  SIGNING_KEY="$(openssl rand -hex 32)"
   cat > "${ENV_FILE}" <<EOF
 COREBASE_ENV=production
 COREBASE_COOKIE_SECURE=true
 COREBASE_DATABASE_URL=postgresql://corebase_app:CHANGE_APP_DB_PASS@127.0.0.1:5432/corebase
 COREBASE_DATABASE_MIGRATOR_URL=postgresql://corebase_migrator:CHANGE_MIGRATOR_DB_PASS@127.0.0.1:5432/corebase
 COREBASE_SECRET_KEY=${SECRET_KEY}
-COREBASE_LICENSE_SIGNING_KEY=${SIGNING_KEY}
+COREBASE_LICENSE_PUBLIC_KEY=
 COREBASE_LICENSE_TOKEN=
 COREBASE_STORAGE_LOCAL_ROOT=${STORAGE_DIR}
 COREBASE_WEB_CLIENT_DIR=${APP_DIR}/frontend/dist
 EOF
   chmod 600 "${ENV_FILE}"
   chown corebase:corebase "${ENV_FILE}"
-  echo "Created ${ENV_FILE} with generated random secrets (edit DB passwords + COREBASE_LICENSE_TOKEN)."
+  echo "Created ${ENV_FILE} with generated random secret (set DB passwords, COREBASE_LICENSE_PUBLIC_KEY, and COREBASE_LICENSE_TOKEN)."
 fi
 
 echo "==> Installing backend Python dependencies"
@@ -46,13 +45,13 @@ echo "==> Building frontend production bundle"
 (cd "${APP_DIR}/frontend" && npm ci && npm run build)
 
 echo "==> Installing systemd services"
-cp "${APP_DIR}/deploy/linux/corebase.service" /etc/systemd/system/corebase.service
-cp "${APP_DIR}/deploy/linux/corebase-worker.service" /etc/systemd/system/corebase-worker.service
+sed "s|/opt/corebase|${APP_DIR}|g" "${APP_DIR}/deploy/linux/corebase.service" > /etc/systemd/system/corebase.service
+sed "s|/opt/corebase|${APP_DIR}|g" "${APP_DIR}/deploy/linux/corebase-worker.service" > /etc/systemd/system/corebase-worker.service
 systemctl daemon-reload
 
 echo ""
 echo "Next steps to finish client server setup:"
-echo "  1. Edit ${ENV_FILE} with production PostgreSQL passwords and COREBASE_LICENSE_TOKEN."
+echo "  1. Edit ${ENV_FILE} with production PostgreSQL passwords, COREBASE_LICENSE_PUBLIC_KEY, and COREBASE_LICENSE_TOKEN."
 echo "  2. Run DB migrations:   cd ${APP_DIR}/backend && set -a && source ${ENV_FILE} && set +a && uv run alembic upgrade head"
 echo "  3. Provision client:    uv run python scripts/provision_client.py --slug <slug> --company-name '<Name>' --voen <VOEN> --admin-email <email> --admin-password '<pass>'"
 echo "  4. Start services:      sudo systemctl enable --now corebase corebase-worker"

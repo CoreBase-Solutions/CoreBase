@@ -229,17 +229,19 @@ async def _apply_single_wh_move(
     sign: int,
     data: StockMoveRequest,
 ) -> tuple[StockDocument, list[StockLedgerEntry]]:
+    wh = await session.get(Warehouse, data.warehouse_id)
+    if wh is None or not wh.is_active:
+        raise NotFoundError("Active warehouse not found.")
+    await PolicyService.require(session, actor, "inventory.stock.write", company_id=wh.company_id)
+
     if data.idempotency_key:
         existing = await session.scalar(
             select(StockDocument).where(StockDocument.idempotency_key == data.idempotency_key)
         )
         if existing is not None:
+            if existing.company_id != wh.company_id or existing.doc_type != doc_type:
+                raise ConflictError("Idempotency key was already used for a different stock move.")
             return existing, await _load_doc_entries(session, existing.id)
-
-    wh = await session.get(Warehouse, data.warehouse_id)
-    if wh is None or not wh.is_active:
-        raise NotFoundError("Active warehouse not found.")
-    await PolicyService.require(session, actor, "inventory.stock.write", company_id=wh.company_id)
 
     # Aggregate quantities per product_id in deterministic UUID order (deadlock-free)
     agg: dict[UUID, Decimal] = {}
@@ -328,13 +330,6 @@ async def ship_stock(
 async def transfer_stock(
     session: AsyncSession, actor: Actor, data: StockTransferRequest
 ) -> tuple[StockDocument, list[StockLedgerEntry]]:
-    if data.idempotency_key:
-        existing = await session.scalar(
-            select(StockDocument).where(StockDocument.idempotency_key == data.idempotency_key)
-        )
-        if existing is not None:
-            return existing, await _load_doc_entries(session, existing.id)
-
     if data.from_warehouse_id == data.to_warehouse_id:
         raise ValidationError("Source and destination warehouses must differ.")
 
@@ -346,6 +341,17 @@ async def transfer_stock(
         raise ConflictError("Transfers are restricted to warehouses within the same company.")
 
     await PolicyService.require(session, actor, "inventory.stock.write", company_id=src.company_id)
+
+    if data.idempotency_key:
+        existing = await session.scalar(
+            select(StockDocument).where(StockDocument.idempotency_key == data.idempotency_key)
+        )
+        if existing is not None:
+            if existing.company_id != src.company_id or existing.doc_type != "transfer":
+                raise ConflictError(
+                    "Idempotency key was already used for a different stock document."
+                )
+            return existing, await _load_doc_entries(session, existing.id)
 
     agg: dict[UUID, Decimal] = {}
     for ln in data.lines:
@@ -374,17 +380,19 @@ async def transfer_stock(
 
     now = datetime.now(UTC)
     entries: list[StockLedgerEntry] = []
-    # Lock balance rows in deterministic (warehouse_id, product_id) order to prevent deadlocks
+    # Lock ALL balance rows in global (warehouse_id, product_id) order to match reverse_document
     wh_pair = sorted((src.id, dst.id), key=str)
-    for pid in sorted_pids:
-        qty = agg[pid]
-        locked: dict[UUID, StockBalance] = {}
-        for wh_id in wh_pair:
-            locked[wh_id] = await _lock_balance(
+    locked_map: dict[tuple[UUID, UUID], StockBalance] = {}
+    for wh_id in wh_pair:
+        for pid in sorted_pids:
+            locked_map[(wh_id, pid)] = await _lock_balance(
                 session, tenant_id=actor.tenant_id, warehouse_id=wh_id, product_id=pid
             )
-        src_bal = locked[src.id]
-        dst_bal = locked[dst.id]
+
+    for pid in sorted_pids:
+        qty = agg[pid]
+        src_bal = locked_map[(src.id, pid)]
+        dst_bal = locked_map[(dst.id, pid)]
         if src_bal.quantity_on_hand < qty:
             raise ConflictError(
                 f"Insufficient stock to transfer product {pid}: available "
@@ -514,17 +522,19 @@ async def reverse_document(
 async def record_stock_count(
     session: AsyncSession, actor: Actor, data: StockCountRequest
 ) -> tuple[StockDocument, list[StockLedgerEntry]]:
+    wh = await session.get(Warehouse, data.warehouse_id)
+    if wh is None or not wh.is_active:
+        raise NotFoundError("Active warehouse not found.")
+    await PolicyService.require(session, actor, "inventory.stock.write", company_id=wh.company_id)
+
     if data.idempotency_key:
         existing = await session.scalar(
             select(StockDocument).where(StockDocument.idempotency_key == data.idempotency_key)
         )
         if existing is not None:
+            if existing.company_id != wh.company_id or existing.doc_type != "stock_count":
+                raise ConflictError("Idempotency key was already used for a different stock count.")
             return existing, await _load_doc_entries(session, existing.id)
-
-    wh = await session.get(Warehouse, data.warehouse_id)
-    if wh is None or not wh.is_active:
-        raise NotFoundError("Active warehouse not found.")
-    await PolicyService.require(session, actor, "inventory.stock.write", company_id=wh.company_id)
 
     if await session.get(Product, data.product_id) is None:
         raise NotFoundError("Product not found.")

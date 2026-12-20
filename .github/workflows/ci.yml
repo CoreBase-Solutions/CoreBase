@@ -20,7 +20,18 @@ jobs:
       - run: uv run ruff check src tests migrations scripts
       - run: uv run ruff format --check src tests migrations scripts
       - run: uv run mypy
-      - run: uv run alembic heads
+      - name: Verify single Alembic head
+        run: |
+          HEAD_COUNT="$(uv run alembic heads | grep -c '(head)' || true)"
+          if [ "${HEAD_COUNT}" -ne 1 ]; then
+            echo "Expected exactly 1 Alembic head, found ${HEAD_COUNT}"
+            uv run alembic heads
+            exit 1
+          fi
+      - name: Verify OpenAPI schema is up to date
+        run: |
+          uv run python scripts/export_openapi.py
+          git diff --exit-code ../frontend/openapi.json
       - run: uv run pytest
 
   frontend:
@@ -37,4 +48,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run api:gen
+      - run: git diff --exit-code src/api/schema.d.ts
+      - run: npm run lint
+      - run: npm run test
       - run: npm run build

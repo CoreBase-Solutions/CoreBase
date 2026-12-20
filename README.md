@@ -37,14 +37,17 @@ For live frontend HMR during UI work, run `npm run dev` in `frontend/` and open 
 
 ```bash
 cd backend
-# 1. Issue an offline HMAC-SHA256 client license token
-COREBASE_LICENSE_SIGNING_KEY="<secret>" uv run python scripts/issue_license.py \
+# 1. Generate an offline Ed25519 operator keypair (keep private key offline!)
+uv run python scripts/issue_license.py --generate-keypair
+
+# 2. Issue an Ed25519-signed client license token
+COREBASE_LICENSE_PRIVATE_KEY="<private-b64>" uv run python scripts/issue_license.py \
   --customer "Baku Micro Trade MMC" \
-  --modules crm,sales,invoicing,inventory,purchase,accounting \
+  --modules crm,sales,invoicing,inventory,purchase,accounting,education \
   --max-users 15 \
   --expires 2027-12-31
 
-# 2. Provision a clean client workspace (no demo data)
+# 3. Provision a clean client workspace (no demo data)
 uv run python scripts/provision_client.py \
   --slug baku-micro \
   --company-name "Baku Micro Trade MMC" \

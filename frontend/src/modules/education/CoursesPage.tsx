@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { useCompanies, usePartiesLookup } from '../../api/queries';
 import type { components } from '../../api/schema';
 import { formatMoney } from '../../components/money';
 import {
@@ -20,6 +21,7 @@ import {
   Input,
   Modal,
   PageHeader,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
@@ -86,11 +88,9 @@ export function CoursesPage({
   const [attDraft, setAttDraft] = useState<Record<string, AttendanceStatus>>({});
 
   const coursesQ = useQuery({
-    queryKey: ['education', 'courses', catFilter],
+    queryKey: ['education', 'courses'],
     queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/education/courses', {
-        params: { query: { category: catFilter === 'all' ? undefined : catFilter } },
-      });
+      const { data, error: err } = await api.GET('/api/v1/education/courses');
       if (err) throw err;
       return data;
     },
@@ -117,17 +117,8 @@ export function CoursesPage({
     },
   });
 
-  const partiesQ = useQuery({
-    queryKey: ['parties', 'lookup'],
-    enabled: permissions.includes('core.party.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/parties', {
-        params: { query: { limit: 100 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const partiesQ = usePartiesLookup(permissions.includes('core.party.read'));
+  const companiesQ = useCompanies(permissions.includes('core.company.read'));
 
   const activeCohortId = rosterCohort?.id ?? attCohort?.id ?? null;
   const enrollmentsQ = useQuery({
@@ -289,11 +280,16 @@ export function CoursesPage({
     onError: (err) => setError(extractErrorMessage(err)),
   });
 
-  const courses = coursesQ.data ?? [];
+  const allCourses = coursesQ.data ?? [];
+  const filteredCourses =
+    catFilter === 'all' ? allCourses : allCourses.filter((c) => c.category === catFilter);
   const cohorts = cohortsQ.data ?? [];
-  const courseById = new Map(courses.map((c) => [c.id, c]));
+  const courseById = new Map(allCourses.map((c) => [c.id, c]));
   const studentById = new Map((studentsQ.data ?? []).map((s) => [s.id, s]));
   const partyById = new Map((partiesQ.data ?? []).map((p) => [p.id, p]));
+  const activeCompany = (companiesQ.data ?? []).find((c) => c.id === activeCompanyId);
+  const defaultCurrency = activeCompany?.currency ?? 'AZN';
+  const anyModalOpen = courseOpen || cohortOpen || Boolean(rosterCohort) || Boolean(attCohort);
 
   function studentLabel(studentId: string): string {
     const st = studentById.get(studentId);
@@ -314,7 +310,7 @@ export function CoursesPage({
                 variant="secondary"
                 onClick={() => {
                   setError('');
-                  setGCourseId(courses[0]?.id ?? '');
+                  setGCourseId(allCourses[0]?.id ?? '');
                   setGCode('');
                   setGName('');
                   setGInstructor('');
@@ -332,6 +328,7 @@ export function CoursesPage({
                   setError('');
                   setCCode('');
                   setCName('');
+                  setCCurrency(defaultCurrency);
                   setCourseOpen(true);
                 }}
               >
@@ -343,7 +340,7 @@ export function CoursesPage({
         }
       />
 
-      {error && <Alert>{error}</Alert>}
+      {error && !anyModalOpen && <Alert>{error}</Alert>}
       {successMsg && <Alert tone="success">{successMsg}</Alert>}
 
       {/* Courses Catalog */}
@@ -367,7 +364,14 @@ export function CoursesPage({
             ))}
           </div>
         </div>
-        {courses.length === 0 ? (
+        {coursesQ.isError && (
+          <QueryError
+            error={coursesQ.error}
+            onRetry={() => void coursesQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+        {filteredCourses.length === 0 && !coursesQ.isLoading && !coursesQ.isError ? (
           <EmptyState
             title={t('No courses created yet')}
             description={t('Add IELTS, Python / Frontend, or 1C / IFRS Accounting courses.')}
@@ -386,7 +390,7 @@ export function CoursesPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {courses.map((c) => (
+                {filteredCourses.map((c) => (
                   <tr key={c.id}>
                     <td className="py-2.5 px-4 font-mono text-xs font-semibold text-primary">
                       {c.code}
@@ -415,7 +419,16 @@ export function CoursesPage({
       {/* Active Cohorts / Class Groups */}
       <div>
         <h3 className="text-sm font-semibold text-ink mb-2">{t('Active Cohorts & Class Groups')}</h3>
-        {cohorts.length === 0 ? (
+        {cohortsQ.isError && (
+          <Card className="mb-3">
+            <QueryError
+              error={cohortsQ.error}
+              onRetry={() => void cohortsQ.refetch()}
+              retryLabel={t('Retry')}
+            />
+          </Card>
+        )}
+        {cohorts.length === 0 && !cohortsQ.isLoading && !cohortsQ.isError ? (
           <Card>
             <EmptyState
               title={t('No class groups scheduled')}
@@ -500,14 +513,23 @@ export function CoursesPage({
       </div>
 
       {/* Create Course Modal */}
-      <Modal open={courseOpen} onClose={() => setCourseOpen(false)} title={t('New Course')}>
+      <Modal
+        open={courseOpen}
+        onClose={() => {
+          setError('');
+          setCourseOpen(false);
+        }}
+        title={t('New Course')}
+      >
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
+            setError('');
             createCourse.mutate();
           }}
           className="space-y-3"
         >
+          {error && <Alert>{error}</Alert>}
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('Code')}>
               <Input
@@ -561,10 +583,17 @@ export function CoursesPage({
             </Field>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" onClick={() => setCourseOpen(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setError('');
+                setCourseOpen(false);
+              }}
+            >
               {t('Cancel')}
             </Button>
-            <Button type="submit" disabled={createCourse.isPending}>
+            <Button type="submit" variant="primary" disabled={createCourse.isPending}>
               {t('Create')}
             </Button>
           </div>
@@ -572,18 +601,27 @@ export function CoursesPage({
       </Modal>
 
       {/* Create Cohort Modal */}
-      <Modal open={cohortOpen} onClose={() => setCohortOpen(false)} title={t('New Group')}>
+      <Modal
+        open={cohortOpen}
+        onClose={() => {
+          setError('');
+          setCohortOpen(false);
+        }}
+        title={t('New Group')}
+      >
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
+            setError('');
             createCohort.mutate();
           }}
           className="space-y-3"
         >
+          {error && <Alert>{error}</Alert>}
           <Field label={t('Course')}>
             <Select value={gCourseId} onChange={(e) => setGCourseId(e.target.value)} required>
               <option value="">—</option>
-              {courses.map((c) => (
+              {allCourses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.code} — {c.name}
                 </option>
@@ -636,10 +674,17 @@ export function CoursesPage({
             />
           </Field>
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" onClick={() => setCohortOpen(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setError('');
+                setCohortOpen(false);
+              }}
+            >
               {t('Cancel')}
             </Button>
-            <Button type="submit" disabled={createCohort.isPending}>
+            <Button type="submit" variant="primary" disabled={createCohort.isPending}>
               {t('Create')}
             </Button>
           </div>
@@ -649,16 +694,21 @@ export function CoursesPage({
       {/* Roster & 1-Click Tuition Invoice Modal */}
       <Modal
         open={Boolean(rosterCohort)}
-        onClose={() => setRosterCohort(null)}
+        onClose={() => {
+          setError('');
+          setRosterCohort(null);
+        }}
         title={rosterCohort ? `${rosterCohort.code} — ${t('Roster & Tuition')}` : ''}
         size="lg"
       >
         {rosterCohort && (
           <div className="space-y-4">
+            {error && <Alert>{error}</Alert>}
             {canWrite && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
+                  setError('');
                   enrollStudent.mutate();
                 }}
                 className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-canvas/40 p-3"
@@ -687,7 +737,7 @@ export function CoursesPage({
                     placeholder={t('Course default')}
                   />
                 </Field>
-                <Button type="submit" disabled={enrollStudent.isPending}>
+                <Button type="submit" variant="primary" disabled={enrollStudent.isPending}>
                   <IconPlus size={14} />
                   {t('Enroll')}
                 </Button>
@@ -770,12 +820,16 @@ export function CoursesPage({
       {/* Bulk Class Attendance Modal */}
       <Modal
         open={Boolean(attCohort)}
-        onClose={() => setAttCohort(null)}
+        onClose={() => {
+          setError('');
+          setAttCohort(null);
+        }}
         title={attCohort ? `${attCohort.code} — ${t('Class Attendance')}` : ''}
         size="lg"
       >
         {attCohort && (
           <div className="space-y-4">
+            {error && <Alert>{error}</Alert>}
             <div className="flex items-center gap-3">
               <Field label={t('Session Date')}>
                 <Input
@@ -841,11 +895,21 @@ export function CoursesPage({
             )}
 
             <div className="flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setAttCohort(null)}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setError('');
+                  setAttCohort(null);
+                }}
+              >
                 {t('Cancel')}
               </Button>
               <Button
-                onClick={() => saveAttendance.mutate()}
+                variant="primary"
+                onClick={() => {
+                  setError('');
+                  saveAttendance.mutate();
+                }}
                 disabled={saveAttendance.isPending || (enrollmentsQ.data ?? []).length === 0}
               >
                 {t('Save Attendance')}

@@ -2424,6 +2424,8 @@ export interface components {
             commission_status: string;
             /** Invoice Id */
             invoice_id: string | null;
+            /** Commission Invoice Id */
+            commission_invoice_id?: string | null;
             /** Notes */
             notes: string | null;
             /** Version */
@@ -2709,27 +2711,42 @@ export interface components {
             resource_type: string;
             /** Resource Id */
             resource_id: string;
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_import_opening_stock_api_v1_imports_opening_stock_post */
         Body_import_opening_stock_api_v1_imports_opening_stock_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_import_parties_api_v1_imports_parties_post */
         Body_import_parties_api_v1_imports_parties_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_import_products_api_v1_imports_products_post */
         Body_import_products_api_v1_imports_products_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_preview_bank_statement_matches_api_v1_invoicing_bank_statement_preview_post */
         Body_preview_bank_statement_matches_api_v1_invoicing_bank_statement_preview_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** BranchCreate */
@@ -6818,6 +6835,8 @@ export interface operations {
             query: {
                 resource_type: string;
                 resource_id: string;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -10169,6 +10188,8 @@ export interface operations {
             query?: {
                 country?: string | null;
                 search?: string | null;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -10254,6 +10275,8 @@ export interface operations {
             query?: {
                 university_id?: string | null;
                 degree_level?: string | null;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -10483,6 +10506,8 @@ export interface operations {
             query?: {
                 category?: string | null;
                 search?: string | null;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -10548,6 +10573,8 @@ export interface operations {
             query?: {
                 course_id?: string | null;
                 status?: string | null;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -10613,6 +10640,8 @@ export interface operations {
             query?: {
                 cohort_id?: string | null;
                 student_id?: string | null;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -10677,6 +10706,8 @@ export interface operations {
         parameters: {
             query?: {
                 session_date?: string | null;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path: {

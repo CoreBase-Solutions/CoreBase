@@ -12,10 +12,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { DragEvent, FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { useCompanies, usePartiesLookup } from '../../api/queries';
 import type { components } from '../../api/schema';
 import { DocumentChatter } from '../../components/DocumentChatter';
 import { StatusBar } from '../../components/StatusBar';
-import { formatMoney } from '../../components/money';
+import { addDecimals, formatMoney, toFixedDecimal } from '../../components/money';
 import {
   Alert,
   Badge,
@@ -27,17 +28,26 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  QueryError,
   Select,
 } from '../../components/ui';
+import { useDebouncedValue } from '../../components/useDebouncedValue';
 import { useT } from '../../i18n';
 
 type DealOut = components['schemas']['DealOut'];
-type DealStage = 'new' | 'qualified' | 'proposal' | 'won' | 'lost';
+type DealStage = NonNullable<components['schemas']['DealUpdate']['stage']>;
+type DealListResponse = { items: DealOut[]; total: number; limit: number; offset: number };
 
 const STAGES: readonly DealStage[] = ['new', 'qualified', 'proposal', 'won', 'lost'];
 const PAGE_SIZE = 20;
 
-export function DealsPage({ permissions }: { permissions: string[] }) {
+export function DealsPage({
+  permissions,
+  activeCompanyId = null,
+}: {
+  permissions: string[];
+  activeCompanyId?: string | null;
+}) {
   const { t } = useT();
   const qc = useQueryClient();
   const canWrite = permissions.includes('crm.deal.write');
@@ -45,6 +55,7 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban');
   const [stageFilter, setStageFilter] = useState<'all' | DealStage>('all');
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [offset, setOffset] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
   const [activityDeal, setActivityDeal] = useState<DealOut | null>(null);
@@ -62,14 +73,16 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
   const [actKind, setActKind] = useState<'note' | 'call' | 'meeting' | 'email'>('note');
   const [actSummary, setActSummary] = useState('');
 
+  const dealsQueryKey = ['crm', 'deals', viewMode, stageFilter, debouncedSearch, offset] as const;
+
   const dealsQ = useQuery({
-    queryKey: ['crm', 'deals', viewMode, stageFilter, search, offset],
+    queryKey: dealsQueryKey,
     queryFn: async () => {
       const { data, error: err } = await api.GET('/api/v1/crm/deals', {
         params: {
           query: {
             stage: viewMode === 'kanban' || stageFilter === 'all' ? undefined : stageFilter,
-            search: search.trim() || undefined,
+            search: debouncedSearch.trim() || undefined,
             limit: viewMode === 'kanban' ? 100 : PAGE_SIZE,
             offset: viewMode === 'kanban' ? 0 : offset,
           },
@@ -80,17 +93,8 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
     },
   });
 
-  const partiesQ = useQuery({
-    queryKey: ['parties', 'lookup'],
-    enabled: permissions.includes('core.party.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/parties', {
-        params: { query: { limit: 100 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const partiesQ = usePartiesLookup(permissions.includes('core.party.read'));
+  const companiesQ = useCompanies(permissions.includes('core.company.read'));
 
   const createDeal = useMutation({
     mutationFn: async () => {
@@ -122,7 +126,29 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
       if (err) throw err;
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['crm', 'deals'] }),
+    onMutate: async ({ deal, nextStage }) => {
+      setError('');
+      await qc.cancelQueries({ queryKey: dealsQueryKey });
+      const prev = qc.getQueryData<DealListResponse>(dealsQueryKey);
+      if (prev) {
+        qc.setQueryData<DealListResponse>(dealsQueryKey, {
+          ...prev,
+          items: prev.items.map((item) =>
+            item.id === deal.id ? { ...item, stage: nextStage } : item,
+          ),
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) {
+        qc.setQueryData(dealsQueryKey, ctx.prev);
+      }
+      setError(extractErrorMessage(err));
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['crm', 'deals'] });
+    },
   });
 
   const addActivity = useMutation({
@@ -148,6 +174,9 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
 
   const parties = partiesQ.data ?? [];
   const partyNames = new Map(parties.map((p) => [p.id, p.name]));
+  const companies = companiesQ.data ?? [];
+  const activeCompany = companies.find((c) => c.id === activeCompanyId) ?? companies[0];
+  const defaultCurrency = activeCompany?.currency ?? 'AZN';
   const items = dealsQ.data?.items ?? [];
   const total = dealsQ.data?.total ?? 0;
 
@@ -165,7 +194,7 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
                 setPartyId(parties[0]?.id ?? '');
                 setTitle('');
                 setAmount('0.00');
-                setCurrency('AZN');
+                setCurrency(defaultCurrency);
                 setStage('new');
                 setCreateOpen(true);
               }}
@@ -247,13 +276,30 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
           </div>
         </div>
 
+        {error && !createOpen && !activityDeal && (
+          <div className="p-4">
+            <Alert>{error}</Alert>
+          </div>
+        )}
+
+        {dealsQ.isError && (
+          <QueryError
+            error={dealsQ.error}
+            onRetry={() => void dealsQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
         {viewMode === 'kanban' ? (
           <div className="p-4 grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-3 bg-canvas/50">
             {STAGES.map((st, stageIdx) => {
               const colDeals = items.filter((d) => d.stage === st);
-              const totalsByCur = new Map<string, number>();
+              const totalsByCur = new Map<string, string>();
               for (const d of colDeals) {
-                totalsByCur.set(d.currency, (totalsByCur.get(d.currency) ?? 0) + (Number(d.amount) || 0));
+                totalsByCur.set(
+                  d.currency,
+                  addDecimals(totalsByCur.get(d.currency) ?? '0', d.amount),
+                );
               }
               const nextStage = stageIdx < 3 ? STAGES[stageIdx + 1] : null;
               const isOver = dragOverStage === st;
@@ -266,8 +312,10 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
                     e.dataTransfer.dropEffect = 'move';
                     setDragOverStage(st);
                   }}
-                  onDragLeave={() => {
-                    if (dragOverStage === st) setDragOverStage(null);
+                  onDragLeave={(e: DragEvent<HTMLDivElement>) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      if (dragOverStage === st) setDragOverStage(null);
+                    }
                   }}
                   onDrop={(e: DragEvent<HTMLDivElement>) => {
                     e.preventDefault();
@@ -298,7 +346,7 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
                     {totalsByCur.size > 0 && (
                       <div className="mt-1 text-[11px] font-medium tabular-nums text-ink-muted">
                         {Array.from(totalsByCur.entries())
-                          .map(([cur, val]) => formatMoney(val.toFixed(2), cur))
+                          .map(([cur, val]) => formatMoney(toFixedDecimal(val, 2), cur))
                           .join(' · ')}
                       </div>
                     )}
@@ -391,7 +439,7 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
               );
             })}
           </div>
-        ) : items.length === 0 && !dealsQ.isLoading ? (
+        ) : items.length === 0 && !dealsQ.isLoading && !dealsQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">

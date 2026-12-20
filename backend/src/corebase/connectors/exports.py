@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import io
 from collections.abc import Sequence
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -22,13 +22,19 @@ from corebase.connectors.accounting_drafts import (
 )
 from corebase.core.db import get_db
 from corebase.core.models import Party
-from corebase.core.policy import Actor
+from corebase.core.policy import Actor, PolicyService
 from corebase.core.router import get_current_actor
 from corebase.modules.accounting import service as acct_service
 from corebase.modules.inventory import service as inventory_service
+from corebase.modules.inventory.schemas import StockBalanceOut
 from corebase.modules.invoicing import service as inv_service
+from corebase.modules.invoicing.models import Invoice, InvoiceLine, Payment
 
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+MAX_EXPORT_ROWS = 10_000
+_EXPORT_PAGE_SIZE = 100
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
 _HEADER_FILL = PatternFill(start_color="182433", end_color="182433", fill_type="solid")
 _HEADER_FONT = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
 _BOLD_FONT = Font(name="Calibri", size=11, bold=True)
@@ -40,14 +46,23 @@ inventory_exports_router = APIRouter(prefix="/api/v1/exports", tags=["exports"])
 accounting_exports_router = APIRouter(prefix="/api/v1/exports", tags=["exports"])
 
 
-def _cell_val(value: object) -> str | int | float | date | None:
+def _sanitize_excel_text(text: str) -> str:
+    """Neutralize spreadsheet formula injection payloads in untrusted text cells."""
+    if text and text[0] in _FORMULA_PREFIXES:
+        return f"'{text}"
+    return text
+
+
+def _cell_val(value: object) -> str | int | Decimal | date | None:
     if value is None:
         return None
     if isinstance(value, Decimal):
-        return float(value)
-    if isinstance(value, (int, float, str, date)):
         return value
-    return str(value)
+    if isinstance(value, (int, date)):
+        return value
+    if isinstance(value, str):
+        return _sanitize_excel_text(value)
+    return _sanitize_excel_text(str(value))
 
 
 def _write_table(
@@ -100,21 +115,44 @@ def _xlsx_response(wb: Workbook, filename: str) -> Response:
     )
 
 
+async def _load_parties_if_permitted(
+    session: AsyncSession, actor: Actor, party_ids: set[UUID]
+) -> dict[UUID, Party]:
+    if not party_ids or not await PolicyService.can(session, actor, "core.party.read"):
+        return {}
+    rows = (await session.scalars(select(Party).where(Party.id.in_(party_ids)))).all()
+    return {p.id: p for p in rows}
+
+
 @invoicing_exports_router.get("/invoices.xlsx")
 async def export_invoices_xlsx(
     status: str | None = None,
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> Response:
-    rows, _ = await inv_service.list_invoices(session, actor, status=status, limit=100, offset=0)
-    parties = {p.id: p for p in (await session.scalars(select(Party))).all()}
+    all_rows: list[tuple[Invoice, list[InvoiceLine], list[Payment]]] = []
+    offset = 0
+    while len(all_rows) < MAX_EXPORT_ROWS:
+        batch, total = await inv_service.list_invoices(
+            session, actor, status=status, limit=_EXPORT_PAGE_SIZE, offset=offset
+        )
+        if not batch:
+            break
+        all_rows.extend(batch)
+        offset += len(batch)
+        if offset >= total:
+            break
+    all_rows = all_rows[:MAX_EXPORT_ROWS]
+    parties = await _load_parties_if_permitted(
+        session, actor, {inv.party_id for inv, _, _ in all_rows}
+    )
 
     wb = Workbook()
     ws = wb.active
     assert ws is not None
     ws.title = "Invoices"
     table_rows: list[list[object]] = []
-    for inv, _, _ in rows:
+    for inv, _, _ in all_rows:
         party = parties.get(inv.party_id)
         table_rows.append(
             [
@@ -163,7 +201,7 @@ async def export_aging_xlsx(
     session: AsyncSession = Depends(get_db),
 ) -> Response:
     aging_rows = await inv_service.receivables_aging(session, actor, as_of=as_of)
-    parties = {p.id: p for p in (await session.scalars(select(Party))).all()}
+    parties = await _load_parties_if_permitted(session, actor, {r.party_id for r in aging_rows})
 
     wb = Workbook()
     ws = wb.active
@@ -190,7 +228,8 @@ async def export_aging_xlsx(
         table_rows,
         numeric_cols={4, 5, 6, 7, 8},
     )
-    return _xlsx_response(wb, f"corebase-aging-{(as_of or date.today()).isoformat()}.xlsx")
+    today_iso = (as_of or datetime.now(UTC).date()).isoformat()
+    return _xlsx_response(wb, f"corebase-aging-{today_iso}.xlsx")
 
 
 @inventory_exports_router.get("/stock.xlsx")
@@ -199,9 +238,19 @@ async def export_stock_xlsx(
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> Response:
-    balances, _ = await inventory_service.list_balances(
-        session, actor, warehouse_id=warehouse_id, limit=100, offset=0
-    )
+    all_balances: list[StockBalanceOut] = []
+    offset = 0
+    while len(all_balances) < MAX_EXPORT_ROWS:
+        batch, total = await inventory_service.list_balances(
+            session, actor, warehouse_id=warehouse_id, limit=_EXPORT_PAGE_SIZE, offset=offset
+        )
+        if not batch:
+            break
+        all_balances.extend(batch)
+        offset += len(batch)
+        if offset >= total:
+            break
+    all_balances = all_balances[:MAX_EXPORT_ROWS]
     warehouses = {
         w.id: f"{w.code} - {w.name}"
         for w in await inventory_service.list_warehouses(session, actor)
@@ -221,7 +270,7 @@ async def export_stock_xlsx(
             b.min_quantity,
             "LOW" if b.below_reorder else "OK",
         ]
-        for b in balances
+        for b in all_balances
     ]
     _write_table(
         ws,
@@ -249,7 +298,9 @@ async def export_trial_balance_xlsx(
         [r.code, r.name, r.account_type, r.total_debit, r.total_credit, r.net_balance]
         for r in tb.rows
     ]
-    table_rows.append(["TOTAL", "", "", tb.total_debit, tb.total_credit, Decimal("0")])
+    table_rows.append(
+        ["TOTAL", "", "", tb.total_debit, tb.total_credit, tb.total_debit - tb.total_credit]
+    )
     _write_table(
         ws,
         ["Code", "Account", "Type", "Debit", "Credit", "Net Balance"],

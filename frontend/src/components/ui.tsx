@@ -1,10 +1,13 @@
 import { IconX } from '@tabler/icons-react';
+import { useEffect } from 'react';
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
   SelectHTMLAttributes,
 } from 'react';
+import { createPortal } from 'react-dom';
+import { extractErrorMessage } from '../api/client';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md';
@@ -74,13 +77,15 @@ export function PageHeader({
   pretitle,
   title,
   actions,
+  className = '',
 }: {
   pretitle?: string;
   title: string;
   actions?: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+    <div className={`flex flex-wrap items-end justify-between gap-4 mb-5 ${className}`}>
       <div>
         {pretitle && (
           <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
@@ -182,6 +187,33 @@ export function Alert({
   );
 }
 
+export function QueryError({
+  error,
+  onRetry,
+  retryLabel = 'Retry',
+}: {
+  error: unknown;
+  onRetry?: () => void;
+  retryLabel?: string;
+}) {
+  return (
+    <div className="p-4">
+      <Alert>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>{extractErrorMessage(error, 'Failed to load data.')}</span>
+          {onRetry && (
+            <Button size="sm" variant="secondary" onClick={onRetry}>
+              {retryLabel}
+            </Button>
+          )}
+        </div>
+      </Alert>
+    </div>
+  );
+}
+
+let activeModalCount = 0;
+
 export function Modal({
   title,
   open,
@@ -195,33 +227,67 @@ export function Modal({
   size?: 'md' | 'lg' | 'xl';
   children: ReactNode;
 }) {
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return;
+    activeModalCount += 1;
+    const prevOverflow = document.body.style.overflow;
+    if (activeModalCount === 1) {
+      document.body.style.overflow = 'hidden';
+      document.body.classList.add('cb-modal-open');
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      activeModalCount = Math.max(0, activeModalCount - 1);
+      if (activeModalCount === 0) {
+        document.body.style.overflow = prevOverflow;
+        document.body.classList.remove('cb-modal-open');
+      }
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
   const maxW = size === 'xl' ? 'max-w-4xl' : size === 'lg' ? 'max-w-3xl' : 'max-w-lg';
-  return (
+  const modalTree = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[1px] p-4"
+      className="cb-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[1px] p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div
-        className={`w-full ${maxW} max-h-[90vh] flex flex-col rounded-lg bg-surface border border-border shadow-xl`}
+        className={`cb-modal-dialog w-full ${maxW} max-h-[90vh] flex flex-col rounded-lg bg-surface border border-border shadow-xl`}
       >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border shrink-0">
+        <div className="cb-modal-header flex items-center justify-between px-5 py-3.5 border-b border-border shrink-0">
           <h2 className="text-base font-semibold text-ink">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1 rounded text-ink-muted hover:text-ink hover:bg-surface-subtle cursor-pointer"
+            className="no-print p-1 rounded text-ink-muted hover:text-ink hover:bg-surface-subtle cursor-pointer"
           >
             <IconX size={18} />
           </button>
         </div>
-        <div className="p-5 overflow-y-auto">{children}</div>
+        <div className="cb-modal-body p-5 overflow-y-auto">{children}</div>
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(modalTree, document.body);
+  }
+  return modalTree;
 }
 
 export function EmptyState({ title, description }: { title: string; description?: string }) {

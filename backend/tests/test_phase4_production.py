@@ -18,7 +18,7 @@ from corebase.core.audit import OutboxService
 from corebase.core.bootstrap import provision_tenant
 from corebase.core.config import clear_settings_cache
 from corebase.core.db import set_tenant_context
-from corebase.core.licensing import sign_license, verify_license
+from corebase.core.licensing import generate_license_keypair, sign_license, verify_license
 from corebase.core.middleware import login_rate_limiter
 from corebase.core.models import OutboxEvent
 from corebase.core.worker import process_tenant_outbox_batch
@@ -44,21 +44,21 @@ async def _login(client: AsyncClient, email: str, password: str, slug: str) -> s
 def test_signed_offline_license_verification_and_tamper_detection(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    key = "super-secret-operator-signing-key"
+    priv_key, pub_key = generate_license_keypair()
     monkeypatch.setenv("COREBASE_ENV", "production")
-    monkeypatch.setenv("COREBASE_LICENSE_SIGNING_KEY", key)
+    monkeypatch.setenv("COREBASE_LICENSE_PUBLIC_KEY", pub_key)
     clear_settings_cache()
 
     # Missing token in production fails closed
     assert verify_license(None).is_valid is False
 
-    # Valid signed token passes
+    # Valid Ed25519 signed token passes
     valid_token = sign_license(
         customer_name="Baku Logistics MMC",
         licensed_modules=["crm", "sales", "invoicing"],
         max_users=15,
         expires_at=date.today() + timedelta(days=365),
-        signing_key=key,
+        private_key=priv_key,
     )
     info = verify_license(valid_token)
     assert info.is_valid is True
@@ -76,18 +76,29 @@ def test_signed_offline_license_verification_and_tamper_detection(
         licensed_modules=["sales"],
         max_users=5,
         expires_at=date.today() - timedelta(days=1),
-        signing_key=key,
+        private_key=priv_key,
     )
     exp_info = verify_license(expired_token)
     assert exp_info.is_valid is False
     assert exp_info.mode == "expired"
 
-    # App factory restricts routes strictly to licensed_modules
+    # App factory restricts routes strictly to licensed_modules & disables Swagger in production
     monkeypatch.setenv("COREBASE_SECRET_KEY", "prod-secret-key-at-least-24-characters-long")
     monkeypatch.setenv("COREBASE_COOKIE_SECURE", "true")
     monkeypatch.setenv("COREBASE_LICENSE_TOKEN", valid_token)
+    monkeypatch.setenv(
+        "COREBASE_DATABASE_URL",
+        "postgresql://corebase_app:StrongProdPass123!@127.0.0.1:5432/corebase",
+    )
+    monkeypatch.setenv(
+        "COREBASE_DATABASE_MIGRATOR_URL",
+        "postgresql://corebase_migrator:StrongProdMig123!@127.0.0.1:5432/corebase",
+    )
     clear_settings_cache()
-    paths = set(create_app().openapi()["paths"].keys())
+    prod_app = create_app()
+    assert prod_app.docs_url is None
+    assert prod_app.openapi_url is None
+    paths = set(prod_app.openapi()["paths"].keys())
     assert "/api/v1/sales/orders" in paths
     assert "/api/v1/accounting/entries" not in paths
 
@@ -98,15 +109,15 @@ async def test_seat_limit_login_rate_limit_and_security_headers(
     api_client: AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    key = "seat-test-key"
+    priv_key, pub_key = generate_license_keypair()
     token = sign_license(
         customer_name="Small Client",
         licensed_modules=["crm"],
         max_users=1,
         expires_at=date.today() + timedelta(days=30),
-        signing_key=key,
+        private_key=priv_key,
     )
-    monkeypatch.setenv("COREBASE_LICENSE_SIGNING_KEY", key)
+    monkeypatch.setenv("COREBASE_LICENSE_PUBLIC_KEY", pub_key)
     monkeypatch.setenv("COREBASE_LICENSE_TOKEN", token)
     monkeypatch.setenv("COREBASE_LOGIN_RATE_LIMIT_PER_MINUTE", "3")
     clear_settings_cache()
@@ -312,11 +323,11 @@ def test_real_pg_dump_and_restore_preserves_data_and_forced_rls(
         subprocess.run(
             [
                 pg_dump,
-                pg_cluster.migrator_url,
                 "--format=plain",
                 "--no-owner",
                 "-f",
                 str(dump_file),
+                pg_cluster.migrator_url,
             ],
             check=True,
             capture_output=True,
@@ -349,7 +360,7 @@ def test_real_pg_dump_and_restore_preserves_data_and_forced_rls(
             f"postgresql://corebase_migrator:corebase_dev@127.0.0.1:{pg_cluster.port}/{restore_db}"
         )
         subprocess.run(
-            [psql, restore_url, "-v", "ON_ERROR_STOP=1", "-f", str(dump_file)],
+            [psql, "-v", "ON_ERROR_STOP=1", "-f", str(dump_file), restore_url],
             check=True,
             capture_output=True,
             text=True,
@@ -359,12 +370,12 @@ def test_real_pg_dump_and_restore_preserves_data_and_forced_rls(
         check = subprocess.run(
             [
                 psql,
-                restore_url,
                 "-t",
                 "-A",
                 "-c",
                 "SELECT relrowsecurity, relforcerowsecurity "
                 "FROM pg_class WHERE relname = 'companies';",
+                restore_url,
             ],
             check=True,
             capture_output=True,

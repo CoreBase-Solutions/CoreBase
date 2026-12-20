@@ -14,6 +14,7 @@ import {
   Input,
   Modal,
   PageHeader,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
@@ -114,7 +115,11 @@ export function AccountingSetupPage({
       });
       if (err) throw err;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['accounting', 'periods'] }),
+    onSuccess: () => {
+      setError('');
+      void qc.invalidateQueries({ queryKey: ['accounting', 'periods'] });
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
   });
 
   const createJournal = useMutation({
@@ -171,7 +176,14 @@ export function AccountingSetupPage({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
           <CardHeader title="Fiscal Periods" subtitle={`${periods.length} configured`} />
-          {periods.length === 0 ? (
+          {periodsQ.isError && (
+            <QueryError
+              error={periodsQ.error}
+              onRetry={() => void periodsQ.refetch()}
+              retryLabel={t('Retry')}
+            />
+          )}
+          {periods.length === 0 && !periodsQ.isLoading && !periodsQ.isError ? (
             <EmptyState title={t('No records found')} />
           ) : (
             <div className="divide-y divide-border">
@@ -200,7 +212,14 @@ export function AccountingSetupPage({
 
         <Card>
           <CardHeader title="Journals" subtitle={`${journals.length} configured`} />
-          {journals.length === 0 ? (
+          {journalsQ.isError && (
+            <QueryError
+              error={journalsQ.error}
+              onRetry={() => void journalsQ.refetch()}
+              retryLabel={t('Retry')}
+            />
+          )}
+          {journals.length === 0 && !journalsQ.isLoading && !journalsQ.isError ? (
             <EmptyState title={t('No records found')} />
           ) : (
             <div className="divide-y divide-border">
@@ -220,7 +239,14 @@ export function AccountingSetupPage({
 
       <Card>
         <CardHeader title="Chart of Accounts" subtitle={`${accounts.length} accounts`} />
-        {accounts.length === 0 ? (
+        {accountsQ.isError && (
+          <QueryError
+            error={accountsQ.error}
+            onRetry={() => void accountsQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+        {accounts.length === 0 && !accountsQ.isLoading && !accountsQ.isError ? (
           <EmptyState
             title={t('No records found')}
             description="Click 'Seed Country CoA' to populate standard Azerbaijan National CoA accounts."

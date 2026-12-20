@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { useCompanies, usePartiesLookup } from '../../api/queries';
 import { formatMoney } from '../../components/money';
 import {
   Alert,
@@ -13,11 +14,18 @@ import {
   Input,
   Modal,
   PageHeader,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
 
-export function PriceListPage({ permissions }: { permissions: string[] }) {
+export function PriceListPage({
+  permissions,
+  activeCompanyId = null,
+}: {
+  permissions: string[];
+  activeCompanyId?: string | null;
+}) {
   const { t } = useT();
   const qc = useQueryClient();
   const canWrite = permissions.includes('sales.price.write');
@@ -42,17 +50,8 @@ export function PriceListPage({ permissions }: { permissions: string[] }) {
     },
   });
 
-  const partiesQ = useQuery({
-    queryKey: ['parties', 'lookup'],
-    enabled: permissions.includes('core.party.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/parties', {
-        params: { query: { limit: 100 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const partiesQ = usePartiesLookup(permissions.includes('core.party.read'));
+  const companiesQ = useCompanies(permissions.includes('core.company.read'));
 
   const createPrice = useMutation({
     mutationFn: async () => {
@@ -83,11 +82,18 @@ export function PriceListPage({ permissions }: { permissions: string[] }) {
       });
       if (err) throw err;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['sales', 'prices'] }),
+    onSuccess: () => {
+      setError('');
+      void qc.invalidateQueries({ queryKey: ['sales', 'prices'] });
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
   });
 
   const parties = partiesQ.data ?? [];
   const partyNames = new Map(parties.map((p) => [p.id, p.name]));
+  const companies = companiesQ.data ?? [];
+  const activeCompany = companies.find((c) => c.id === activeCompanyId) ?? companies[0];
+  const defaultCurrency = activeCompany?.currency ?? 'AZN';
   const items = pricesQ.data ?? [];
 
   return (
@@ -105,7 +111,7 @@ export function PriceListPage({ permissions }: { permissions: string[] }) {
                 setItemCode('');
                 setDescription('');
                 setUnit('EA');
-                setCurrency('AZN');
+                setCurrency(defaultCurrency);
                 setUnitPrice('0.00');
                 setModalOpen(true);
               }}
@@ -118,7 +124,19 @@ export function PriceListPage({ permissions }: { permissions: string[] }) {
       />
 
       <Card>
-        {items.length === 0 && !pricesQ.isLoading ? (
+        {error && !modalOpen && (
+          <div className="p-4">
+            <Alert>{error}</Alert>
+          </div>
+        )}
+        {pricesQ.isError && (
+          <QueryError
+            error={pricesQ.error}
+            onRetry={() => void pricesQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+        {items.length === 0 && !pricesQ.isLoading && !pricesQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">

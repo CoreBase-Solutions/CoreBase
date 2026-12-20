@@ -36,8 +36,10 @@ async def configure_tenant_module(
     module_perms = set(
         (await session.scalars(select(Permission.key).where(Permission.module == key))).all()
     )
+    if not module_perms:
+        raise ValidationError(f"Unknown module '{key}'.")
     requested = sorted(set(consented_permissions))
-    invalid = [p for p in requested if module_perms and p not in module_perms]
+    invalid = [p for p in requested if p not in module_perms]
     if invalid:
         raise ValidationError(f"Permissions do not belong to module '{key}': {', '.join(invalid)}")
 

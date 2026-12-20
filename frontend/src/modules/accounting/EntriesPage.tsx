@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { useCompanies } from '../../api/queries';
 import { formatMoney } from '../../components/money';
 import {
   Alert,
@@ -15,8 +16,10 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  QueryError,
   Select,
 } from '../../components/ui';
+import { useDebouncedValue } from '../../components/useDebouncedValue';
 import { useT } from '../../i18n';
 
 interface DraftJeLine {
@@ -44,6 +47,7 @@ export function EntriesPage({
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'posted'>('all');
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [offset, setOffset] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
   const [reverseId, setReverseId] = useState<string | null>(null);
@@ -81,8 +85,12 @@ export function EntriesPage({
     },
   });
 
+  const companiesQ = useCompanies(permissions.includes('core.company.read'));
+  const activeCompany = (companiesQ.data ?? []).find((c) => c.id === activeCompanyId);
+  const defaultCurrency = activeCompany?.currency ?? 'AZN';
+
   const entriesQ = useQuery({
-    queryKey: ['accounting', 'entries', activeCompanyId, statusFilter, search, offset],
+    queryKey: ['accounting', 'entries', activeCompanyId, statusFilter, debouncedSearch, offset],
     enabled: Boolean(activeCompanyId),
     queryFn: async () => {
       const { data, error: err } = await api.GET('/api/v1/accounting/entries', {
@@ -90,7 +98,7 @@ export function EntriesPage({
           query: {
             company_id: activeCompanyId!,
             status: statusFilter === 'all' ? undefined : statusFilter,
-            search: search.trim() || undefined,
+            search: debouncedSearch.trim() || undefined,
             limit: PAGE_SIZE,
             offset,
           },
@@ -111,7 +119,7 @@ export function EntriesPage({
           entry_date: entryDate,
           reference: reference.trim() || null,
           memo: memo.trim() || null,
-          currency: 'AZN',
+          currency: defaultCurrency,
           idempotency_key: idemKey,
           lines,
         },
@@ -238,7 +246,15 @@ export function EntriesPage({
           </div>
         )}
 
-        {items.length === 0 && !entriesQ.isLoading ? (
+        {entriesQ.isError && (
+          <QueryError
+            error={entriesQ.error}
+            onRetry={() => void entriesQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {items.length === 0 && !entriesQ.isLoading && !entriesQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">

@@ -18,16 +18,29 @@ from pydantic import Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from corebase.connectors.exports import _write_table, _xlsx_response
+from corebase.connectors.exports import (
+    MAX_EXPORT_ROWS,
+    _load_parties_if_permitted,
+    _write_table,
+    _xlsx_response,
+)
 from corebase.core.db import get_db, set_tenant_context
 from corebase.core.errors import NotFoundError, ValidationError
-from corebase.core.models import Party
 from corebase.core.money import MONEY_SCALE, parse_exact_decimal
-from corebase.core.policy import Actor
+from corebase.core.policy import Actor, PolicyService
 from corebase.core.router import get_current_actor
 from corebase.core.schemas import StrictInput
 from corebase.modules.education import service as edu_service
-from corebase.modules.education.models import Cohort, Course, University, UniversityProgram
+from corebase.modules.education.models import (
+    Cohort,
+    Course,
+    Student,
+    StudentDocument,
+    StudentScore,
+    StudyApplication,
+    University,
+    UniversityProgram,
+)
 from corebase.modules.invoicing import service as invoicing_service
 from corebase.modules.invoicing.router import _invoice_out
 from corebase.modules.invoicing.schemas import InvoiceCreate, InvoiceLineInput, InvoiceOut
@@ -87,6 +100,12 @@ async def create_invoice_from_enrollment(
 ) -> InvoiceOut:
     req = body or EnrollmentInvoiceRequest()
     enrollment = await edu_service.get_enrollment(session, actor, enrollment_id)
+    await PolicyService.require(
+        session, actor, "education.course.write", company_id=enrollment.company_id
+    )
+    await PolicyService.require(
+        session, actor, "invoicing.invoice.write", company_id=enrollment.company_id
+    )
     student, _, _ = await edu_service.get_student(session, actor, enrollment.student_id)
     cohort = await session.get(Cohort, enrollment.cohort_id)
     if cohort is None:
@@ -98,9 +117,18 @@ async def create_invoice_from_enrollment(
     if req.amount is not None:
         unit_price = parse_exact_decimal(req.amount).quantize(MONEY_SCALE)
     elif req.installment_number is not None and course.installments_count > 1:
-        unit_price = (enrollment.agreed_fee / Decimal(course.installments_count)).quantize(
-            Decimal("0.01")
-        )
+        count = course.installments_count
+        if req.installment_number > count:
+            raise ValidationError(
+                f"Installment {req.installment_number} exceeds course plan ({count} installments)."
+            )
+        base_inst = (enrollment.agreed_fee / Decimal(count)).quantize(Decimal("0.01"))
+        if req.installment_number == count:
+            unit_price = (enrollment.agreed_fee - base_inst * Decimal(count - 1)).quantize(
+                MONEY_SCALE
+            )
+        else:
+            unit_price = base_inst.quantize(MONEY_SCALE)
     else:
         unit_price = enrollment.agreed_fee
 
@@ -155,6 +183,10 @@ async def create_invoice_from_application(
 ) -> InvoiceOut:
     req = body or ApplicationInvoiceRequest()
     app = await edu_service.get_application(session, actor, application_id)
+    await PolicyService.require(session, actor, "education.abroad.write", company_id=app.company_id)
+    await PolicyService.require(
+        session, actor, "invoicing.invoice.write", company_id=app.company_id
+    )
     student, _, _ = await edu_service.get_student(session, actor, app.student_id)
     program = await session.get(UniversityProgram, app.program_id)
     if program is None:
@@ -208,11 +240,37 @@ async def export_education_xlsx(
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> Response:
-    student_rows, _ = await edu_service.list_students(session, actor, limit=100, offset=0)
-    enrollments = await edu_service.list_enrollments(session, actor)
-    apps, _ = await edu_service.list_applications(session, actor, limit=100, offset=0)
+    student_rows: list[tuple[Student, list[StudentScore], list[StudentDocument]]] = []
+    offset = 0
+    while len(student_rows) < MAX_EXPORT_ROWS:
+        batch, total = await edu_service.list_students(session, actor, limit=100, offset=offset)
+        if not batch:
+            break
+        student_rows.extend(batch)
+        offset += len(batch)
+        if offset >= total:
+            break
+    student_rows = student_rows[:MAX_EXPORT_ROWS]
 
-    parties = {p.id: p for p in (await session.scalars(select(Party))).all()}
+    enrollments = await edu_service.list_enrollments(session, actor, limit=MAX_EXPORT_ROWS)
+
+    apps: list[StudyApplication] = []
+    offset = 0
+    while len(apps) < MAX_EXPORT_ROWS:
+        app_batch, app_total = await edu_service.list_applications(
+            session, actor, limit=100, offset=offset
+        )
+        if not app_batch:
+            break
+        apps.extend(app_batch)
+        offset += len(app_batch)
+        if offset >= app_total:
+            break
+    apps = apps[:MAX_EXPORT_ROWS]
+
+    parties = await _load_parties_if_permitted(
+        session, actor, {s.party_id for s, _, _ in student_rows}
+    )
     courses = {c.id: c for c in (await session.scalars(select(Course))).all()}
     cohorts = {c.id: c for c in (await session.scalars(select(Cohort))).all()}
     universities = {u.id: u for u in (await session.scalars(select(University))).all()}

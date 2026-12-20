@@ -20,7 +20,7 @@ export function DocumentChatter({
   permissions: string[];
   canWrite: boolean;
 }) {
-  const { t } = useT();
+  const { t, formatDateTime } = useT();
   const canAudit = permissions.includes('core.audit.read');
   const [tab, setTab] = useState<'history' | 'attachments'>('history');
 
@@ -101,7 +101,7 @@ export function DocumentChatter({
                     )}
                   </div>
                   <span className="text-[11px] text-ink-subtle tabular-nums shrink-0">
-                    {new Date(ev.created_at).toLocaleString()}
+                    {formatDateTime(ev.created_at)}
                   </span>
                 </div>
               );

@@ -2,8 +2,17 @@ import { IconFileSpreadsheet } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api/client';
-import { formatDecimal } from '../../components/money';
-import { Badge, Card, CardHeader, EmptyState, Input, Modal, PageHeader } from '../../components/ui';
+import { formatDecimal, isZeroDecimal, subDecimals } from '../../components/money';
+import {
+  Badge,
+  Card,
+  CardHeader,
+  EmptyState,
+  Input,
+  Modal,
+  PageHeader,
+  QueryError,
+} from '../../components/ui';
 import { useT } from '../../i18n';
 
 export function TrialBalancePage({ activeCompanyId }: { activeCompanyId: string | null }) {
@@ -42,7 +51,8 @@ export function TrialBalancePage({ activeCompanyId }: { activeCompanyId: string 
 
   const tb = tbQ.data;
   const rows = tb?.rows ?? [];
-  const balanced = tb ? tb.total_debit === tb.total_credit : true;
+  const netDiff = tb ? subDecimals(tb.total_debit, tb.total_credit) : '0.00';
+  const balanced = tb ? isZeroDecimal(netDiff) : true;
 
   return (
     <div>
@@ -85,7 +95,15 @@ export function TrialBalancePage({ activeCompanyId }: { activeCompanyId: string 
           }
         />
 
-        {rows.length === 0 && !tbQ.isLoading ? (
+        {tbQ.isError && (
+          <QueryError
+            error={tbQ.error}
+            onRetry={() => void tbQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {rows.length === 0 && !tbQ.isLoading && !tbQ.isError ? (
           <EmptyState
             title={t('No records found')}
             description="Seed or create your Chart of Accounts in Setup first."
@@ -141,7 +159,9 @@ export function TrialBalancePage({ activeCompanyId }: { activeCompanyId: string 
                     <td className="px-4 py-3 text-right tabular-nums text-ink">
                       {formatDecimal(tb.total_credit)}
                     </td>
-                    <td className="px-5 py-3 text-right tabular-nums text-ink">0.00</td>
+                    <td className="px-5 py-3 text-right tabular-nums text-ink">
+                      {formatDecimal(netDiff)}
+                    </td>
                   </tr>
                 </tfoot>
               )}

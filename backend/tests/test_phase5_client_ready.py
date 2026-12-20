@@ -17,7 +17,7 @@ from corebase.app.main import create_app
 from corebase.core.bootstrap import provision_tenant
 from corebase.core.config import clear_settings_cache, validate_production_settings
 from corebase.core.db import set_tenant_context
-from corebase.core.licensing import sign_license
+from corebase.core.licensing import generate_license_keypair, sign_license
 from corebase.core.middleware import login_rate_limiter
 from corebase.core.models import Party, Role, RoleAssignment, User
 from corebase.core.security import hash_password
@@ -54,19 +54,27 @@ def test_production_config_guard_refuses_insecure_defaults(
     with pytest.raises(RuntimeError, match="Invalid production configuration"):
         validate_production_settings()
 
-    # Valid secrets & HTTPS cookie, but expired license fails create_app()
-    signing_key = "production-signing-key-over-24-chars"
+    # Valid secrets, DB passwords & HTTPS cookie, but expired license fails create_app()
+    priv_key, pub_key = generate_license_keypair()
     expired = sign_license(
         customer_name="Expired MMC",
         licensed_modules=["crm"],
         max_users=5,
         expires_at=date.today() - timedelta(days=1),
-        signing_key=signing_key,
+        private_key=priv_key,
     )
     monkeypatch.setenv("COREBASE_SECRET_KEY", "production-app-secret-key-over-24-chars")
-    monkeypatch.setenv("COREBASE_LICENSE_SIGNING_KEY", signing_key)
+    monkeypatch.setenv("COREBASE_LICENSE_PUBLIC_KEY", pub_key)
     monkeypatch.setenv("COREBASE_COOKIE_SECURE", "true")
     monkeypatch.setenv("COREBASE_LICENSE_TOKEN", expired)
+    monkeypatch.setenv(
+        "COREBASE_DATABASE_URL",
+        "postgresql://corebase_app:StrongProdPass123!@127.0.0.1:5432/corebase",
+    )
+    monkeypatch.setenv(
+        "COREBASE_DATABASE_MIGRATOR_URL",
+        "postgresql://corebase_migrator:StrongProdMig123!@127.0.0.1:5432/corebase",
+    )
     clear_settings_cache()
 
     with pytest.raises(RuntimeError, match="Invalid production license"):

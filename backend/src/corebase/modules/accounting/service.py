@@ -110,6 +110,16 @@ async def create_period(
     if await session.get(Company, data.company_id) is None:
         raise NotFoundError("Company not found.")
 
+    overlap = await session.scalar(
+        select(FiscalPeriod.code).where(
+            FiscalPeriod.company_id == data.company_id,
+            FiscalPeriod.start_date <= data.end_date,
+            FiscalPeriod.end_date >= data.start_date,
+        )
+    )
+    if overlap is not None:
+        raise ConflictError(f"Fiscal period dates overlap with existing period '{overlap}'.")
+
     period = FiscalPeriod(
         tenant_id=actor.tenant_id,
         company_id=data.company_id,
@@ -139,14 +149,18 @@ async def create_period(
 
 
 async def close_period(session: AsyncSession, actor: Actor, period_id: UUID) -> FiscalPeriod:
+    company_id = await session.scalar(
+        select(FiscalPeriod.company_id).where(FiscalPeriod.id == period_id)
+    )
+    if company_id is None:
+        await PolicyService.require(session, actor, "accounting.setup.write")
+        raise NotFoundError("Fiscal period not found.")
+    await PolicyService.require(session, actor, "accounting.setup.write", company_id=company_id)
     period = await session.scalar(
         select(FiscalPeriod).where(FiscalPeriod.id == period_id).with_for_update()
     )
     if period is None:
         raise NotFoundError("Fiscal period not found.")
-    await PolicyService.require(
-        session, actor, "accounting.setup.write", company_id=period.company_id
-    )
     period.status = "closed"
     AuditService.record(
         session,
@@ -276,7 +290,20 @@ async def list_entries(
             )
         ).all()
     )
-    return [(e, await _load_entry_lines(session, e.id)) for e in entries], total
+    if not entries:
+        return [], total
+    entry_ids = [e.id for e in entries]
+    all_lines = (
+        await session.scalars(
+            select(JournalLine)
+            .where(JournalLine.entry_id.in_(entry_ids))
+            .order_by(JournalLine.entry_id.asc(), JournalLine.line_no.asc())
+        )
+    ).all()
+    lines_by_entry: dict[UUID, list[JournalLine]] = {eid: [] for eid in entry_ids}
+    for ln in all_lines:
+        lines_by_entry[ln.entry_id].append(ln)
+    return [(e, lines_by_entry[e.id]) for e in entries], total
 
 
 async def create_draft_entry(
@@ -380,14 +407,19 @@ async def create_draft_entry(
 async def post_entry(
     session: AsyncSession, actor: Actor, entry_id: UUID
 ) -> tuple[JournalEntry, list[JournalLine]]:
+    company_id = await session.scalar(
+        select(JournalEntry.company_id).where(JournalEntry.id == entry_id)
+    )
+    if company_id is None:
+        await PolicyService.require(session, actor, "accounting.entry.post")
+        raise NotFoundError("Journal entry not found.")
+    await PolicyService.require(session, actor, "accounting.entry.post", company_id=company_id)
+
     entry = await session.scalar(
         select(JournalEntry).where(JournalEntry.id == entry_id).with_for_update()
     )
     if entry is None:
         raise NotFoundError("Journal entry not found.")
-    await PolicyService.require(
-        session, actor, "accounting.entry.post", company_id=entry.company_id
-    )
     if entry.status == "posted":
         return entry, await _load_entry_lines(session, entry.id)
     if entry.created_by == actor.user_id:
@@ -424,12 +456,19 @@ async def reverse_entry(
     reversal_date: date,
     memo: str | None = None,
 ) -> tuple[JournalEntry, list[JournalLine]]:
+    company_id = await session.scalar(
+        select(JournalEntry.company_id).where(JournalEntry.id == entry_id)
+    )
+    if company_id is None:
+        await PolicyService.require(session, actor, "accounting.entry.post")
+        raise NotFoundError("Journal entry not found.")
+    await PolicyService.require(session, actor, "accounting.entry.post", company_id=company_id)
+
     orig = await session.scalar(
         select(JournalEntry).where(JournalEntry.id == entry_id).with_for_update()
     )
     if orig is None:
         raise NotFoundError("Journal entry not found.")
-    await PolicyService.require(session, actor, "accounting.entry.post", company_id=orig.company_id)
     if orig.status != "posted":
         raise ConflictError("Only posted journal entries can be reversed.")
     if orig.reversed_entry_id is not None:
@@ -462,7 +501,7 @@ async def reverse_entry(
         status="draft",
         total_debit=orig.total_credit,
         total_credit=orig.total_debit,
-        created_by=orig.created_by if orig.created_by != actor.user_id else actor.user_id,
+        created_by=actor.user_id,
         reversed_entry_id=orig.id,
     )
     session.add(rev)
@@ -484,7 +523,7 @@ async def reverse_entry(
     await session.flush()
 
     rev.status = "posted"
-    rev.posted_by = actor.user_id if rev.created_by != actor.user_id else None
+    rev.posted_by = actor.user_id
     rev.posted_at = datetime.now(UTC)
 
     AuditService.record(
@@ -506,8 +545,13 @@ async def trial_balance(
     *,
     company_id: UUID,
     as_of: date | None = None,
+    currency: str | None = None,
 ) -> TrialBalanceOut:
     await PolicyService.require(session, actor, "accounting.entry.read", company_id=company_id)
+    company = await session.get(Company, company_id)
+    if company is None:
+        raise NotFoundError("Company not found.")
+    target_currency = (currency or company.currency).strip().upper()
     cutoff = as_of or datetime.now(UTC).date()
 
     accounts = list(
@@ -532,6 +576,7 @@ async def trial_balance(
         .where(
             JournalEntry.company_id == company_id,
             JournalEntry.status == "posted",
+            JournalEntry.currency == target_currency,
             JournalEntry.entry_date <= cutoff,
         )
         .group_by(JournalLine.account_id)
@@ -676,6 +721,7 @@ async def financial_statements(
         .where(
             JournalEntry.company_id == company_id,
             JournalEntry.status == "posted",
+            JournalEntry.currency == company.currency,
             JournalEntry.entry_date >= start,
             JournalEntry.entry_date <= end,
         )
@@ -701,6 +747,7 @@ async def financial_statements(
         .where(
             JournalEntry.company_id == company_id,
             JournalEntry.status == "posted",
+            JournalEntry.currency == company.currency,
             JournalEntry.entry_date <= end,
         )
         .group_by(JournalLine.account_id)

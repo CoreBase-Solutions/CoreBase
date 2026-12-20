@@ -18,7 +18,8 @@ from corebase.core import (
 from corebase.core.db import get_db
 from corebase.core.licensing import current_license
 from corebase.core.models import User
-from corebase.core.policy import Actor
+from corebase.core.policy import Actor, PolicyService
+from corebase.core.query import read_upload_limited
 from corebase.core.router import get_current_actor
 from corebase.core.schemas import (
     ApprovalCreate,
@@ -380,9 +381,10 @@ async def tenant_modules_configure(
 
 @admin_router.get("/system/license", response_model=LicenseStatusOut, tags=["system"])
 async def system_license_status(
-    _actor: Actor = Depends(get_current_actor),
+    actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> LicenseStatusOut:
+    await PolicyService.require(session, actor, "core.module.manage")
     lic = current_license()
     active_users = int(
         (await session.scalar(select(func.count(User.id)).where(User.is_active.is_(True)))) or 0
@@ -403,11 +405,18 @@ async def system_license_status(
 async def attachments_list(
     resource_type: str = Query(min_length=1, max_length=48),
     resource_id: str = Query(min_length=1, max_length=128),
+    limit: int = Query(default=100, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> list[AttachmentOut]:
     rows = await attachments_service.list_attachments(
-        session, actor, resource_type=resource_type, resource_id=resource_id
+        session,
+        actor,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        limit=limit,
+        offset=offset,
     )
     return [AttachmentOut.model_validate(r) for r in rows]
 
@@ -425,7 +434,11 @@ async def attachments_upload(
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> AttachmentOut:
-    content = await file.read()
+    content = await read_upload_limited(
+        file,
+        max_bytes=attachments_service.MAX_ATTACHMENT_BYTES,
+        label="Attachment",
+    )
     att = await attachments_service.upload_attachment(
         session,
         actor,
@@ -445,10 +458,18 @@ async def attachments_download(
     session: AsyncSession = Depends(get_db),
 ) -> Response:
     att, blob = await attachments_service.download_attachment(session, actor, attachment_id)
+    safe_mime = (
+        att.content_type
+        if att.content_type in attachments_service.SAFE_ATTACHMENT_CONTENT_TYPES
+        else "application/octet-stream"
+    )
     return Response(
         content=blob,
-        media_type=att.content_type,
-        headers={"Content-Disposition": f'attachment; filename="{att.filename}"'},
+        media_type=safe_mime,
+        headers={
+            "Content-Disposition": f'attachment; filename="{att.filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

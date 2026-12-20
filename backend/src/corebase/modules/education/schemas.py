@@ -263,6 +263,16 @@ class UniversityCreate(StrictInput):
     ranking_position: int | None = Field(default=None, ge=1, le=5000)
     commission_rate_percent: str = "0"
 
+    @field_validator("website")
+    @classmethod
+    def _v_website(cls, v: str | None) -> str | None:
+        if v is None or not v.strip():
+            return None
+        cleaned = v.strip()
+        if not cleaned.lower().startswith(("http://", "https://")):
+            raise ValueError("Website URL must start with http:// or https://.")
+        return cleaned
+
     @field_validator("commission_rate_percent")
     @classmethod
     def _v_comm(cls, v: str) -> str:
@@ -393,6 +403,7 @@ class ApplicationOut(StrictOutput):
     currency: str
     commission_status: str
     invoice_id: UUID | None
+    commission_invoice_id: UUID | None = None
     notes: str | None
     version: int
     created_at: datetime

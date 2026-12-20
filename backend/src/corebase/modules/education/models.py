@@ -282,6 +282,9 @@ class StudyApplication(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="AZN")
     commission_status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
     invoice_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    commission_invoice_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(

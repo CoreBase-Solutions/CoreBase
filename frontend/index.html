@@ -12,7 +12,10 @@
     />
     <script>
       (function () {
-        var pref = localStorage.getItem('corebase_theme') || 'system';
+        var pref = 'system';
+        try {
+          pref = localStorage.getItem('corebase_theme') || 'system';
+        } catch (_) {}
         var dark =
           pref === 'dark' ||
           (pref === 'system' &&

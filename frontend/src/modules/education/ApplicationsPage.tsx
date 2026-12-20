@@ -12,10 +12,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { DragEvent, FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { usePartiesLookup } from '../../api/queries';
 import type { components } from '../../api/schema';
 import { DocumentChatter } from '../../components/DocumentChatter';
 import { StatusBar } from '../../components/StatusBar';
-import { formatMoney } from '../../components/money';
+import { addDecimals, formatMoney, isPositiveDecimal, toFixedDecimal } from '../../components/money';
 import {
   Alert,
   Badge,
@@ -26,6 +27,7 @@ import {
   Input,
   Modal,
   PageHeader,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
@@ -117,17 +119,7 @@ export function ApplicationsPage({
     },
   });
 
-  const partiesQ = useQuery({
-    queryKey: ['parties', 'lookup'],
-    enabled: permissions.includes('core.party.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/parties', {
-        params: { query: { limit: 100 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const partiesQ = usePartiesLookup(permissions.includes('core.party.read'));
 
   const unisQ = useQuery({
     queryKey: ['education', 'universities', 'lookup'],
@@ -191,11 +183,27 @@ export function ApplicationsPage({
       if (err) throw err;
       return data;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['education', 'applications'] });
-      qc.invalidateQueries({ queryKey: ['education', 'application', selectedId] });
+    onMutate: async ({ app, body }) => {
+      await qc.cancelQueries({ queryKey: ['education', 'applications'] });
+      const prevApps = qc.getQueryData<ApplicationOut[]>(['education', 'applications']);
+      if (prevApps && body.state) {
+        qc.setQueryData<ApplicationOut[]>(
+          ['education', 'applications'],
+          prevApps.map((item) => (item.id === app.id ? { ...item, state: body.state! } : item)),
+        );
+      }
+      return { prevApps };
     },
-    onError: (err) => setError(extractErrorMessage(err)),
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prevApps) {
+        qc.setQueryData(['education', 'applications'], ctx.prevApps);
+      }
+      setError(extractErrorMessage(err));
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['education', 'applications'] });
+      void qc.invalidateQueries({ queryKey: ['education', 'application', selectedId] });
+    },
   });
 
   const calculateFit = useMutation({
@@ -358,10 +366,20 @@ export function ApplicationsPage({
         }
       />
 
-      {error && (
+      {error && !createOpen && !selectedId && (
         <div className="mb-3">
           <Alert>{error}</Alert>
         </div>
+      )}
+
+      {appsQ.isError && (
+        <Card className="mb-4">
+          <QueryError
+            error={appsQ.error}
+            onRetry={() => void appsQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        </Card>
       )}
 
       {/* Filter & Drag-and-Drop Hint Toolbar */}
@@ -405,7 +423,7 @@ export function ApplicationsPage({
         </div>
       </Card>
 
-      {apps.length === 0 ? (
+      {apps.length === 0 && !appsQ.isLoading && !appsQ.isError ? (
         <Card>
           <EmptyState
             title={t('No university applications yet')}
@@ -420,10 +438,12 @@ export function ApplicationsPage({
             const colApps = apps.filter((a) => a.state === st);
             const nextState = KANBAN_STATES[colIdx + 1];
             const isOver = dragOverCol === st;
-            const commTotals = new Map<string, number>();
+            const commTotals = new Map<string, string>();
             for (const a of colApps) {
-              const sum = (Number(a.service_fee) || 0) + (Number(a.commission_amount) || 0);
-              if (sum > 0) commTotals.set(a.currency, (commTotals.get(a.currency) ?? 0) + sum);
+              const sum = addDecimals(a.service_fee, a.commission_amount);
+              if (isPositiveDecimal(sum)) {
+                commTotals.set(a.currency, addDecimals(commTotals.get(a.currency) ?? '0', sum));
+              }
             }
 
             return (
@@ -435,8 +455,10 @@ export function ApplicationsPage({
                   e.dataTransfer.dropEffect = 'move';
                   setDragOverCol(st);
                 }}
-                onDragLeave={() => {
-                  if (dragOverCol === st) setDragOverCol(null);
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    if (dragOverCol === st) setDragOverCol(null);
+                  }
                 }}
                 onDrop={(e) => onDropColumn(e, st)}
                 className={`w-[235px] shrink-0 rounded-lg border flex flex-col min-h-[340px] transition-all ${
@@ -457,7 +479,7 @@ export function ApplicationsPage({
                   {commTotals.size > 0 && (
                     <div className="mt-1 text-[11px] font-medium tabular-nums text-ink-muted">
                       {Array.from(commTotals.entries())
-                        .map(([cur, v]) => formatMoney(v.toFixed(2), cur))
+                        .map(([cur, v]) => formatMoney(toFixedDecimal(v, 2), cur))
                         .join(' · ')}
                     </div>
                   )}
@@ -505,13 +527,14 @@ export function ApplicationsPage({
                           </div>
                           <div className="text-[11px] font-medium text-primary truncate">{uni}</div>
                           <div className="text-[11px] text-ink-muted truncate">{prog}</div>
-                          {(Number(app.service_fee) > 0 || Number(app.commission_amount) > 0) && (
+                          {(isPositiveDecimal(app.service_fee) ||
+                            isPositiveDecimal(app.commission_amount)) && (
                             <div className="text-[11px] font-mono text-ink-muted tabular-nums">
                               {formatMoney(
-                                (
-                                  (Number(app.service_fee) || 0) +
-                                  (Number(app.commission_amount) || 0)
-                                ).toFixed(2),
+                                toFixedDecimal(
+                                  addDecimals(app.service_fee, app.commission_amount),
+                                  2,
+                                ),
                                 app.currency,
                               )}
                             </div>
@@ -607,14 +630,23 @@ export function ApplicationsPage({
       )}
 
       {/* Create Application Modal */}
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t('New Application')}>
+      <Modal
+        open={createOpen}
+        onClose={() => {
+          setError('');
+          setCreateOpen(false);
+        }}
+        title={t('New Application')}
+      >
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
+            setError('');
             createApp.mutate();
           }}
           className="space-y-3"
         >
+          {error && <Alert>{error}</Alert>}
           <Field label={t('Student')} required>
             <Select value={studentId} onChange={(e) => setStudentId(e.target.value)} required>
               <option value="">—</option>
@@ -664,7 +696,14 @@ export function ApplicationsPage({
             </Field>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setError('');
+                setCreateOpen(false);
+              }}
+            >
               {t('Cancel')}
             </Button>
             <Button type="submit" variant="primary" disabled={createApp.isPending}>
@@ -677,7 +716,10 @@ export function ApplicationsPage({
       {/* Application Detail Sheet Modal */}
       <Modal
         open={Boolean(selectedId && activeApp)}
-        onClose={() => setSelectedId(null)}
+        onClose={() => {
+          setError('');
+          setSelectedId(null);
+        }}
         title={
           activeApp
             ? `${studentName(activeApp.student_id)} — ${programTitle(activeApp.program_id).uni}`
@@ -687,10 +729,12 @@ export function ApplicationsPage({
       >
         {activeApp && (
           <div className="space-y-4">
+            {error && <Alert>{error}</Alert>}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <StatusBar
                 steps={KANBAN_STATES.map((s) => ({ id: s, label: s.replace('_', ' ') }))}
                 current={activeApp.state}
+                dangerStates={['rejected', 'withdrawn']}
               />
               {canWrite && (
                 <Select
@@ -799,33 +843,35 @@ export function ApplicationsPage({
                 </div>
                 {canInvoice && (
                   <div className="flex flex-wrap gap-2 pt-1">
-                    {Number(activeApp.service_fee) > 0 && (
+                    {isPositiveDecimal(activeApp.service_fee) && (
                       <Button
                         size="sm"
                         variant="secondary"
                         disabled={billApplication.isPending}
-                        onClick={() =>
+                        onClick={() => {
+                          setError('');
                           billApplication.mutate({
                             appId: activeApp.id,
                             billType: 'service_fee',
-                          })
-                        }
+                          });
+                        }}
                       >
                         <IconFileInvoice size={14} />
                         {t('Invoice Service Fee')}
                       </Button>
                     )}
-                    {Number(activeApp.commission_amount) > 0 && (
+                    {isPositiveDecimal(activeApp.commission_amount) && (
                       <Button
                         size="sm"
                         variant="primary"
                         disabled={billApplication.isPending}
-                        onClick={() =>
+                        onClick={() => {
+                          setError('');
                           billApplication.mutate({
                             appId: activeApp.id,
                             billType: 'commission',
-                          })
-                        }
+                          });
+                        }}
                       >
                         <IconFileInvoice size={14} />
                         {t('Invoice Commission')}

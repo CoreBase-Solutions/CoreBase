@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import csv
 import io
-import xml.etree.ElementTree as ET
+from collections import OrderedDict
 from datetime import UTC, date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
+import defusedxml.ElementTree as ET  # noqa: N817
 import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import field_serializer
@@ -20,6 +21,7 @@ from corebase.core.errors import ValidationError
 from corebase.core.models import Party
 from corebase.core.money import MONEY_SCALE, parse_exact_decimal
 from corebase.core.policy import Actor, PolicyService
+from corebase.core.query import read_upload_limited
 from corebase.core.router import get_current_actor
 from corebase.core.schemas import StrictOutput
 from corebase.modules.invoicing.models import Invoice
@@ -27,7 +29,10 @@ from corebase.modules.invoicing.models import Invoice
 az_fx_router = APIRouter(prefix="/api/v1/localization/AZ", tags=["localization"])
 bank_reconcile_router = APIRouter(prefix="/api/v1/invoicing", tags=["invoicing"])
 
-_CBAR_CACHE: dict[date, CbarRatesOut] = {}
+_MAX_CBAR_CACHE = 64
+_MAX_BANK_CSV_BYTES = 5 * 1024 * 1024
+_MAX_BANK_CSV_ROWS = 5_000
+_CBAR_CACHE: OrderedDict[date, CbarRatesOut] = OrderedDict()
 
 
 class FxRateRow(StrictOutput):
@@ -139,7 +144,26 @@ async def get_az_cbar_fx_rates(
         ) from exc
 
     _CBAR_CACHE[target] = parsed
+    _CBAR_CACHE.move_to_end(target)
+    while len(_CBAR_CACHE) > _MAX_CBAR_CACHE:
+        _CBAR_CACHE.popitem(last=False)
     return parsed
+
+
+def _normalize_bank_amount(raw: str) -> str:
+    cleaned = raw.replace(" ", "").replace("\u00a0", "")
+    if "," in cleaned and "." in cleaned:
+        if cleaned.rfind(",") > cleaned.rfind("."):
+            cleaned = cleaned.replace(".", "").replace(",", ".")
+        else:
+            cleaned = cleaned.replace(",", "")
+    elif "," in cleaned:
+        parts = cleaned.split(",")
+        if len(parts) == 2 and len(parts[1]) <= 2:
+            cleaned = cleaned.replace(",", ".")
+        else:
+            cleaned = cleaned.replace(",", "")
+    return cleaned
 
 
 def _pick(row: dict[str, str], keys: tuple[str, ...]) -> str:
@@ -160,7 +184,7 @@ async def preview_bank_statement_matches(
 ) -> list[BankStatementMatchOut]:
     """Parse ABB/Kapital/PASHA Bank CSV statements and suggest matches against open invoices."""
     await PolicyService.require(session, actor, "invoicing.invoice.read")
-    raw = await file.read()
+    raw = await read_upload_limited(file, max_bytes=_MAX_BANK_CSV_BYTES, label="Bank statement CSV")
     if not raw:
         raise ValidationError("Bank statement CSV file is empty.")
     try:
@@ -183,10 +207,21 @@ async def preview_bank_statement_matches(
             )
         ).all()
     )
-    parties = {p.id: p for p in (await session.scalars(select(Party))).all()}
+    can_parties = await PolicyService.can(session, actor, "core.party.read")
+    inv_party_ids = {inv.party_id for inv in open_invoices}
+    parties = (
+        {
+            p.id: p
+            for p in (await session.scalars(select(Party).where(Party.id.in_(inv_party_ids)))).all()
+        }
+        if can_parties and inv_party_ids
+        else {}
+    )
 
     results: list[BankStatementMatchOut] = []
     for idx, raw_row in enumerate(reader, start=2):
+        if idx - 1 > _MAX_BANK_CSV_ROWS:
+            raise ValidationError(f"Bank statement exceeds maximum of {_MAX_BANK_CSV_ROWS} rows.")
         row = {
             (k or "").strip().lower().replace(" ", "_"): (v or "").strip()
             for k, v in raw_row.items()
@@ -195,7 +230,7 @@ async def preview_bank_statement_matches(
         amt_raw = _pick(row, ("amount", "credit", "məbləğ", "mebleg", "kredit"))
         if not amt_raw:
             continue
-        amt_clean = amt_raw.replace(" ", "").replace(",", ".")
+        amt_clean = _normalize_bank_amount(amt_raw)
         try:
             amount = parse_exact_decimal(amt_clean).quantize(MONEY_SCALE)
         except Exception:
@@ -204,7 +239,8 @@ async def preview_bank_statement_matches(
             continue
 
         tx_date = (
-            _pick(row, ("date", "tarix", "payment_date", "value_date")) or date.today().isoformat()
+            _pick(row, ("date", "tarix", "payment_date", "value_date"))
+            or datetime.now(UTC).date().isoformat()
         )
         ref = _pick(row, ("reference", "description", "təyinat", "teyinat", "details", "memo"))
         cp = _pick(

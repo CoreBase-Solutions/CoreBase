@@ -35,8 +35,10 @@ import {
   IconWorld,
 } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { api } from './api/client';
+import { useCompanies } from './api/queries';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginPage } from './modules/auth/LoginPage';
 import { AppShell } from './theme/AppShell';
 import type { NavModule } from './theme/AppShell';
@@ -190,24 +192,222 @@ export function App() {
   });
 
   const me = meQ.data ?? null;
-  const permissions = me?.permissions ?? [];
+  const permissions = useMemo(() => me?.permissions ?? [], [me?.permissions]);
 
-  const companiesQ = useQuery({
-    queryKey: ['companies', 'switcher'],
-    enabled: Boolean(me && permissions.includes('core.company.read')),
-    queryFn: async () => {
-      const { data, error } = await api.GET('/api/v1/companies', {
-        params: { query: { limit: 50 } },
-      });
-      if (error) throw error;
-      return data.items;
-    },
-  });
+  const companiesQ = useCompanies(Boolean(me && permissions.includes('core.company.read')));
+
+  const modules: NavModule[] = useMemo(() => {
+    const workspaceTabs = [
+      { id: 'overview', label: 'Overview', icon: <IconLayoutDashboard size={17} /> },
+      ...(permissions.includes('core.party.read')
+        ? [{ id: 'parties', label: 'Parties', icon: <IconUsers size={17} /> }]
+        : []),
+      ...(permissions.includes('core.company.read')
+        ? [{ id: 'companies', label: 'Companies & Branches', icon: <IconBuilding size={17} /> }]
+        : []),
+      ...(permissions.includes('core.approval.read')
+        ? [{ id: 'approvals', label: 'Approvals', icon: <IconChecklist size={17} /> }]
+        : []),
+      ...(permissions.includes('core.party.write') ||
+      permissions.includes('inventory.product.write') ||
+      permissions.includes('inventory.stock.write')
+        ? [{ id: 'imports', label: 'Data Import', icon: <IconUpload size={17} /> }]
+        : []),
+    ];
+
+    const crmTabs = [
+      ...(permissions.includes('crm.deal.read')
+        ? [{ id: 'deals', label: 'Deals', icon: <IconBriefcase size={17} /> }]
+        : []),
+      ...(permissions.includes('core.party.read') && permissions.includes('crm.deal.read')
+        ? [{ id: 'customers', label: 'Customers', icon: <IconUsers size={17} /> }]
+        : []),
+      ...(permissions.includes('crm.deal.read')
+        ? [{ id: 'activities', label: 'Activities', icon: <IconActivity size={17} /> }]
+        : []),
+    ];
+
+    const salesTabs = [
+      ...(permissions.includes('sales.quote.read')
+        ? [{ id: 'quotations', label: 'Quotations', icon: <IconFileDescription size={17} /> }]
+        : []),
+      ...(permissions.includes('sales.order.read')
+        ? [{ id: 'orders', label: 'Orders', icon: <IconShoppingCart size={17} /> }]
+        : []),
+      ...(permissions.includes('sales.price.read')
+        ? [{ id: 'prices', label: 'Price List', icon: <IconTag size={17} /> }]
+        : []),
+    ];
+
+    const invoicingTabs = permissions.includes('invoicing.invoice.read')
+      ? [
+          { id: 'invoices', label: 'Invoices', icon: <IconReceipt size={17} /> },
+          { id: 'payments', label: 'Payments', icon: <IconCash size={17} /> },
+          { id: 'aging', label: 'Receivables & Aging', icon: <IconClockDollar size={17} /> },
+        ]
+      : [];
+
+    const inventoryTabs = [
+      ...(permissions.includes('inventory.stock.read')
+        ? [{ id: 'stock', label: 'Stock', icon: <IconPackage size={17} /> }]
+        : []),
+      ...(permissions.includes('inventory.product.read')
+        ? [{ id: 'products', label: 'Products', icon: <IconBox size={17} /> }]
+        : []),
+      ...(permissions.includes('inventory.stock.read')
+        ? [
+            { id: 'warehouses', label: 'Warehouses', icon: <IconBuildingWarehouse size={17} /> },
+            { id: 'movements', label: 'Movements', icon: <IconHistory size={17} /> },
+          ]
+        : []),
+    ];
+
+    const purchaseTabs = [
+      ...(permissions.includes('purchase.order.read')
+        ? [{ id: 'orders', label: 'Purchase Orders', icon: <IconTruck size={17} /> }]
+        : []),
+      ...(permissions.includes('purchase.bill.read')
+        ? [{ id: 'bills', label: 'Vendor Bills', icon: <IconReceipt size={17} /> }]
+        : []),
+      ...(permissions.includes('core.party.read') && permissions.includes('purchase.order.read')
+        ? [{ id: 'vendors', label: 'Vendors', icon: <IconUsers size={17} /> }]
+        : []),
+    ];
+
+    const accountingTabs = [
+      ...(permissions.includes('accounting.entry.read')
+        ? [
+            { id: 'trial-balance', label: 'Trial Balance', icon: <IconScale size={17} /> },
+            {
+              id: 'statements',
+              label: 'Financial Statements',
+              icon: <IconReportAnalytics size={17} />,
+            },
+            { id: 'entries', label: 'Journal Entries', icon: <IconListDetails size={17} /> },
+            { id: 'az-tax', label: 'AZ Tax & VAT', icon: <IconReceiptTax size={17} /> },
+          ]
+        : []),
+      ...(permissions.includes('accounting.setup.read')
+        ? [{ id: 'setup', label: 'Accounting Setup', icon: <IconAdjustments size={17} /> }]
+        : []),
+    ];
+
+    const educationTabs = [
+      ...(permissions.includes('education.student.read')
+        ? [{ id: 'students', label: 'Students', icon: <IconUsers size={17} /> }]
+        : []),
+      ...(permissions.includes('education.course.read')
+        ? [{ id: 'courses', label: 'Courses & Groups', icon: <IconChalkboard size={17} /> }]
+        : []),
+      ...(permissions.includes('education.abroad.read')
+        ? [
+            { id: 'universities', label: 'Universities', icon: <IconBuildingCommunity size={17} /> },
+            { id: 'applications', label: 'Applications', icon: <IconWorld size={17} /> },
+          ]
+        : []),
+    ];
+
+    const settingsTabs = [
+      { id: 'account', label: 'Account', icon: <IconUserCircle size={17} /> },
+      ...(permissions.includes('core.user.read')
+        ? [{ id: 'team', label: 'Team & Roles', icon: <IconShieldLock size={17} /> }]
+        : []),
+      ...(permissions.includes('core.audit.read')
+        ? [{ id: 'audit', label: 'Audit Log', icon: <IconShieldCheck size={17} /> }]
+        : []),
+      ...(permissions.includes('core.module.manage')
+        ? [{ id: 'license', label: 'System & License', icon: <IconKey size={17} /> }]
+        : []),
+    ];
+
+    return [
+      {
+        id: 'workspace',
+        label: 'Workspace',
+        icon: <IconLayoutDashboard size={20} />,
+        tabs: workspaceTabs,
+      },
+      ...(crmTabs.length > 0
+        ? [{ id: 'crm', label: 'CRM', icon: <IconBriefcase size={20} />, tabs: crmTabs }]
+        : []),
+      ...(salesTabs.length > 0
+        ? [{ id: 'sales', label: 'Sales', icon: <IconShoppingCart size={20} />, tabs: salesTabs }]
+        : []),
+      ...(invoicingTabs.length > 0
+        ? [
+            {
+              id: 'invoicing',
+              label: 'Invoicing',
+              icon: <IconFileInvoice size={20} />,
+              tabs: invoicingTabs,
+            },
+          ]
+        : []),
+      ...(inventoryTabs.length > 0
+        ? [
+            {
+              id: 'inventory',
+              label: 'Inventory',
+              icon: <IconPackage size={20} />,
+              tabs: inventoryTabs,
+            },
+          ]
+        : []),
+      ...(purchaseTabs.length > 0
+        ? [{ id: 'purchase', label: 'Purchase', icon: <IconTruck size={20} />, tabs: purchaseTabs }]
+        : []),
+      ...(accountingTabs.length > 0
+        ? [
+            {
+              id: 'accounting',
+              label: 'Accounting',
+              icon: <IconBook size={20} />,
+              tabs: accountingTabs,
+            },
+          ]
+        : []),
+      ...(educationTabs.length > 0
+        ? [
+            {
+              id: 'education',
+              label: 'Education',
+              icon: <IconSchool size={20} />,
+              tabs: educationTabs,
+            },
+          ]
+        : []),
+      ...(settingsTabs.length > 0
+        ? [
+            {
+              id: 'settings',
+              label: 'Settings',
+              icon: <IconSettings size={20} />,
+              tabs: settingsTabs,
+            },
+          ]
+        : []),
+    ];
+  }, [permissions]);
+
+  const activeModule = modules.find((m) => m.id === route.moduleId) ?? modules[0];
+  const activeTab = activeModule.tabs.find((tab) => tab.id === route.tabId) ?? activeModule.tabs[0];
+
+  useEffect(() => {
+    if (!me) return;
+    const canonicalPath = `/${activeModule.id}/${activeTab.id}`;
+    if (location.pathname !== canonicalPath) {
+      window.history.replaceState(null, '', canonicalPath);
+    }
+  }, [me, activeModule.id, activeTab.id]);
 
   async function handleLogout() {
-    await api.POST('/api/v1/auth/logout');
-    qc.clear();
-    await qc.invalidateQueries({ queryKey: ['auth', 'me'] });
+    try {
+      await api.POST('/api/v1/auth/logout');
+    } finally {
+      setActiveCompanyId(null);
+      qc.clear();
+      qc.setQueryData(['auth', 'me'], null);
+    }
   }
 
   if (meQ.isLoading) {
@@ -223,252 +423,78 @@ export function App() {
   }
 
   const companies = companiesQ.data ?? [];
-  const effectiveCompanyId = activeCompanyId ?? companies[0]?.id ?? null;
-
-  const workspaceTabs = [
-    { id: 'overview', label: 'Overview', icon: <IconLayoutDashboard size={17} /> },
-    ...(permissions.includes('core.party.read')
-      ? [{ id: 'parties', label: 'Parties', icon: <IconUsers size={17} /> }]
-      : []),
-    ...(permissions.includes('core.company.read')
-      ? [{ id: 'companies', label: 'Companies & Branches', icon: <IconBuilding size={17} /> }]
-      : []),
-    ...(permissions.includes('core.approval.read')
-      ? [{ id: 'approvals', label: 'Approvals', icon: <IconChecklist size={17} /> }]
-      : []),
-    ...(permissions.includes('core.party.write') || permissions.includes('inventory.product.write')
-      ? [{ id: 'imports', label: 'Data Import', icon: <IconUpload size={17} /> }]
-      : []),
-  ];
-
-  const crmTabs = [
-    ...(permissions.includes('crm.deal.read')
-      ? [{ id: 'deals', label: 'Deals', icon: <IconBriefcase size={17} /> }]
-      : []),
-    ...(permissions.includes('core.party.read') && permissions.includes('crm.deal.read')
-      ? [{ id: 'customers', label: 'Customers', icon: <IconUsers size={17} /> }]
-      : []),
-    ...(permissions.includes('crm.deal.read')
-      ? [{ id: 'activities', label: 'Activities', icon: <IconActivity size={17} /> }]
-      : []),
-  ];
-
-  const salesTabs = [
-    ...(permissions.includes('sales.quote.read')
-      ? [{ id: 'quotations', label: 'Quotations', icon: <IconFileDescription size={17} /> }]
-      : []),
-    ...(permissions.includes('sales.order.read')
-      ? [{ id: 'orders', label: 'Orders', icon: <IconShoppingCart size={17} /> }]
-      : []),
-    ...(permissions.includes('sales.price.read')
-      ? [{ id: 'prices', label: 'Price List', icon: <IconTag size={17} /> }]
-      : []),
-  ];
-
-  const invoicingTabs = permissions.includes('invoicing.invoice.read')
-    ? [
-        { id: 'invoices', label: 'Invoices', icon: <IconReceipt size={17} /> },
-        { id: 'payments', label: 'Payments', icon: <IconCash size={17} /> },
-        { id: 'aging', label: 'Receivables & Aging', icon: <IconClockDollar size={17} /> },
-      ]
-    : [];
-
-  const inventoryTabs = [
-    ...(permissions.includes('inventory.stock.read')
-      ? [{ id: 'stock', label: 'Stock', icon: <IconPackage size={17} /> }]
-      : []),
-    ...(permissions.includes('inventory.product.read')
-      ? [{ id: 'products', label: 'Products', icon: <IconBox size={17} /> }]
-      : []),
-    ...(permissions.includes('inventory.stock.read')
-      ? [
-          { id: 'warehouses', label: 'Warehouses', icon: <IconBuildingWarehouse size={17} /> },
-          { id: 'movements', label: 'Movements', icon: <IconHistory size={17} /> },
-        ]
-      : []),
-  ];
-
-  const purchaseTabs = [
-    ...(permissions.includes('purchase.order.read')
-      ? [{ id: 'orders', label: 'Purchase Orders', icon: <IconTruck size={17} /> }]
-      : []),
-    ...(permissions.includes('purchase.bill.read')
-      ? [{ id: 'bills', label: 'Vendor Bills', icon: <IconReceipt size={17} /> }]
-      : []),
-    ...(permissions.includes('core.party.read') && permissions.includes('purchase.order.read')
-      ? [{ id: 'vendors', label: 'Vendors', icon: <IconUsers size={17} /> }]
-      : []),
-  ];
-
-  const accountingTabs = [
-    ...(permissions.includes('accounting.entry.read')
-      ? [
-          { id: 'trial-balance', label: 'Trial Balance', icon: <IconScale size={17} /> },
-          {
-            id: 'statements',
-            label: 'Financial Statements',
-            icon: <IconReportAnalytics size={17} />,
-          },
-          { id: 'entries', label: 'Journal Entries', icon: <IconListDetails size={17} /> },
-          { id: 'az-tax', label: 'AZ Tax & VAT', icon: <IconReceiptTax size={17} /> },
-        ]
-      : []),
-    ...(permissions.includes('accounting.setup.read')
-      ? [{ id: 'setup', label: 'Accounting Setup', icon: <IconAdjustments size={17} /> }]
-      : []),
-  ];
-
-  const educationTabs = [
-    ...(permissions.includes('education.student.read')
-      ? [{ id: 'students', label: 'Students', icon: <IconUsers size={17} /> }]
-      : []),
-    ...(permissions.includes('education.course.read')
-      ? [{ id: 'courses', label: 'Courses & Groups', icon: <IconChalkboard size={17} /> }]
-      : []),
-    ...(permissions.includes('education.abroad.read')
-      ? [
-          { id: 'universities', label: 'Universities', icon: <IconBuildingCommunity size={17} /> },
-          { id: 'applications', label: 'Applications', icon: <IconWorld size={17} /> },
-        ]
-      : []),
-  ];
-
-  const settingsTabs = [
-    { id: 'account', label: 'Account', icon: <IconUserCircle size={17} /> },
-    ...(permissions.includes('core.user.read')
-      ? [{ id: 'team', label: 'Team & Roles', icon: <IconShieldLock size={17} /> }]
-      : []),
-    ...(permissions.includes('core.audit.read')
-      ? [{ id: 'audit', label: 'Audit Log', icon: <IconShieldCheck size={17} /> }]
-      : []),
-    { id: 'license', label: 'System & License', icon: <IconKey size={17} /> },
-  ];
-
-  const modules: NavModule[] = [
-    {
-      id: 'workspace',
-      label: 'Workspace',
-      icon: <IconLayoutDashboard size={20} />,
-      tabs: workspaceTabs,
-    },
-    ...(crmTabs.length > 0
-      ? [{ id: 'crm', label: 'CRM', icon: <IconBriefcase size={20} />, tabs: crmTabs }]
-      : []),
-    ...(salesTabs.length > 0
-      ? [{ id: 'sales', label: 'Sales', icon: <IconShoppingCart size={20} />, tabs: salesTabs }]
-      : []),
-    ...(invoicingTabs.length > 0
-      ? [
-          {
-            id: 'invoicing',
-            label: 'Invoicing',
-            icon: <IconFileInvoice size={20} />,
-            tabs: invoicingTabs,
-          },
-        ]
-      : []),
-    ...(inventoryTabs.length > 0
-      ? [
-          {
-            id: 'inventory',
-            label: 'Inventory',
-            icon: <IconPackage size={20} />,
-            tabs: inventoryTabs,
-          },
-        ]
-      : []),
-    ...(purchaseTabs.length > 0
-      ? [{ id: 'purchase', label: 'Purchase', icon: <IconTruck size={20} />, tabs: purchaseTabs }]
-      : []),
-    ...(accountingTabs.length > 0
-      ? [
-          {
-            id: 'accounting',
-            label: 'Accounting',
-            icon: <IconBook size={20} />,
-            tabs: accountingTabs,
-          },
-        ]
-      : []),
-    ...(educationTabs.length > 0
-      ? [
-          {
-            id: 'education',
-            label: 'Education',
-            icon: <IconSchool size={20} />,
-            tabs: educationTabs,
-          },
-        ]
-      : []),
-    {
-      id: 'settings',
-      label: 'Settings',
-      icon: <IconSettings size={20} />,
-      tabs: settingsTabs,
-    },
-  ];
+  const effectiveCompanyId = companies.some((c) => c.id === activeCompanyId)
+    ? activeCompanyId
+    : (companies[0]?.id ?? null);
 
   function renderPage() {
-    if (route.moduleId === 'crm' && crmTabs.length > 0) {
-      if (route.tabId === 'customers') return <CustomersPage permissions={permissions} />;
-      if (route.tabId === 'activities') return <ActivitiesPage permissions={permissions} />;
-      return <DealsPage permissions={permissions} />;
-    }
-    if (route.moduleId === 'sales' && salesTabs.length > 0) {
-      if (route.tabId === 'orders' && permissions.includes('sales.order.read')) {
+    const key = `${activeModule.id}/${activeTab.id}`;
+    switch (key) {
+      // CRM
+      case 'crm/deals':
+        return <DealsPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
+      case 'crm/customers':
+        return <CustomersPage permissions={permissions} />;
+      case 'crm/activities':
+        return <ActivitiesPage permissions={permissions} />;
+
+      // Sales
+      case 'sales/quotations':
+        return (
+          <QuotationsPage
+            permissions={permissions}
+            activeCompanyId={effectiveCompanyId}
+            onOrderCreated={() => navigate('sales', 'orders')}
+          />
+        );
+      case 'sales/orders':
         return (
           <OrdersPage
             permissions={permissions}
             onInvoiceCreated={() => navigate('invoicing', 'invoices')}
           />
         );
-      }
-      if (route.tabId === 'prices' && permissions.includes('sales.price.read')) {
-        return <PriceListPage permissions={permissions} />;
-      }
-      return (
-        <QuotationsPage
-          permissions={permissions}
-          activeCompanyId={effectiveCompanyId}
-          onOrderCreated={() => navigate('sales', 'orders')}
-        />
-      );
-    }
-    if (route.moduleId === 'invoicing' && invoicingTabs.length > 0) {
-      if (route.tabId === 'payments') return <PaymentsPage permissions={permissions} />;
-      if (route.tabId === 'aging') return <AgingPage permissions={permissions} />;
-      return <InvoicesPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
-    }
-    if (route.moduleId === 'inventory' && inventoryTabs.length > 0) {
-      if (route.tabId === 'products' && permissions.includes('inventory.product.read')) {
+      case 'sales/prices':
+        return <PriceListPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
+
+      // Invoicing
+      case 'invoicing/invoices':
+        return <InvoicesPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
+      case 'invoicing/payments':
+        return <PaymentsPage permissions={permissions} />;
+      case 'invoicing/aging':
+        return <AgingPage permissions={permissions} />;
+
+      // Inventory
+      case 'inventory/stock':
+        return <StockPage permissions={permissions} />;
+      case 'inventory/products':
         return <ProductsPage permissions={permissions} />;
-      }
-      if (route.tabId === 'warehouses' && permissions.includes('inventory.stock.read')) {
+      case 'inventory/warehouses':
         return <WarehousesPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
-      }
-      if (route.tabId === 'movements' && permissions.includes('inventory.stock.read')) {
+      case 'inventory/movements':
         return <MovementsPage />;
-      }
-      return <StockPage permissions={permissions} />;
-    }
-    if (route.moduleId === 'purchase' && purchaseTabs.length > 0) {
-      if (route.tabId === 'bills' && permissions.includes('purchase.bill.read')) {
+
+      // Purchase
+      case 'purchase/orders':
+        return (
+          <PurchaseOrdersPage
+            permissions={permissions}
+            activeCompanyId={effectiveCompanyId}
+            onBillCreated={() => navigate('purchase', 'bills')}
+          />
+        );
+      case 'purchase/bills':
         return <VendorBillsPage permissions={permissions} />;
-      }
-      if (route.tabId === 'vendors') return <VendorsPage permissions={permissions} />;
-      return (
-        <PurchaseOrdersPage
-          permissions={permissions}
-          activeCompanyId={effectiveCompanyId}
-          onBillCreated={() => navigate('purchase', 'bills')}
-        />
-      );
-    }
-    if (route.moduleId === 'accounting' && accountingTabs.length > 0) {
-      if (route.tabId === 'statements' && permissions.includes('accounting.entry.read')) {
+      case 'purchase/vendors':
+        return <VendorsPage permissions={permissions} />;
+
+      // Accounting
+      case 'accounting/trial-balance':
+        return <TrialBalancePage activeCompanyId={effectiveCompanyId} />;
+      case 'accounting/statements':
         return <FinancialStatementsPage activeCompanyId={effectiveCompanyId} />;
-      }
-      if (route.tabId === 'entries' && permissions.includes('accounting.entry.read')) {
+      case 'accounting/entries':
         return (
           <EntriesPage
             permissions={permissions}
@@ -476,19 +502,17 @@ export function App() {
             currentUserId={me!.user_id}
           />
         );
-      }
-      if (route.tabId === 'az-tax' && permissions.includes('accounting.entry.read')) {
+      case 'accounting/az-tax':
         return <AzTaxPage activeCompanyId={effectiveCompanyId} />;
-      }
-      if (route.tabId === 'setup' && permissions.includes('accounting.setup.read')) {
+      case 'accounting/setup':
         return (
           <AccountingSetupPage permissions={permissions} activeCompanyId={effectiveCompanyId} />
         );
-      }
-      return <TrialBalancePage activeCompanyId={effectiveCompanyId} />;
-    }
-    if (route.moduleId === 'education' && educationTabs.length > 0) {
-      if (route.tabId === 'courses' && permissions.includes('education.course.read')) {
+
+      // Education
+      case 'education/students':
+        return <StudentsPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
+      case 'education/courses':
         return (
           <CoursesPage
             permissions={permissions}
@@ -496,11 +520,9 @@ export function App() {
             onInvoiceCreated={() => navigate('invoicing', 'invoices')}
           />
         );
-      }
-      if (route.tabId === 'universities' && permissions.includes('education.abroad.read')) {
+      case 'education/universities':
         return <UniversitiesPage permissions={permissions} />;
-      }
-      if (route.tabId === 'applications' && permissions.includes('education.abroad.read')) {
+      case 'education/applications':
         return (
           <ApplicationsPage
             permissions={permissions}
@@ -508,39 +530,37 @@ export function App() {
             onInvoiceCreated={() => navigate('invoicing', 'invoices')}
           />
         );
-      }
-      return <StudentsPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
-    }
-    if (route.moduleId === 'settings') {
-      if (route.tabId === 'team' && permissions.includes('core.user.read')) {
+
+      // Settings
+      case 'settings/account':
+        return <SettingsPage me={me!} />;
+      case 'settings/team':
         return <TeamPage permissions={permissions} currentUserId={me!.user_id} />;
-      }
-      if (route.tabId === 'audit' && permissions.includes('core.audit.read')) {
+      case 'settings/audit':
         return <AuditLogPage />;
-      }
-      if (route.tabId === 'license') return <LicensePage />;
-      return <SettingsPage me={me!} />;
+      case 'settings/license':
+        return <LicensePage />;
+
+      // Workspace
+      case 'workspace/parties':
+        return <PartiesPage permissions={permissions} />;
+      case 'workspace/companies':
+        return <CompaniesPage permissions={permissions} />;
+      case 'workspace/approvals':
+        return <ApprovalsPage permissions={permissions} currentUserId={me!.user_id} />;
+      case 'workspace/imports':
+        return <DataImportPage permissions={permissions} />;
+      case 'workspace/overview':
+      default:
+        return <OverviewPage permissions={permissions} onNavigate={navigate} />;
     }
-    if (route.tabId === 'parties' && permissions.includes('core.party.read')) {
-      return <PartiesPage permissions={permissions} />;
-    }
-    if (route.tabId === 'companies' && permissions.includes('core.company.read')) {
-      return <CompaniesPage permissions={permissions} />;
-    }
-    if (route.tabId === 'approvals' && permissions.includes('core.approval.read')) {
-      return <ApprovalsPage permissions={permissions} currentUserId={me!.user_id} />;
-    }
-    if (route.tabId === 'imports') {
-      return <DataImportPage permissions={permissions} />;
-    }
-    return <OverviewPage permissions={permissions} onNavigate={navigate} />;
   }
 
   return (
     <AppShell
       modules={modules}
-      activeModuleId={route.moduleId}
-      activeTabId={route.tabId}
+      activeModuleId={activeModule.id}
+      activeTabId={activeTab.id}
       onNavigate={navigate}
       companies={companies}
       activeCompanyId={effectiveCompanyId}
@@ -549,11 +569,13 @@ export function App() {
       userEmail={me.email}
       onLogout={() => void handleLogout()}
     >
-      <Suspense
-        fallback={<div className="py-16 text-center text-xs text-ink-muted">Loading…</div>}
-      >
-        {renderPage()}
-      </Suspense>
+      <ErrorBoundary key={`${activeModule.id}/${activeTab.id}`}>
+        <Suspense
+          fallback={<div className="py-16 text-center text-xs text-ink-muted">Loading…</div>}
+        >
+          {renderPage()}
+        </Suspense>
+      </ErrorBoundary>
     </AppShell>
   );
 }

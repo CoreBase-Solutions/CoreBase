@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { usePartiesLookup } from '../../api/queries';
 import type { components } from '../../api/schema';
 import { AttachmentsPanel } from '../../components/AttachmentsPanel';
-import { formatMoney } from '../../components/money';
+import { formatMoney, toFixedDecimal } from '../../components/money';
 import {
   Alert,
   Badge,
@@ -17,6 +18,7 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
@@ -58,17 +60,7 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
     },
   });
 
-  const partiesQ = useQuery({
-    queryKey: ['parties', 'lookup'],
-    enabled: permissions.includes('core.party.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/parties', {
-        params: { query: { limit: 100 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const partiesQ = usePartiesLookup(permissions.includes('core.party.read'));
 
   const postBill = useMutation({
     mutationFn: async (billId: string) => {
@@ -141,7 +133,15 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
           </div>
         )}
 
-        {items.length === 0 && !billsQ.isLoading ? (
+        {billsQ.isError && (
+          <QueryError
+            error={billsQ.error}
+            onRetry={() => void billsQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {items.length === 0 && !billsQ.isLoading && !billsQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">
@@ -208,7 +208,7 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
                             variant="primary"
                             onClick={() => {
                               setError('');
-                              setPayAmount(Number(b.amount_due).toFixed(2));
+                              setPayAmount(toFixedDecimal(b.amount_due, 2));
                               setPayIdemKey(`ppay-${crypto.randomUUID()}`);
                               setPayBill(b);
                             }}

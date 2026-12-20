@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core import auth_service, org_service
 from corebase.core.config import get_settings
-from corebase.core.db import get_db
+from corebase.core.db import get_db, set_tenant_context
 from corebase.core.errors import ForbiddenError
 from corebase.core.policy import Actor, PolicyService
 from corebase.core.schemas import (
@@ -73,6 +73,7 @@ async def auth_login(
         tenant_slug=body.tenant_slug,
         settings=settings,
     )
+    await set_tenant_context(session, actor.tenant_id)
     permissions = await PolicyService.list_effective_permissions(session, actor)
 
     response.set_cookie(
@@ -122,6 +123,7 @@ async def auth_me(
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> MeResponse:
+    await set_tenant_context(session, actor.tenant_id)
     permissions = await PolicyService.list_effective_permissions(session, actor)
     return MeResponse(
         tenant_id=actor.tenant_id,

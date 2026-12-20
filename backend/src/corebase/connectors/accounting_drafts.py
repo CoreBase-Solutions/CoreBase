@@ -212,11 +212,7 @@ async def bill_to_journal_draft(
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> JournalEntryOut:
-    await PolicyService.require(session, actor, "purchase.bill.read")
-    bills, _ = await purchase_service.list_bills(session, actor, limit=100)
-    match = next((b for b, _, _ in bills if b.id == bill_id), None)
-    if match is None:
-        raise NotFoundError("Vendor bill not found.")
+    match, _, _ = await purchase_service.get_bill(session, actor, bill_id)
     if match.status not in ("posted", "partially_paid", "paid"):
         raise ConflictError("Only posted or paid vendor bills can generate accounting drafts.")
 
@@ -272,28 +268,43 @@ async def company_vat_summary(
     await PolicyService.require(session, actor, "accounting.entry.read", company_id=company_id)
     zero = Decimal("0").quantize(MONEY_SCALE)
 
-    # Output VAT from issued/paid Invoices (credit notes reduce output VAT)
+    can_invoicing = await PolicyService.can(
+        session, actor, "invoicing.invoice.read", company_id=company_id
+    )
+    can_purchase = await PolicyService.can(
+        session, actor, "purchase.bill.read", company_id=company_id
+    )
+
+    # Output VAT from issued/paid Invoices (only when invoicing is enabled & permitted)
     invoices = (
-        await session.scalars(
-            select(Invoice).where(
-                Invoice.company_id == company_id,
-                Invoice.status.in_(("issued", "partially_paid", "paid")),
-                Invoice.issue_date >= start_date,
-                Invoice.issue_date <= end_date,
+        (
+            await session.scalars(
+                select(Invoice).where(
+                    Invoice.company_id == company_id,
+                    Invoice.status.in_(("issued", "partially_paid", "paid")),
+                    Invoice.issue_date >= start_date,
+                    Invoice.issue_date <= end_date,
+                )
             )
-        )
-    ).all()
+        ).all()
+        if can_invoicing
+        else []
+    )
 
     bills = (
-        await session.scalars(
-            select(PurchaseBill).where(
-                PurchaseBill.company_id == company_id,
-                PurchaseBill.status.in_(("posted", "partially_paid", "paid")),
-                PurchaseBill.bill_date >= start_date,
-                PurchaseBill.bill_date <= end_date,
+        (
+            await session.scalars(
+                select(PurchaseBill).where(
+                    PurchaseBill.company_id == company_id,
+                    PurchaseBill.status.in_(("posted", "partially_paid", "paid")),
+                    PurchaseBill.bill_date >= start_date,
+                    PurchaseBill.bill_date <= end_date,
+                )
             )
-        )
-    ).all()
+        ).all()
+        if can_purchase
+        else []
+    )
 
     buckets: dict[str, list[Decimal]] = {}
     for inv in invoices:
@@ -347,16 +358,23 @@ async def company_simplified_tax_summary(
     rate_ratio = rate_percent / Decimal("100")
     zero = Decimal("0").quantize(MONEY_SCALE)
 
+    can_invoicing = await PolicyService.can(
+        session, actor, "invoicing.invoice.read", company_id=company_id
+    )
     invoices = (
-        await session.scalars(
-            select(Invoice).where(
-                Invoice.company_id == company_id,
-                Invoice.status.in_(("issued", "partially_paid", "paid")),
-                Invoice.issue_date >= start_date,
-                Invoice.issue_date <= end_date,
+        (
+            await session.scalars(
+                select(Invoice).where(
+                    Invoice.company_id == company_id,
+                    Invoice.status.in_(("issued", "partially_paid", "paid")),
+                    Invoice.issue_date >= start_date,
+                    Invoice.issue_date <= end_date,
+                )
             )
-        )
-    ).all()
+        ).all()
+        if can_invoicing
+        else []
+    )
 
     turnover: dict[str, Decimal] = {}
     counts: dict[str, int] = {}

@@ -10,6 +10,13 @@ from sqlalchemy import engine_from_config, pool
 from corebase.core import models as _core_models  # noqa: F401
 from corebase.core.config import get_settings
 from corebase.core.db import Base
+from corebase.modules.accounting import models as _acct_models  # noqa: F401
+from corebase.modules.crm import models as _crm_models  # noqa: F401
+from corebase.modules.education import models as _edu_models  # noqa: F401
+from corebase.modules.inventory import models as _inv_models  # noqa: F401
+from corebase.modules.invoicing import models as _invoicing_models  # noqa: F401
+from corebase.modules.purchase import models as _purchase_models  # noqa: F401
+from corebase.modules.sales import models as _sales_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

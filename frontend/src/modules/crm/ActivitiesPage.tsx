@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { usePartiesLookup } from '../../api/queries';
 import {
   Alert,
   Badge,
@@ -14,6 +15,7 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
@@ -45,17 +47,7 @@ export function ActivitiesPage({ permissions }: { permissions: string[] }) {
     },
   });
 
-  const partiesQ = useQuery({
-    queryKey: ['parties', 'lookup'],
-    enabled: permissions.includes('core.party.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/parties', {
-        params: { query: { limit: 100 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const partiesQ = usePartiesLookup(permissions.includes('core.party.read'));
 
   const createAct = useMutation({
     mutationFn: async () => {
@@ -108,7 +100,14 @@ export function ActivitiesPage({ permissions }: { permissions: string[] }) {
       />
 
       <Card>
-        {items.length === 0 && !listQ.isLoading ? (
+        {listQ.isError && (
+          <QueryError
+            error={listQ.error}
+            onRetry={() => void listQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+        {items.length === 0 && !listQ.isLoading && !listQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="divide-y divide-border">

@@ -11,12 +11,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { useCompanies, usePartiesLookup } from '../../api/queries';
 import type { components } from '../../api/schema';
 import { DocumentChatter } from '../../components/DocumentChatter';
 import { LineItemsEditor, emptyDraftLine } from '../../components/LineItemsEditor';
 import type { DraftLine } from '../../components/LineItemsEditor';
 import { SmartButton, StatusBar } from '../../components/StatusBar';
-import { formatMoney } from '../../components/money';
+import { formatMoney, isZeroDecimal, toFixedDecimal } from '../../components/money';
 import {
   Alert,
   Badge,
@@ -28,6 +29,7 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
@@ -98,29 +100,9 @@ export function InvoicesPage({
     },
   });
 
-  const partiesQ = useQuery({
-    queryKey: ['parties', 'lookup'],
-    enabled: permissions.includes('core.party.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/parties', {
-        params: { query: { limit: 100 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const partiesQ = usePartiesLookup(permissions.includes('core.party.read'));
 
-  const companiesQ = useQuery({
-    queryKey: ['companies', 'switcher'],
-    enabled: permissions.includes('core.company.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/companies', {
-        params: { query: { limit: 50 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const companiesQ = useCompanies(permissions.includes('core.company.read'));
 
   const createInvoice = useMutation({
     mutationFn: async () => {
@@ -266,6 +248,7 @@ export function InvoicesPage({
       <PageHeader
         pretitle={t('Invoicing')}
         title={t('Invoices')}
+        className="no-print"
         actions={
           <>
             <a
@@ -282,7 +265,7 @@ export function InvoicesPage({
                 onClick={() => {
                   setError('');
                   setPartyId(selectableCustomers[0]?.id ?? '');
-                  setCurrency('AZN');
+                  setCurrency(activeCompany?.currency ?? 'AZN');
                   setDueDate('');
                   setEqaimeNum('');
                   setContractNum('');
@@ -352,7 +335,15 @@ export function InvoicesPage({
           </div>
         )}
 
-        {items.length === 0 && !invoicesQ.isLoading ? (
+        {invoicesQ.isError && (
+          <QueryError
+            error={invoicesQ.error}
+            onRetry={() => void invoicesQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {items.length === 0 && !invoicesQ.isLoading && !invoicesQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">
@@ -454,7 +445,7 @@ export function InvoicesPage({
                           {canWrite &&
                             inv.doc_type === 'invoice' &&
                             inv.status === 'issued' &&
-                            Number(inv.amount_paid) === 0 && (
+                            isZeroDecimal(inv.amount_paid) && (
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -473,14 +464,14 @@ export function InvoicesPage({
                                 variant="primary"
                                 onClick={() => {
                                   setError('');
-                                  setPayAmount(Number(inv.amount_due).toFixed(2));
+                                  setPayAmount(toFixedDecimal(inv.amount_due, 2));
                                   setPayRef('');
                                   setPayIdemKey(`pay-${crypto.randomUUID()}`);
                                   setPayInvoice(inv);
                                 }}
                               >
                                 <IconCash size={14} />
-                                Record Payment
+                                {t('Record Payment')}
                               </Button>
                             )}
                         </div>
@@ -639,8 +630,8 @@ export function InvoicesPage({
         onClose={() => setViewInvoice(null)}
         title={
           viewInvoice?.doc_type === 'credit_note'
-            ? `Credit Note · ${viewInvoice.invoice_number ?? 'Draft'}`
-            : `Qaimə-Faktura / Invoice · ${viewInvoice?.invoice_number ?? 'Draft'}`
+            ? `${t('Credit Note')} · ${viewInvoice.invoice_number ?? t('Draft')}`
+            : `${t('Invoice')} · ${viewInvoice?.invoice_number ?? t('Draft')}`
         }
         size="xl"
       >
@@ -671,7 +662,7 @@ export function InvoicesPage({
                     (viewInvoice.status === 'issued' || viewInvoice.status === 'partially_paid')
                       ? () => {
                           setError('');
-                          setPayAmount(Number(viewInvoice.amount_due).toFixed(2));
+                          setPayAmount(toFixedDecimal(viewInvoice.amount_due, 2));
                           setPayRef('');
                           setPayIdemKey(`pay-${crypto.randomUUID()}`);
                           setPayInvoice(viewInvoice);
@@ -732,10 +723,10 @@ export function InvoicesPage({
             <table className="w-full text-left border-collapse text-xs border border-border">
               <thead>
                 <tr className="bg-surface-subtle border-b border-border text-ink-muted">
-                  <th className="px-2.5 py-2">Description</th>
-                  <th className="px-2.5 py-2 text-right">Qty</th>
-                  <th className="px-2.5 py-2 text-right">Price</th>
-                  <th className="px-2.5 py-2 text-right">Total</th>
+                  <th className="px-2.5 py-2">{t('Description')}</th>
+                  <th className="px-2.5 py-2 text-right">{t('Quantity')}</th>
+                  <th className="px-2.5 py-2 text-right">{t('Price')}</th>
+                  <th className="px-2.5 py-2 text-right">{t('Total')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -757,19 +748,19 @@ export function InvoicesPage({
             <div className="flex justify-end">
               <div className="w-56 space-y-1 text-xs tabular-nums">
                 <div className="flex justify-between text-ink-muted">
-                  <span>Subtotal</span>
+                  <span>{t('Subtotal')}</span>
                   <span>{formatMoney(viewInvoice.subtotal, viewInvoice.currency)}</span>
                 </div>
                 <div className="flex justify-between text-ink-muted">
-                  <span>Tax</span>
+                  <span>{t('Tax')}</span>
                   <span>{formatMoney(viewInvoice.tax_total, viewInvoice.currency)}</span>
                 </div>
                 <div className="flex justify-between font-semibold text-ink text-sm pt-1 border-t border-border">
-                  <span>Total</span>
+                  <span>{t('Total')}</span>
                   <span>{formatMoney(viewInvoice.grand_total, viewInvoice.currency)}</span>
                 </div>
                 <div className="flex justify-between text-ink-muted">
-                  <span>Balance Due</span>
+                  <span>{t('Balance Due')}</span>
                   <span>{formatMoney(viewInvoice.amount_due, viewInvoice.currency)}</span>
                 </div>
               </div>

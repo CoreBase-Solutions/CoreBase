@@ -15,12 +15,13 @@ import {
   Input,
   Modal,
   PageHeader,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
 
 type CompanyOut = components['schemas']['CompanyOut'];
-type TaxRegime = 'simplified' | 'vat' | 'profit';
+type TaxRegime = components['schemas']['CompanyCreate']['tax_regime'];
 
 export function CompaniesPage({ permissions }: { permissions: string[] }) {
   const { t } = useT();
@@ -204,7 +205,17 @@ export function CompaniesPage({ permissions }: { permissions: string[] }) {
         }
       />
 
-      {companies.length === 0 && !companiesQ.isLoading ? (
+      {companiesQ.isError && (
+        <Card className="mb-4">
+          <QueryError
+            error={companiesQ.error}
+            onRetry={() => void companiesQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        </Card>
+      )}
+
+      {companies.length === 0 && !companiesQ.isLoading && !companiesQ.isError ? (
         <Card>
           <EmptyState title={t('No records found')} />
         </Card>

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.db import get_db
@@ -102,8 +102,8 @@ def _cohort_out(c: Cohort, enrolled_count: int) -> CohortOut:
 async def list_students(
     stage: str | None = None,
     search: str | None = None,
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[StudentOut]:
@@ -259,10 +259,14 @@ async def populate_standard_student_documents(
 async def list_universities(
     country: str | None = None,
     search: str | None = None,
+    limit: int = Query(default=200, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> list[UniversityOut]:
-    rows = await service.list_universities(session, actor, country=country, search=search)
+    rows = await service.list_universities(
+        session, actor, country=country, search=search, limit=limit, offset=offset
+    )
     return [UniversityOut.model_validate(r) for r in rows]
 
 
@@ -295,11 +299,18 @@ async def seed_sample_universities(
 async def list_programs(
     university_id: UUID | None = None,
     degree_level: str | None = None,
+    limit: int = Query(default=200, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> list[ProgramOut]:
     rows = await service.list_programs(
-        session, actor, university_id=university_id, degree_level=degree_level
+        session,
+        actor,
+        university_id=university_id,
+        degree_level=degree_level,
+        limit=limit,
+        offset=offset,
     )
     return [ProgramOut.model_validate(r) for r in rows]
 
@@ -318,8 +329,8 @@ async def create_program(
 async def list_applications(
     state: str | None = None,
     student_id: UUID | None = None,
-    limit: int = 100,
-    offset: int = 0,
+    limit: int = Query(default=100, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[ApplicationOut]:
@@ -388,10 +399,14 @@ async def calculate_application_fit(
 async def list_courses(
     category: str | None = None,
     search: str | None = None,
+    limit: int = Query(default=200, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> list[CourseOut]:
-    rows = await service.list_courses(session, actor, category=category, search=search)
+    rows = await service.list_courses(
+        session, actor, category=category, search=search, limit=limit, offset=offset
+    )
     return [CourseOut.model_validate(r) for r in rows]
 
 
@@ -409,10 +424,14 @@ async def create_course(
 async def list_cohorts(
     course_id: UUID | None = None,
     status: str | None = None,
+    limit: int = Query(default=200, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> list[CohortOut]:
-    rows = await service.list_cohorts(session, actor, course_id=course_id, status=status)
+    rows = await service.list_cohorts(
+        session, actor, course_id=course_id, status=status, limit=limit, offset=offset
+    )
     return [_cohort_out(c, cnt) for c, cnt in rows]
 
 
@@ -430,11 +449,13 @@ async def create_cohort(
 async def list_enrollments(
     cohort_id: UUID | None = None,
     student_id: UUID | None = None,
+    limit: int = Query(default=200, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> list[EnrollmentOut]:
     rows = await service.list_enrollments(
-        session, actor, cohort_id=cohort_id, student_id=student_id
+        session, actor, cohort_id=cohort_id, student_id=student_id, limit=limit, offset=offset
     )
     return [EnrollmentOut.model_validate(r) for r in rows]
 
@@ -455,11 +476,18 @@ async def create_enrollment(
 async def list_attendance(
     cohort_id: UUID,
     session_date: date | None = None,
+    limit: int = Query(default=200, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> list[AttendanceOut]:
     rows = await service.list_attendance(
-        session, actor, cohort_id=cohort_id, session_date=session_date
+        session,
+        actor,
+        cohort_id=cohort_id,
+        session_date=session_date,
+        limit=limit,
+        offset=offset,
     )
     return [AttendanceOut.model_validate(r) for r in rows]
 

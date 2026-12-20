@@ -20,12 +20,21 @@ logger = logging.getLogger("corebase.http")
 class SlidingWindowRateLimiter:
     """In-memory per-IP sliding window limiter for brute-force login protection."""
 
+    _MAX_TRACKED_KEYS = 10_000
+
     def __init__(self) -> None:
         self._hits: dict[str, deque[float]] = defaultdict(deque)
+
+    def _evict_expired(self, cutoff: float) -> None:
+        stale = [k for k, dq in self._hits.items() if not dq or dq[-1] < cutoff]
+        for k in stale:
+            del self._hits[k]
 
     def allow(self, key: str, *, limit: int, window_seconds: float = 60.0) -> bool:
         now = time.monotonic()
         cutoff = now - window_seconds
+        if len(self._hits) > self._MAX_TRACKED_KEYS:
+            self._evict_expired(cutoff)
         bucket = self._hits[key]
         while bucket and bucket[0] < cutoff:
             bucket.popleft()

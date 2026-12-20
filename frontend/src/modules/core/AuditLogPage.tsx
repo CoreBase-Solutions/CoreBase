@@ -9,25 +9,28 @@ import {
   Input,
   PageHeader,
   Pagination,
+  QueryError,
   Select,
 } from '../../components/ui';
+import { useDebouncedValue } from '../../components/useDebouncedValue';
 import { useT } from '../../i18n';
 
 const PAGE_SIZE = 25;
 
 export function AuditLogPage() {
-  const { t } = useT();
+  const { t, formatDateTime } = useT();
   const [actionFilter, setActionFilter] = useState('');
+  const debouncedAction = useDebouncedValue(actionFilter, 300);
   const [resourceFilter, setResourceFilter] = useState('');
   const [offset, setOffset] = useState(0);
 
   const logsQ = useQuery({
-    queryKey: ['audit-logs', actionFilter, resourceFilter, offset],
+    queryKey: ['audit-logs', debouncedAction, resourceFilter, offset],
     queryFn: async () => {
       const { data, error } = await api.GET('/api/v1/audit-logs', {
         params: {
           query: {
-            action: actionFilter.trim() || undefined,
+            action: debouncedAction.trim() || undefined,
             resource_type: resourceFilter || undefined,
             limit: PAGE_SIZE,
             offset,
@@ -87,7 +90,15 @@ export function AuditLogPage() {
           </div>
         </div>
 
-        {items.length === 0 && !logsQ.isLoading ? (
+        {logsQ.isError && (
+          <QueryError
+            error={logsQ.error}
+            onRetry={() => void logsQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {items.length === 0 && !logsQ.isLoading && !logsQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">
@@ -104,7 +115,7 @@ export function AuditLogPage() {
                 {items.map((row) => (
                   <tr key={row.id} className="hover:bg-surface-subtle/60">
                     <td className="px-5 py-2.5 tabular-nums text-ink-muted whitespace-nowrap">
-                      {new Date(row.created_at).toLocaleString()}
+                      {formatDateTime(row.created_at)}
                     </td>
                     <td className="px-4 py-2.5">
                       <Badge tone="primary">{row.action}</Badge>

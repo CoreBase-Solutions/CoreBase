@@ -11,9 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.app.main import create_app
 from corebase.core.config import clear_settings_cache
-from corebase.core.db import dispose_engines, get_session_factory
+from corebase.core.db import configure_windows_event_loop, dispose_engines, get_session_factory
 from corebase.core.middleware import login_rate_limiter
 from tests.pg_harness import EphemeralPostgres, boot_ephemeral_postgres
+
+configure_windows_event_loop()
 
 
 @pytest.fixture(scope="session")

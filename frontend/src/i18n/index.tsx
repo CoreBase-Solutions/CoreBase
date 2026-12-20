@@ -1,15 +1,19 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
 export type Locale = 'en' | 'az';
 
-const az: Record<string, string> = {
+export const az: Record<string, string> = {
   Workspace: 'İş sahəsi',
   Overview: 'İcmal',
   Parties: 'Tərəfdaşlar',
   'Companies & Branches': 'Şirkətlər və filiallar',
   Settings: 'Ayarlar',
   Account: 'Hesab',
+  Navigation: 'Naviqasiya',
+  Retry: 'Yenidən cəhd et',
+  Valid: 'Etibarlı',
+  Invalid: 'Etibarsız',
   'Sign in to CoreBase': 'CoreBase-ə daxil olun',
   Email: 'E-poçt',
   Password: 'Şifrə',
@@ -83,11 +87,14 @@ const az: Record<string, string> = {
   'New Deal': 'Yeni sövdələşmə',
   Sales: 'Satış',
   Quotations: 'Təkliflər',
+  Quotation: 'Qiymət təklifi',
   'New Quotation': 'Yeni təklif',
   Orders: 'Sifarişlər',
   'Price List': 'Qiymət cədvəli',
   Invoicing: 'Fakturalama',
   Invoices: 'Fakturalar',
+  Invoice: 'Qaimə-Faktura',
+  'Credit Note': 'Kredit notu',
   'New Invoice': 'Yeni faktura',
   Inventory: 'Anbar',
   Stock: 'Stok qalığı',
@@ -146,6 +153,21 @@ const az: Record<string, string> = {
   'CBAR Official Daily Exchange Rates': 'AMB rəsmi günlük məzənnələri',
   'Load CBAR Rates': 'AMB məzənnələrini yüklə',
   'Delivery Act': 'Təhvil-Təslim Aktı',
+  Valued: 'Qiymətli',
+  Unvalued: 'Qiymətsiz',
+  'Delivering Party (Supplier)': 'Təhvil verən (Təchizatçı)',
+  'Receiving Party (Customer)': 'Təhvil alan (Müştəri)',
+  'Product / Service': 'Məhsul / Xidmət',
+  Unit: 'Vahid',
+  Quantity: 'Miqdar',
+  Price: 'Qiymət',
+  Description: 'Təsvir',
+  'Tax %': 'Vergi %',
+  'Total Amount': 'Yekun məbləğ',
+  'Balance Due': 'Qalıq borc',
+  'Delivered by': 'Təhvil verdi',
+  'Received by': 'Təhvil aldı',
+  'Full Name / Signature / Stamp': 'Ad, Soyad / İmza / Möhür',
   'Internal Note': 'Daxili qeyd',
   'E-qaimə №': 'E-qaimə №',
   'Contract №': 'Müqavilə №',
@@ -316,28 +338,148 @@ const az: Record<string, string> = {
   'Expiry Date': 'Bitmə tarixi',
   'Uploading…': 'Yüklənir…',
   files: 'fayl',
+  // Backfilled Education & Application keys
+  'Filter student, university…': 'Tələbə, universitet üzrə filtr…',
+  'No university applications yet': 'Hələ universitet müraciəti yoxdur',
+  'Shortlist a university program for a student to track deadlines, profile fit, and commissions.':
+    'Son tarixləri, profil uyğunluğunu və komissiyaları izləmək üçün tələbəyə universitet proqramı əlavə edin.',
+  'Fit: N/A': 'Uyğunluq: —',
+  'University & Program': 'Universitet və proqram',
+  Deadline: 'Son tarix',
+  'Not Run': 'Yoxlanılmayıb',
+  'I have manually verified official university admission requirements for this intake.':
+    'Bu qəbul dövrü üzrə rəsmi universitet qəbul tələblərini əl ilə yoxladım.',
+  'No courses created yet': 'Hələ kurs yaradılmayıb',
+  'Add IELTS, Python / Frontend, or 1C / IFRS Accounting courses.':
+    'IELTS, Python / Frontend və ya 1C / IFRS Mühasibatlıq kursları əlavə edin.',
+  'No class groups scheduled': 'Hələ sinif qrupu planlaşdırılmayıb',
+  'Create a cohort to assign an instructor, classroom, schedule, and students.':
+    'Müəllim, otaq, cədvəl və tələbələri təyin etmək üçün qrup yaradın.',
+  'Agreed Fee (optional)': 'Razılaşdırılmış haqq (istəyə bağlı)',
+  'Course default': 'Kursun standart qiyməti',
+  'No students enrolled in this group yet.': 'Bu qrupda hələ qeydiyyatlı tələbə yoxdur.',
+  'Enroll students in this group first before taking attendance.':
+    'Davamiyyət qeyd etməzdən əvvəl bu qrupa tələbə əlavə edin.',
+  'Search student name, STU ref, school…': 'Tələbə adı, STU kodu, məktəb axtar…',
+  'No students yet': 'Hələ tələbə yoxdur',
+  'Register your first academy learner or study-abroad applicant.':
+    'İlk akademiya tələbənizi və ya xaricdə təhsil müraciətçinizi qeydiyyatdan keçirin.',
+  'School & GPA': 'Məktəb və GPA',
+  'Intake & Subject': 'Semestr və ixtisas',
+  Scores: 'Ballar',
+  scores: 'bal',
+  'Contact / Party': 'Əlaqə / Tərəfdaş',
+  'GPA Scale': 'GPA şkalası',
+  'Active enrollments': 'Aktiv qeydiyyatlar',
+  'Study abroad': 'Xaricdə təhsil',
+  'Drag & drop a PDF or scan directly onto any document row to store it in this student’s vault.':
+    'Tələbənin sənəd bazasına əlavə etmək üçün PDF və ya skan faylını birbaşa sənəd sətrinin üzərinə sürüşdürün.',
+  'No application documents in this student’s base yet.':
+    'Bu tələbənin bazasında hələ müraciət sənədi yoxdur.',
+  Exp: 'Bitmə',
+  'Download stored file': 'Saxlanılmış faylı yüklə',
+  'Drop file to attach…': 'Əlavə etmək üçün faylı buraxın…',
+  'No file stored yet — drop PDF/image here': 'Hələ fayl yoxdur — PDF/şəkli buraya sürüşdürün',
+  'No exam scores recorded yet (IELTS, SAT, TOEFL, DİM, YKS).':
+    'Hələ imtahan balı qeyd edilməyib (IELTS, SAT, TOEFL, DİM, YKS).',
+  Exam: 'İmtahan',
+  Score: 'Bal',
+  Sections: 'Bölmələr',
+  'Valid Until': 'Etibarlıdır',
+  'Max Score': 'Maks. bal',
+  'No course enrollments yet.': 'Hələ kurs qeydiyyatı yoxdur.',
+  'No university applications yet.': 'Hələ universitet müraciəti yoxdur.',
+  'Sample EU universities loaded': 'Nümunə Avropa universitetləri yükləndi',
+  'Search university or city…': 'Universitet və ya şəhər axtar…',
+  'Show All Programs': 'Bütün proqramları göstər',
+  'No partner universities yet': 'Hələ tərəfdaş universitet yoxdur',
+  'Click "Seed Sample EU Universities" or add your agency partner universities.':
+    '"Nümunə Avropa universitetlərini yüklə" düyməsini sıxın və ya tərəfdaş universitet əlavə edin.',
+  University: 'Universitet',
+  Location: 'Məkan',
+  'QS Ranking': 'QS reytinqi',
+  'Commission %': 'Komissiya %',
+  Website: 'Veb-sayt',
+  Visit: 'Keçid et',
+  'No programs found': 'Proqram tapılmadı',
+  'Add degree programs with tuition ranges and minimum IELTS/SAT requirements.':
+    'Təhsil haqqı aralığı və minimum IELTS/SAT tələbləri ilə proqramlar əlavə edin.',
+  Program: 'Proqram',
+  'Degree & Language': 'Dərəcə və dil',
+  'Annual Tuition': 'İllik təhsil haqqı',
+  'Living / Month': 'Yaşayış / ay',
+  City: 'Şəhər',
+  'QS Rank': 'QS sırası',
+  Degree: 'Dərəcə',
+  'Academic Year': 'Tədris ili',
+  'Tuition Min': 'Min. təhsil haqqı',
+  'Tuition Max': 'Maks. təhsil haqqı',
+  'Living / Mo Min': 'Min. aylıq yaşayış',
+  'Living / Mo Max': 'Maks. aylıq yaşayış',
+  'Admission Criteria': 'Qəbul şərtləri',
+  'Add Rule': 'Qayda əlavə et',
 };
+
+export function formatDateForLocale(
+  raw: string | number | Date | null | undefined,
+  locale: Locale,
+): string {
+  if (!raw) return '—';
+  const date = raw instanceof Date ? raw : new Date(raw);
+  if (Number.isNaN(date.getTime())) return String(raw);
+  return date.toLocaleDateString(locale === 'az' ? 'az-AZ' : 'en-US');
+}
+
+export function formatDateTimeForLocale(
+  raw: string | number | Date | null | undefined,
+  locale: Locale,
+): string {
+  if (!raw) return '—';
+  const date = raw instanceof Date ? raw : new Date(raw);
+  if (Number.isNaN(date.getTime())) return String(raw);
+  return date.toLocaleString(locale === 'az' ? 'az-AZ' : 'en-US');
+}
 
 interface I18nContextValue {
   locale: Locale;
   setLocale: (next: Locale) => void;
   t: (key: string) => string;
+  formatDate: (raw: string | number | Date | null | undefined) => string;
+  formatDateTime: (raw: string | number | Date | null | undefined) => string;
 }
 
 const I18nContext = createContext<I18nContextValue>({
   locale: 'en',
   setLocale: () => {},
   t: (k) => k,
+  formatDate: (raw) => formatDateForLocale(raw, 'en'),
+  formatDateTime: (raw) => formatDateTimeForLocale(raw, 'en'),
 });
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(() => {
+function readStoredLocale(): Locale {
+  try {
     const saved = localStorage.getItem('corebase_locale');
     return saved === 'az' ? 'az' : 'en';
-  });
+  } catch {
+    return 'en';
+  }
+}
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [locale, setLocaleState] = useState<Locale>(readStoredLocale);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = locale;
+    }
+  }, [locale]);
 
   function setLocale(next: Locale) {
-    localStorage.setItem('corebase_locale', next);
+    try {
+      localStorage.setItem('corebase_locale', next);
+    } catch {
+      // Ignore storage access failures
+    }
     setLocaleState(next);
   }
 
@@ -345,7 +487,19 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return locale === 'az' ? (az[key] ?? key) : key;
   }
 
-  return <I18nContext.Provider value={{ locale, setLocale, t }}>{children}</I18nContext.Provider>;
+  function formatDate(raw: string | number | Date | null | undefined): string {
+    return formatDateForLocale(raw, locale);
+  }
+
+  function formatDateTime(raw: string | number | Date | null | undefined): string {
+    return formatDateTimeForLocale(raw, locale);
+  }
+
+  return (
+    <I18nContext.Provider value={{ locale, setLocale, t, formatDate, formatDateTime }}>
+      {children}
+    </I18nContext.Provider>
+  );
 }
 
 export function useT() {

@@ -6,7 +6,7 @@ import { api, extractErrorMessage } from '../../api/client';
 import type { components } from '../../api/schema';
 import { DocumentChatter } from '../../components/DocumentChatter';
 import { SmartButton } from '../../components/StatusBar';
-import { formatMoney } from '../../components/money';
+import { formatMoney, sumDecimals, toFixedDecimal } from '../../components/money';
 import {
   Alert,
   Badge,
@@ -20,6 +20,7 @@ import {
   Pagination,
   Select,
 } from '../../components/ui';
+import { useDebouncedValue } from '../../components/useDebouncedValue';
 import { useT } from '../../i18n';
 
 type PartyOut = components['schemas']['PartyOut'];
@@ -32,6 +33,7 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
   const canWrite = permissions.includes('core.party.write');
 
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [roleFilter, setRoleFilter] = useState<'all' | 'customer' | 'vendor'>('all');
   const [offset, setOffset] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
@@ -54,12 +56,12 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
   const [isVendor, setIsVendor] = useState(false);
 
   const listQ = useQuery({
-    queryKey: ['parties', search, roleFilter, offset],
+    queryKey: ['parties', debouncedSearch, roleFilter, offset],
     queryFn: async () => {
       const { data, error } = await api.GET('/api/v1/parties', {
         params: {
           query: {
-            search: search.trim() || undefined,
+            search: debouncedSearch.trim() || undefined,
             is_customer: roleFilter === 'customer' ? true : undefined,
             is_vendor: roleFilter === 'vendor' ? true : undefined,
             limit: PAGE_SIZE,
@@ -430,9 +432,11 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
           const dealsTotal = partyDealsQ.data?.total ?? 0;
           const invItems = partyInvoicesQ.data?.items ?? [];
           const invTotal = partyInvoicesQ.data?.total ?? 0;
-          const openDue = invItems
-            .filter((i) => i.status === 'issued' || i.status === 'partially_paid')
-            .reduce((acc, i) => acc + (Number(i.amount_due) || 0), 0);
+          const openDue = sumDecimals(
+            invItems
+              .filter((i) => i.status === 'issued' || i.status === 'partially_paid')
+              .map((i) => i.amount_due),
+          );
           return (
             <div className="space-y-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
@@ -452,7 +456,7 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
                   {permissions.includes('invoicing.invoice.read') && (
                     <SmartButton
                       icon={<IconFileInvoice size={16} />}
-                      value={`${invTotal} · ${formatMoney(openDue.toFixed(2), invItems[0]?.currency ?? 'AZN')}`}
+                      value={`${invTotal} · ${formatMoney(toFixedDecimal(openDue, 2), invItems[0]?.currency ?? 'AZN')}`}
                       label={t('Open Balance')}
                     />
                   )}

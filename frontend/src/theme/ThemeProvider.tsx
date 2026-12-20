@@ -22,8 +22,12 @@ function getSystemTheme(): ResolvedTheme {
 }
 
 function readStoredPreference(): ThemePreference {
-  const saved = localStorage.getItem('corebase_theme');
-  if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+  try {
+    const saved = localStorage.getItem('corebase_theme');
+    if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+  } catch {
+    // Ignore storage access failures (e.g. private mode / sandboxed iframe)
+  }
   return 'system';
 }
 
@@ -50,7 +54,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [resolved]);
 
   function setPreference(next: ThemePreference) {
-    localStorage.setItem('corebase_theme', next);
+    try {
+      localStorage.setItem('corebase_theme', next);
+    } catch {
+      // Ignore storage access failures
+    }
     setPreferenceState(next);
   }
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import itertools
 import uuid
 from decimal import Decimal
 from typing import Literal
@@ -20,6 +21,7 @@ from corebase.core.errors import ValidationError
 from corebase.core.models import Party
 from corebase.core.money import parse_exact_decimal
 from corebase.core.policy import Actor, PolicyService
+from corebase.core.query import read_upload_limited
 from corebase.core.router import get_current_actor
 from corebase.core.schemas import PartyCreate, StrictOutput
 from corebase.modules.inventory import service as inv_service
@@ -71,7 +73,8 @@ def _parse_spreadsheet(filename: str, content: bytes) -> list[dict[str, str]]:
             ws = wb.active
             if ws is None:
                 return []
-            raw_rows = list(ws.iter_rows(values_only=True))
+            raw_rows = list(itertools.islice(ws.iter_rows(values_only=True), MAX_IMPORT_ROWS + 2))
+            wb.close()
         except Exception as exc:
             raise ValidationError(f"Could not read .xlsx file: {exc}") from exc
         if not raw_rows:
@@ -178,7 +181,8 @@ async def import_parties(
     session: AsyncSession = Depends(get_db),
 ) -> ImportResultOut:
     await PolicyService.require(session, actor, "core.party.write")
-    rows = _parse_spreadsheet(file.filename or "parties.csv", await file.read())
+    content = await read_upload_limited(file, max_bytes=MAX_IMPORT_BYTES, label="Import file")
+    rows = _parse_spreadsheet(file.filename or "parties.csv", content)
 
     existing = (await session.scalars(select(Party))).all()
     existing_names = {p.name.strip().lower() for p in existing}
@@ -249,7 +253,8 @@ async def import_products(
     session: AsyncSession = Depends(get_db),
 ) -> ImportResultOut:
     await PolicyService.require(session, actor, "inventory.product.write")
-    rows = _parse_spreadsheet(file.filename or "products.csv", await file.read())
+    content = await read_upload_limited(file, max_bytes=MAX_IMPORT_BYTES, label="Import file")
+    rows = _parse_spreadsheet(file.filename or "products.csv", content)
 
     existing_skus = {
         sku.strip().upper() for sku in (await session.scalars(select(Product.sku))).all()
@@ -306,7 +311,8 @@ async def import_opening_stock(
     session: AsyncSession = Depends(get_db),
 ) -> ImportResultOut:
     await PolicyService.require(session, actor, "inventory.stock.write")
-    rows = _parse_spreadsheet(file.filename or "opening-stock.csv", await file.read())
+    content = await read_upload_limited(file, max_bytes=MAX_IMPORT_BYTES, label="Import file")
+    rows = _parse_spreadsheet(file.filename or "opening-stock.csv", content)
 
     warehouses = {
         w.code.strip().upper(): w
@@ -356,17 +362,20 @@ async def import_opening_stock(
     created = 0
     if not dry_run and not errors:
         batch_id = uuid.uuid4().hex[:12]
+        chunk_size = 200
         for wh_id, lines in by_wh.items():
-            await set_tenant_context(session, actor.tenant_id)
-            req = StockMoveRequest(
-                warehouse_id=wh_id,
-                source_ref=f"opening-import:{batch_id}",
-                notes="Opening stock bulk import",
-                idempotency_key=f"opening:{batch_id}:{wh_id}",
-                lines=lines,
-            )
-            await inv_service.receive_stock(session, actor, req)
-            created += len(lines)
+            for chunk_idx in range(0, len(lines), chunk_size):
+                chunk = lines[chunk_idx : chunk_idx + chunk_size]
+                await set_tenant_context(session, actor.tenant_id)
+                req = StockMoveRequest(
+                    warehouse_id=wh_id,
+                    source_ref=f"opening-import:{batch_id}",
+                    notes="Opening stock bulk import",
+                    idempotency_key=f"opening:{batch_id}:{wh_id}:{chunk_idx // chunk_size}",
+                    lines=chunk,
+                )
+                await inv_service.receive_stock(session, actor, req)
+                created += len(chunk)
 
     return ImportResultOut(
         dry_run=dry_run,

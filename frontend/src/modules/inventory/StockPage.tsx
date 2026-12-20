@@ -24,8 +24,10 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  QueryError,
   Select,
 } from '../../components/ui';
+import { useDebouncedValue } from '../../components/useDebouncedValue';
 import { useT } from '../../i18n';
 
 type StockBalanceOut = components['schemas']['StockBalanceOut'];
@@ -38,6 +40,7 @@ export function StockPage({ permissions }: { permissions: string[] }) {
 
   const [warehouseFilter, setWarehouseFilter] = useState('');
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [offset, setOffset] = useState(0);
   const [moveMode, setMoveMode] = useState<'receipt' | 'shipment' | 'transfer' | null>(null);
   const [countRow, setCountRow] = useState<StockBalanceOut | null>(null);
@@ -78,13 +81,13 @@ export function StockPage({ permissions }: { permissions: string[] }) {
   });
 
   const balancesQ = useQuery({
-    queryKey: ['inventory', 'balances', warehouseFilter, search, offset],
+    queryKey: ['inventory', 'balances', warehouseFilter, debouncedSearch, offset],
     queryFn: async () => {
       const { data, error: err } = await api.GET('/api/v1/inventory/balances', {
         params: {
           query: {
             warehouse_id: warehouseFilter || undefined,
-            search: search.trim() || undefined,
+            search: debouncedSearch.trim() || undefined,
             limit: PAGE_SIZE,
             offset,
           },
@@ -262,7 +265,15 @@ export function StockPage({ permissions }: { permissions: string[] }) {
           </div>
         </div>
 
-        {items.length === 0 && !balancesQ.isLoading ? (
+        {balancesQ.isError && (
+          <QueryError
+            error={balancesQ.error}
+            onRetry={() => void balancesQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {items.length === 0 && !balancesQ.isLoading && !balancesQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">

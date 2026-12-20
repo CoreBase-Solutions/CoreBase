@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import base64
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlparse
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_DEV_SECRET_KEY = "dev-only-change-me-in-production"
 DEFAULT_DEV_LICENSE_SIGNING_KEY = "dev-license-signing-key-change-in-prod"
+DEFAULT_DEV_DB_PASSWORD = "corebase_dev"
 
 
 def _to_psycopg_url(url: str) -> str:
@@ -18,6 +21,18 @@ def _to_psycopg_url(url: str) -> str:
     if url.startswith("postgresql://"):
         return "postgresql+psycopg://" + url.removeprefix("postgresql://")
     raise ValueError("Database URL must use the postgresql:// scheme.")
+
+
+def _is_valid_ed25519_key(raw: str | None) -> bool:
+    if not raw or not raw.strip():
+        return False
+    text = raw.strip()
+    try:
+        pad = "=" * (-len(text) % 4)
+        decoded = base64.urlsafe_b64decode(text + pad)
+    except Exception:
+        return False
+    return len(decoded) == 32
 
 
 class Settings(BaseSettings):
@@ -50,6 +65,9 @@ class Settings(BaseSettings):
     db_max_overflow: int = Field(default=5, ge=0, le=50)
 
     secret_key: SecretStr = SecretStr(DEFAULT_DEV_SECRET_KEY)
+    # Asymmetric Ed25519 public key (base64url, 32 bytes) deployed on client servers.
+    license_public_key: str | None = None
+    # Legacy symmetric key retained only for operator dev/migration; not accepted in production.
     license_signing_key: SecretStr = SecretStr(DEFAULT_DEV_LICENSE_SIGNING_KEY)
     license_token: str | None = None
     session_ttl_hours: int = Field(default=24, ge=1, le=720)
@@ -90,6 +108,11 @@ def clear_settings_cache() -> None:
 def validate_production_settings(settings: Settings | None = None) -> None:
     """Fail fast in production if insecure dev defaults or missing TLS/license settings remain."""
     cfg = settings or get_settings()
+    if cfg.storage_driver != "local":
+        raise RuntimeError(
+            f"Unsupported COREBASE_STORAGE_DRIVER='{cfg.storage_driver}'. "
+            "Only 'local' storage is currently implemented."
+        )
     if cfg.env != "production":
         return
 
@@ -97,15 +120,22 @@ def validate_production_settings(settings: Settings | None = None) -> None:
     sec = cfg.secret_key.get_secret_value()
     if sec == DEFAULT_DEV_SECRET_KEY or len(sec) < 24:
         problems.append("COREBASE_SECRET_KEY must be set to a random secret (>= 24 chars).")
-    lic_key = cfg.license_signing_key.get_secret_value()
-    if lic_key == DEFAULT_DEV_LICENSE_SIGNING_KEY or len(lic_key) < 24:
+    if not _is_valid_ed25519_key(cfg.license_public_key):
         problems.append(
-            "COREBASE_LICENSE_SIGNING_KEY must be set to a random secret (>= 24 chars)."
+            "COREBASE_LICENSE_PUBLIC_KEY must be set to a valid 32-byte base64url Ed25519 key."
         )
     if not cfg.cookie_secure:
         problems.append("COREBASE_COOKIE_SECURE must be true in production (HTTPS required).")
     if not cfg.license_token:
         problems.append("COREBASE_LICENSE_TOKEN must be set in production.")
+
+    for env_name, raw_url in (
+        ("COREBASE_DATABASE_URL", cfg.database_url),
+        ("COREBASE_DATABASE_MIGRATOR_URL", cfg.database_migrator_url),
+    ):
+        parsed = urlparse(raw_url)
+        if not parsed.password or parsed.password == DEFAULT_DEV_DB_PASSWORD:
+            problems.append(f"{env_name} must not use the default development password.")
 
     if problems:
         raise RuntimeError("Invalid production configuration:\n- " + "\n- ".join(problems))

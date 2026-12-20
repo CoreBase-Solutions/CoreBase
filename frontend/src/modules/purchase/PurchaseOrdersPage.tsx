@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { useCompanies, usePartiesLookup } from '../../api/queries';
 import type { components } from '../../api/schema';
 import { DocumentChatter } from '../../components/DocumentChatter';
 import { LineItemsEditor, emptyDraftLine } from '../../components/LineItemsEditor';
@@ -27,6 +28,7 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
@@ -79,17 +81,8 @@ export function PurchaseOrdersPage({
     },
   });
 
-  const partiesQ = useQuery({
-    queryKey: ['parties', 'lookup'],
-    enabled: permissions.includes('core.party.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/parties', {
-        params: { query: { limit: 100 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const partiesQ = usePartiesLookup(permissions.includes('core.party.read'));
+  const companiesQ = useCompanies(permissions.includes('core.company.read'));
 
   const warehousesQ = useQuery({
     queryKey: ['inventory', 'warehouses'],
@@ -193,6 +186,8 @@ export function PurchaseOrdersPage({
   const vendorParties = parties.filter((p) => p.is_vendor);
   const selectableVendors = vendorParties.length > 0 ? vendorParties : parties;
   const partyNames = new Map(parties.map((p) => [p.id, p.name]));
+  const activeCompany = (companiesQ.data ?? []).find((c) => c.id === activeCompanyId);
+  const defaultCurrency = activeCompany?.currency ?? 'AZN';
   const warehouses = warehousesQ.data ?? [];
   const items = ordersQ.data?.items ?? [];
   const total = ordersQ.data?.total ?? 0;
@@ -209,7 +204,7 @@ export function PurchaseOrdersPage({
               onClick={() => {
                 setError('');
                 setPartyId(selectableVendors[0]?.id ?? '');
-                setCurrency('AZN');
+                setCurrency(defaultCurrency);
                 setLines([emptyDraftLine()]);
                 setIdemKey(`po-${crypto.randomUUID()}`);
                 setCreateOpen(true);
@@ -251,7 +246,15 @@ export function PurchaseOrdersPage({
           </div>
         )}
 
-        {items.length === 0 && !ordersQ.isLoading ? (
+        {ordersQ.isError && (
+          <QueryError
+            error={ordersQ.error}
+            onRetry={() => void ordersQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {items.length === 0 && !ordersQ.isLoading && !ordersQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">

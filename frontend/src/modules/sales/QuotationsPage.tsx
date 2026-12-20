@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { useCompanies, usePartiesLookup } from '../../api/queries';
 import type { components } from '../../api/schema';
 import { LineItemsEditor, emptyDraftLine } from '../../components/LineItemsEditor';
 import type { DraftLine } from '../../components/LineItemsEditor';
@@ -19,6 +20,7 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
@@ -69,29 +71,9 @@ export function QuotationsPage({
     },
   });
 
-  const partiesQ = useQuery({
-    queryKey: ['parties', 'lookup'],
-    enabled: permissions.includes('core.party.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/parties', {
-        params: { query: { limit: 100 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const partiesQ = usePartiesLookup(permissions.includes('core.party.read'));
 
-  const companiesQ = useQuery({
-    queryKey: ['companies', 'switcher'],
-    enabled: permissions.includes('core.company.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/companies', {
-        params: { query: { limit: 50 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const companiesQ = useCompanies(permissions.includes('core.company.read'));
 
   const createQuote = useMutation({
     mutationFn: async () => {
@@ -154,6 +136,7 @@ export function QuotationsPage({
       <PageHeader
         pretitle={t('Sales')}
         title={t('Quotations')}
+        className="no-print"
         actions={
           canWrite && (
             <Button
@@ -161,7 +144,7 @@ export function QuotationsPage({
               onClick={() => {
                 setError('');
                 setPartyId(selectableCustomers[0]?.id ?? '');
-                setCurrency('AZN');
+                setCurrency(activeCompany?.currency ?? 'AZN');
                 setNotes('');
                 setLines([emptyDraftLine(defaultTaxRate)]);
                 setIdemKey(`qt-${crypto.randomUUID()}`);
@@ -175,7 +158,7 @@ export function QuotationsPage({
         }
       />
 
-      <Card>
+      <Card className="no-print">
         <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3">
           <div className="inline-flex rounded-md border border-border overflow-hidden text-xs">
             {(['all', 'open', 'converted'] as const).map((key) => (
@@ -204,7 +187,15 @@ export function QuotationsPage({
           </div>
         )}
 
-        {items.length === 0 && !quotesQ.isLoading ? (
+        {quotesQ.isError && (
+          <QueryError
+            error={quotesQ.error}
+            onRetry={() => void quotesQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {items.length === 0 && !quotesQ.isLoading && !quotesQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">
@@ -333,7 +324,7 @@ export function QuotationsPage({
       <Modal
         open={viewQuote !== null}
         onClose={() => setViewQuote(null)}
-        title={`QİYMƏT TƏKLİFİ / Quotation · ${viewQuote?.reference ?? ''}`}
+        title={`${t('Quotation')} · ${viewQuote?.reference ?? ''}`}
         size="lg"
       >
         {viewQuote && (() => {
@@ -372,7 +363,11 @@ export function QuotationsPage({
                   <div className="font-semibold text-ink text-sm">
                     {seller?.name ?? 'CoreBase Company'}
                   </div>
-                  {seller?.tax_id && <div className="font-mono">VÖEN: {seller.tax_id}</div>}
+                  {seller?.tax_id && (
+                    <div className="font-mono">
+                      {t('Tax ID')}: {seller.tax_id}
+                    </div>
+                  )}
                   {seller?.legal_address && <div>{seller.legal_address}</div>}
                   {seller?.bank_name && <div>{seller.bank_name}</div>}
                   {seller?.iban && <div className="font-mono">IBAN: {seller.iban}</div>}
@@ -384,7 +379,11 @@ export function QuotationsPage({
                   <div className="font-semibold text-ink text-sm">
                     {buyer?.name ?? partyNames.get(viewQuote.party_id) ?? viewQuote.party_id}
                   </div>
-                  {buyer?.tax_id && <div className="font-mono">VÖEN: {buyer.tax_id}</div>}
+                  {buyer?.tax_id && (
+                    <div className="font-mono">
+                      {t('Tax ID')}: {buyer.tax_id}
+                    </div>
+                  )}
                   {buyer?.legal_address && <div>{buyer.legal_address}</div>}
                   <div className="mt-1">
                     <Badge tone="primary">{viewQuote.status}</Badge>
@@ -396,10 +395,10 @@ export function QuotationsPage({
                 <thead>
                   <tr className="bg-surface-subtle border-b border-border text-ink-muted">
                     <th className="px-2.5 py-2">#</th>
-                    <th className="px-2.5 py-2">Məhsul / Xidmət</th>
-                    <th className="px-2.5 py-2 text-right">Miqdar</th>
-                    <th className="px-2.5 py-2 text-right">Qiymət</th>
-                    <th className="px-2.5 py-2 text-right">Məbləğ</th>
+                    <th className="px-2.5 py-2">{t('Product / Service')}</th>
+                    <th className="px-2.5 py-2 text-right">{t('Quantity')}</th>
+                    <th className="px-2.5 py-2 text-right">{t('Price')}</th>
+                    <th className="px-2.5 py-2 text-right">{t('Amount')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

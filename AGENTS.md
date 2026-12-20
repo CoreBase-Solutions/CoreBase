@@ -34,19 +34,20 @@ Because contributors work in this repo intermittently, **review speed and zero s
 Do **not** add frameworks, databases, queues, or dependencies without Shaeeg's explicit approval.
 
 ### Backend (Python-first)
-- **Runtime & tooling:** Python 3.12+, `uv`, `ruff` (lint + format), `mypy --strict`, `pytest` + `hypothesis`.
-- **HTTP & contracts:** **FastAPI** + **Pydantic v2** (strict models, `extra="forbid"` at API boundaries). FastAPI's OpenAPI 3.1 schema is the single source of truth for frontend types.
-- **Database:** **PostgreSQL 16+** with **SQLAlchemy 2.x (async)**, `psycopg[binary]`, and **Alembic**. Forced Row-Level Security (`corebase_app` has `NOBYPASSRLS`; `corebase_migrator` runs migrations only).
-- **Security:** Argon2id password hashing, opaque hashed `HttpOnly` session cookies + CSRF, single `PolicyService` authorization choke point, append-only audit log.
-- **Background work:** PostgreSQL **transactional outbox** + lightweight worker process from the same codebase. No Redis, Kafka, Celery, or Kubernetes.
+- **Runtime & tooling:** Python 3.12+, `uv`, `ruff` (lint + format), `mypy --strict`, `pytest` + `hypothesis`. Cross-platform Linux + Windows (`configure_windows_event_loop()` sets `WindowsSelectorEventLoopPolicy` and uvicorn `SelectorEventLoop` automatically on Windows).
+- **HTTP & contracts:** **FastAPI** + **Pydantic v2** (strict models, `extra="forbid"` at API boundaries). FastAPI's OpenAPI 3.1 schema is the single source of truth for frontend types (verified in CI against drift). Swagger/ReDoc/OpenAPI routes are automatically disabled when `COREBASE_ENV=production`.
+- **Database:** **PostgreSQL 16+** with **SQLAlchemy 2.x (async)**, `psycopg[binary]`, and **Alembic** (current single head: `20261220_0009`). Forced Row-Level Security (`corebase_app` has `NOBYPASSRLS` and no `UPDATE`/`DELETE` on `tenants`; `corebase_migrator` runs migrations only).
+- **Security:** Argon2id password hashing, opaque hashed `HttpOnly` session cookies + CSRF, single `PolicyService` authorization choke point (with company-scoped checks before row locks and idempotency lookups, plus privilege-escalation guard on role creation), append-only audit log, **Ed25519 asymmetric offline licensing** (`COREBASE_LICENSE_PUBLIC_KEY` + `COREBASE_LICENSE_TOKEN` on client servers; operator private key kept offline via `scripts/issue_license.py --generate-keypair`), safe attachment MIME allowlist + SHA-256 verification on download, streaming upload byte limits, `defusedxml` for CBAR FX XML, and formula-injection escaping in `.xlsx` exports.
+- **Background work:** PostgreSQL **transactional outbox** (`corebase.app.worker` entrypoint with per-event savepoints, dead-lettering of unknown event types, and built-in `email.send` mailer handler). No Redis, Kafka, Celery, or Kubernetes.
 
 ### Frontend (Tabler Design Language, Two-Level Vertical Tabs)
-- **Core:** React 19 + TypeScript + Vite.
-- **Routing & server state:** **TanStack Query** + type-safe module route registry (URL-synced).
+- **Core:** React 19 + TypeScript (`strict: true`) + Vite + **ESLint** + **Vitest** (`@testing-library/react`).
+- **Routing & server state:** **TanStack Query** (with global `401` session-expiry handling, 4xx non-retry, `<QueryError />` banners, and shared lookup hooks in `frontend/src/api/queries.ts`) + permission-gated URL-synced route registry + React `ErrorBoundary` wrappers.
 - **API client:** Auto-generated from FastAPI OpenAPI (`openapi-typescript` + `openapi-fetch`). **Never hand-write API types.**
-- **UI & styling:** **Tabler design language** with CoreBase's **Royal Purple / Violet** palette (`#7c3aed` light / `#8b5cf6` dark primary accent, `#171126` deep amethyst rail, Inter font with `tabular-nums`, `@tabler/icons-react` icons) and automatic **System / Light / Dark** appearance support implemented via Tailwind CSS v4 + CSS tokens in `frontend/src/theme/tokens.css` and `ThemeProvider.tsx`.
-- **Layout (Locked):** **Two-Level Vertical Tabs on Left** — slim dark amethyst module icon rail on the far left + crisp surface vertical sub-tabs column beside it for the active module + top bar (company switcher, theme toggle, language toggle, user menu). Never invent alternate shells or one-off CSS frameworks.
-- **i18n:** English (`en`) and Azerbaijani (`az`), kept split per module.
+- **Money & safety:** Exact BigInt scaled decimal arithmetic in `frontend/src/components/money.ts` (never `Number(...)` floats on financial previews) and `safeUrl()` (`http:`/`https:` only) for user-supplied external links.
+- **UI & styling:** **Tabler design language** with CoreBase's **Royal Purple / Violet** palette (`#7c3aed` light / `#8b5cf6` dark primary accent, `#171126` deep amethyst rail, Inter font with `tabular-nums`, `@tabler/icons-react` icons) and automatic **System / Light / Dark** appearance support implemented via Tailwind CSS v4 + CSS tokens in `frontend/src/theme/tokens.css` and `ThemeProvider.tsx`. Portaled `<Modal>` with `Escape`/backdrop close and `@media print` sheet unwrapping.
+- **Layout (Locked):** **Two-Level Vertical Tabs on Left** — slim dark amethyst module icon rail on the far left (scrollable) + crisp surface vertical sub-tabs column beside it for the active module + top bar (company switcher also in mobile drawer, theme toggle, language toggle, user menu). Never invent alternate shells or one-off CSS frameworks.
+- **i18n:** Complete English (`en`) and Azerbaijani (`az`) dictionaries in `frontend/src/i18n/index.tsx` with locale-aware `formatDate`/`formatDateTime` helpers and `document.documentElement.lang` sync (enforced by `i18n.test.tsx`).
 
 ---
 
@@ -58,18 +59,18 @@ backend/
   alembic.ini
   migrations/versions/
   src/corebase/
-    app/            # FastAPI entrypoint, config, module wiring, worker (protected)
-    core/           # db, rls, auth, policy, audit, outbox, approvals, money, party (protected)
-    modules/        # crm/, sales/, invoicing/, inventory/, purchase/, accounting/, education/
+    app/            # FastAPI entrypoint, config, module wiring, outbox worker (`worker.py`) (protected)
+    core/           # db, rls, auth, policy, audit, outbox, licensing (Ed25519), query helpers, approvals, money, party (protected)
+    modules/        # crm/, sales/, invoicing/, inventory/, purchase/, accounting/, education/ (split into students_service, abroad_service, academy_service, seed_data)
     connectors/     # explicit optional bridges between two modules
     localization/   # country packs (az/, ...) behind provider protocols
-  tests/            # real PostgreSQL integration, isolation, and invariant tests
+  tests/            # real PostgreSQL integration, isolation, security hardening, and invariant tests
 frontend/
   src/
-    api/            # OpenAPI-generated client & types (never hand-edit)
+    api/            # OpenAPI-generated client & types (never hand-edit) + shared hooks (`queries.ts`)
     theme/          # design tokens, typography, app shell (protected)
-    components/     # shared UI primitives (tables, money inputs, modals, forms)
-    modules/        # <module>/ screens, hooks, and module-local i18n
+    components/     # shared UI primitives (`ui.tsx`, `ErrorBoundary.tsx`, `money.ts`, `safeUrl.ts`, `useDebouncedValue.ts`)
+    modules/        # <module>/ screens & sub-components (e.g., `education/students/`)
 ```
 
 ### Hard Boundary Rules
@@ -126,6 +127,20 @@ Actually run every applicable check before finishing — **report exact results 
   - Exact RBAC positive + negative permission cases.
   - Standalone module behavior (with sibling modules disabled).
   - Concurrency / idempotency / version conflict handling where applicable.
-- [ ] If migrations changed: `alembic heads` shows 1 head and clean upgrade from empty DB succeeds.
-- [ ] If frontend changed: OpenAPI client regenerated, `tsc --noEmit`, build, and tests pass; keyboard and mobile widths checked.
+- [ ] If migrations changed: `alembic heads` shows **exactly 1 head** (current: `20261220_0009`) and clean upgrade from empty DB succeeds.
+- [ ] If API or frontend changed: OpenAPI exported (`uv run python scripts/export_openapi.py`), client regenerated (`npm run api:gen`), `npm run lint`, `npm run test`, `npm run typecheck`, and `npm run build` all pass with 0 errors; keyboard and mobile widths checked.
 - [ ] `git diff --stat` reviewed to confirm zero unrelated file changes.
+
+---
+
+## 8. Continuing on a Second Machine (Quick Handoff)
+
+```bash
+git pull origin main
+cd backend && uv sync --group dev   # or: python -m venv .venv && pip install -e . --group dev
+cd ../frontend && npm ci && npm run build
+cd ../backend && uv run python scripts/dev_server.py
+```
+
+- **Current baseline (2026-12-20):** All Phases 0–7 + Waves 1–4 security, Ed25519 licensing, Windows `SelectorEventLoop` compatibility, Phase 7 DB indexes (`20261220_0009`), N+1 batch loading, frontend `StudentsPage` split, ESLint + Vitest, and complete EN/AZ i18n are merged on `main`.
+- **Production license issuance:** Generate an offline Ed25519 keypair once (`uv run python scripts/issue_license.py --generate-keypair`), keep `COREBASE_LICENSE_PRIVATE_KEY` offline, and deploy only `COREBASE_LICENSE_PUBLIC_KEY` + `COREBASE_LICENSE_TOKEN` to `/etc/corebase/app.env`.

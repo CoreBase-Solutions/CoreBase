@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { useCompanies, usePartiesLookup } from '../../api/queries';
 import type { components } from '../../api/schema';
 import { DocumentChatter } from '../../components/DocumentChatter';
 import { SmartButton, StatusBar } from '../../components/StatusBar';
@@ -23,6 +24,7 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
@@ -70,17 +72,7 @@ export function OrdersPage({
     },
   });
 
-  const partiesQ = useQuery({
-    queryKey: ['parties', 'lookup'],
-    enabled: permissions.includes('core.party.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/parties', {
-        params: { query: { limit: 100 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const partiesQ = usePartiesLookup(permissions.includes('core.party.read'));
 
   const warehousesQ = useQuery({
     queryKey: ['inventory', 'warehouses'],
@@ -92,17 +84,7 @@ export function OrdersPage({
     },
   });
 
-  const companiesQ = useQuery({
-    queryKey: ['companies', 'switcher'],
-    enabled: permissions.includes('core.company.read'),
-    queryFn: async () => {
-      const { data, error: err } = await api.GET('/api/v1/companies', {
-        params: { query: { limit: 50 } },
-      });
-      if (err) throw err;
-      return data.items;
-    },
-  });
+  const companiesQ = useCompanies(permissions.includes('core.company.read'));
 
   const confirmOrder = useMutation({
     mutationFn: async (orderId: string) => {
@@ -181,9 +163,9 @@ export function OrdersPage({
 
   return (
     <div>
-      <PageHeader pretitle={t('Sales')} title={t('Orders')} />
+      <PageHeader pretitle={t('Sales')} title={t('Orders')} className="no-print" />
 
-      <Card>
+      <Card className="no-print">
         <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3">
           <div className="inline-flex rounded-md border border-border overflow-hidden text-xs">
             {(['all', 'draft', 'confirmed', 'delivered'] as const).map((key) => (
@@ -212,7 +194,15 @@ export function OrdersPage({
           </div>
         )}
 
-        {items.length === 0 && !ordersQ.isLoading ? (
+        {ordersQ.isError && (
+          <QueryError
+            error={ordersQ.error}
+            onRetry={() => void ordersQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {items.length === 0 && !ordersQ.isLoading && !ordersQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">
@@ -366,7 +356,7 @@ export function OrdersPage({
       <Modal
         open={actOrder !== null}
         onClose={() => setActOrder(null)}
-        title={`TƏHVİL-TƏSLİM AKTI (${actShowPrices ? 'QİYMƏTLİ' : 'QİYMƏTSİZ'}) · ${actOrder?.order_number ?? 'Draft'}`}
+        title={`${t('Delivery Act')} (${actShowPrices ? t('Valued') : t('Unvalued')}) · ${actOrder?.order_number ?? t('Draft')}`}
         size="xl"
       >
         {actOrder && (() => {
@@ -392,7 +382,7 @@ export function OrdersPage({
                         actShowPrices ? 'bg-primary-soft text-primary' : 'bg-surface text-ink-muted'
                       }`}
                     >
-                      Qiymətli (Valued)
+                      {t('Valued')}
                     </button>
                     <button
                       type="button"
@@ -401,7 +391,7 @@ export function OrdersPage({
                         !actShowPrices ? 'bg-primary-soft text-primary' : 'bg-surface text-ink-muted'
                       }`}
                     >
-                      Qiymətsiz (Unvalued)
+                      {t('Unvalued')}
                     </button>
                   </div>
                   {canShipStock && actOrder.status === 'confirmed' && warehouses.length > 0 && (
@@ -433,17 +423,25 @@ export function OrdersPage({
 
               <div className="grid grid-cols-2 gap-4 text-xs text-ink-muted border-b border-border pb-3">
                 <div>
-                  <div className="font-semibold text-ink">Təhvil verən (Təchizatçı):</div>
+                  <div className="font-semibold text-ink">{t('Delivering Party (Supplier)')}:</div>
                   <div className="text-ink mt-0.5">{seller?.name ?? 'CoreBase Company'}</div>
-                  {seller?.tax_id && <div className="font-mono">VÖEN: {seller.tax_id}</div>}
+                  {seller?.tax_id && (
+                    <div className="font-mono">
+                      {t('Tax ID')}: {seller.tax_id}
+                    </div>
+                  )}
                   {seller?.legal_address && <div>{seller.legal_address}</div>}
                 </div>
                 <div>
-                  <div className="font-semibold text-ink">Təhvil alan (Müştəri):</div>
+                  <div className="font-semibold text-ink">{t('Receiving Party (Customer)')}:</div>
                   <div className="text-ink mt-0.5">
                     {buyer?.name ?? partyNames.get(actOrder.party_id) ?? actOrder.party_id}
                   </div>
-                  {buyer?.tax_id && <div className="font-mono">VÖEN: {buyer.tax_id}</div>}
+                  {buyer?.tax_id && (
+                    <div className="font-mono">
+                      {t('Tax ID')}: {buyer.tax_id}
+                    </div>
+                  )}
                   {buyer?.legal_address && <div>{buyer.legal_address}</div>}
                 </div>
               </div>
@@ -452,11 +450,11 @@ export function OrdersPage({
                 <thead>
                   <tr className="bg-surface-subtle border-b border-border text-ink-muted">
                     <th className="px-2.5 py-2">#</th>
-                    <th className="px-2.5 py-2">Məhsul / Xidmət</th>
-                    <th className="px-2.5 py-2 text-center">Vahid</th>
-                    <th className="px-2.5 py-2 text-right">Miqdar</th>
-                    {actShowPrices && <th className="px-2.5 py-2 text-right">Qiymət</th>}
-                    {actShowPrices && <th className="px-2.5 py-2 text-right">Məbləğ</th>}
+                    <th className="px-2.5 py-2">{t('Product / Service')}</th>
+                    <th className="px-2.5 py-2 text-center">{t('Unit')}</th>
+                    <th className="px-2.5 py-2 text-right">{t('Quantity')}</th>
+                    {actShowPrices && <th className="px-2.5 py-2 text-right">{t('Price')}</th>}
+                    {actShowPrices && <th className="px-2.5 py-2 text-right">{t('Amount')}</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -483,25 +481,25 @@ export function OrdersPage({
 
               {actShowPrices && (
                 <div className="flex justify-end text-xs font-semibold text-ink tabular-nums">
-                  Yekun məbləğ: {formatMoney(actOrder.grand_total, actOrder.currency)}
+                  {t('Total Amount')}: {formatMoney(actOrder.grand_total, actOrder.currency)}
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-6 pt-6 text-xs">
                 <div>
-                  <div className="font-semibold text-ink">Təhvil verdi:</div>
+                  <div className="font-semibold text-ink">{t('Delivered by')}:</div>
                   <div className="text-ink-muted">{seller?.name ?? ''}</div>
                   <div className="mt-8 pt-1 border-t border-border text-[11px] text-ink-muted">
-                    Ad, Soyad / İmza / Möhür
+                    {t('Full Name / Signature / Stamp')}
                   </div>
                 </div>
                 <div>
-                  <div className="font-semibold text-ink">Təhvil aldı:</div>
+                  <div className="font-semibold text-ink">{t('Received by')}:</div>
                   <div className="text-ink-muted">
                     {buyer?.name ?? partyNames.get(actOrder.party_id) ?? ''}
                   </div>
                   <div className="mt-8 pt-1 border-t border-border text-[11px] text-ink-muted">
-                    Ad, Soyad / İmza / Möhür
+                    {t('Full Name / Signature / Stamp')}
                   </div>
                 </div>
               </div>
