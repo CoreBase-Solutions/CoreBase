@@ -13,6 +13,7 @@ import {
   Input,
   Modal,
   PageHeader,
+  QueryError,
 } from '../../components/ui';
 import { useT } from '../../i18n';
 
@@ -83,7 +84,14 @@ export function WarehousesPage({
       />
 
       <Card>
-        {items.length === 0 && !warehousesQ.isLoading ? (
+        {warehousesQ.isError && (
+          <QueryError
+            error={warehousesQ.error}
+            onRetry={() => void warehousesQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+        {items.length === 0 && !warehousesQ.isLoading && !warehousesQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="divide-y divide-border">

@@ -14,10 +14,11 @@ import { api, extractErrorMessage } from '../../api/client';
 import { useCompanies, usePartiesLookup } from '../../api/queries';
 import type { components } from '../../api/schema';
 import { DocumentChatter } from '../../components/DocumentChatter';
+import { ConfirmDialog, useConfirm } from '../../components/ConfirmDialog';
 import { LineItemsEditor, emptyDraftLine } from '../../components/LineItemsEditor';
 import type { DraftLine } from '../../components/LineItemsEditor';
 import { SmartButton, StatusBar } from '../../components/StatusBar';
-import { formatMoney, isZeroDecimal, toFixedDecimal } from '../../components/money';
+import { formatMoney, toFixedDecimal } from '../../components/money';
 import {
   Alert,
   Badge,
@@ -55,6 +56,10 @@ export function InvoicesPage({
   const [payInvoice, setPayInvoice] = useState<InvoiceOut | null>(null);
   const [viewInvoice, setViewInvoice] = useState<InvoiceOut | null>(null);
   const [error, setError] = useState('');
+  const confirmAction = useConfirm<{
+    kind: 'issue' | 'void' | 'credit_note';
+    invoice: InvoiceOut;
+  }>();
 
   const [partyId, setPartyId] = useState('');
   const [currency, setCurrency] = useState('AZN');
@@ -150,6 +155,7 @@ export function InvoicesPage({
       qc.invalidateQueries({ queryKey: ['invoicing'] });
     },
     onError: (err) => setError(extractErrorMessage(err)),
+    onSettled: () => confirmAction.close(),
   });
 
   const voidInvoice = useMutation({
@@ -165,6 +171,7 @@ export function InvoicesPage({
       qc.invalidateQueries({ queryKey: ['invoicing'] });
     },
     onError: (err) => setError(extractErrorMessage(err)),
+    onSettled: () => confirmAction.close(),
   });
 
   const creditNote = useMutation({
@@ -183,6 +190,7 @@ export function InvoicesPage({
       qc.invalidateQueries({ queryKey: ['invoicing'] });
     },
     onError: (err) => setError(extractErrorMessage(err)),
+    onSettled: () => confirmAction.close(),
   });
 
   const saveFiscalRef = useMutation({
@@ -282,6 +290,16 @@ export function InvoicesPage({
           </>
         }
       />
+
+      {summaryQ.isError && (
+        <Card className="no-print">
+          <QueryError
+            error={summaryQ.error}
+            onRetry={() => void summaryQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        </Card>
+      )}
 
       {summaries.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 no-print">
@@ -411,17 +429,17 @@ export function InvoicesPage({
                                 size="sm"
                                 variant="primary"
                                 disabled={issueInvoice.isPending}
-                                onClick={() => issueInvoice.mutate(inv.id)}
+                                onClick={() => confirmAction.ask({ kind: 'issue', invoice: inv })}
                               >
                                 <IconCheck size={14} />
-                                Issue
+                                {t('Issue')}
                               </Button>
                               <Button
                                 size="sm"
                                 variant="ghost"
                                 disabled={voidInvoice.isPending}
-                                onClick={() => voidInvoice.mutate(inv.id)}
-                                title="Void draft"
+                                onClick={() => confirmAction.ask({ kind: 'void', invoice: inv })}
+                                title={t('Void Invoice')}
                               >
                                 <IconBan size={14} />
                               </Button>
@@ -435,25 +453,13 @@ export function InvoicesPage({
                               <Button
                                 size="sm"
                                 disabled={creditNote.isPending}
-                                onClick={() => creditNote.mutate(inv.id)}
-                                title="Issue Credit Note"
+                                onClick={() =>
+                                  confirmAction.ask({ kind: 'credit_note', invoice: inv })
+                                }
+                                title={t('Issue Credit Note')}
                               >
                                 <IconReceiptRefund size={14} />
-                                Credit
-                              </Button>
-                            )}
-                          {canWrite &&
-                            inv.doc_type === 'invoice' &&
-                            inv.status === 'issued' &&
-                            isZeroDecimal(inv.amount_paid) && (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                disabled={voidInvoice.isPending}
-                                onClick={() => voidInvoice.mutate(inv.id)}
-                                title="Void invoice"
-                              >
-                                <IconBan size={14} />
+                                {t('Credit Note')}
                               </Button>
                             )}
                           {canPay &&
@@ -831,6 +837,56 @@ export function InvoicesPage({
           );
         })()}
       </Modal>
+
+      <ConfirmDialog
+        open={confirmAction.target !== null}
+        title={
+          confirmAction.target?.kind === 'issue'
+            ? t('Issue Invoice')
+            : confirmAction.target?.kind === 'credit_note'
+              ? t('Issue Credit Note')
+              : t('Void Invoice')
+        }
+        message={
+          <>
+            {confirmAction.target?.kind === 'issue'
+              ? t(
+                  'Are you sure you want to issue this invoice? Once issued, it receives a sequential number and can no longer be edited.',
+                )
+              : confirmAction.target?.kind === 'credit_note'
+                ? t(
+                    'Are you sure you want to issue a credit note for this invoice? This action cannot be undone.',
+                  )
+                : t('Are you sure you want to void this invoice? This action cannot be undone.')}
+            {confirmAction.target && (
+              <span className="block mt-1 font-medium text-ink">
+                {confirmAction.target.invoice.invoice_number ?? t('Draft')} ·{' '}
+                {formatMoney(
+                  confirmAction.target.invoice.grand_total,
+                  confirmAction.target.invoice.currency,
+                )}
+              </span>
+            )}
+          </>
+        }
+        confirmLabel={
+          confirmAction.target?.kind === 'issue'
+            ? t('Issue')
+            : confirmAction.target?.kind === 'credit_note'
+              ? t('Issue Credit Note')
+              : t('Void Invoice')
+        }
+        variant={confirmAction.target?.kind === 'issue' ? 'primary' : 'danger'}
+        loading={issueInvoice.isPending || voidInvoice.isPending || creditNote.isPending}
+        onCancel={confirmAction.close}
+        onConfirm={() => {
+          const pending = confirmAction.target;
+          if (!pending) return;
+          if (pending.kind === 'issue') issueInvoice.mutate(pending.invoice.id);
+          else if (pending.kind === 'credit_note') creditNote.mutate(pending.invoice.id);
+          else voidInvoice.mutate(pending.invoice.id);
+        }}
+      />
     </div>
   );
 }

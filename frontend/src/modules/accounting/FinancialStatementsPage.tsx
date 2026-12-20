@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api/client';
 import { formatMoney } from '../../components/money';
-import { Badge, Card, CardHeader, EmptyState, Input, PageHeader } from '../../components/ui';
+import { Badge, Card, CardHeader, EmptyState, Input, PageHeader, QueryError } from '../../components/ui';
 import { useT } from '../../i18n';
 
 export function FinancialStatementsPage({ activeCompanyId }: { activeCompanyId: string | null }) {
@@ -72,7 +72,17 @@ export function FinancialStatementsPage({ activeCompanyId }: { activeCompanyId: 
         }
       />
 
-      {!fs && !fsQ.isLoading ? (
+      {fsQ.isError && (
+        <Card>
+          <QueryError
+            error={fsQ.error}
+            onRetry={() => void fsQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        </Card>
+      )}
+
+      {!fs && !fsQ.isLoading && !fsQ.isError ? (
         <Card>
           <EmptyState title={t('No records found')} />
         </Card>

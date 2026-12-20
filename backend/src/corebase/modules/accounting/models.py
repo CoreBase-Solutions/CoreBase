@@ -115,8 +115,8 @@ class JournalEntry(Base):
         CheckConstraint("total_debit = total_credit", name="ck_acct_je_balanced"),
         CheckConstraint("total_debit > 0", name="ck_acct_je_positive"),
         CheckConstraint(
-            "posted_by IS NULL OR posted_by <> created_by",
-            name="ck_acct_je_distinct_poster",
+            "status <> 'posted' OR posted_by IS NOT NULL",
+            name="ck_acct_je_posted_has_poster",
         ),
         ForeignKeyConstraint(
             ["tenant_id", "company_id"],

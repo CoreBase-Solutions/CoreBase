@@ -33,14 +33,19 @@ async def list_courses(
     session: AsyncSession,
     actor: Actor,
     *,
+    company_id: UUID | None = None,
     category: str | None = None,
     search: str | None = None,
     limit: int = 200,
     offset: int = 0,
 ) -> list[Course]:
-    await PolicyService.require(session, actor, "education.course.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "education.course.read", company_id=company_id
+    )
     limit, offset = clamp_pagination(limit, offset, max_limit=200)
     filters: list[ColumnElement[bool]] = []
+    if allowed_companies is not None:
+        filters.append(Course.company_id.in_(allowed_companies))
     if category:
         filters.append(Course.category == category)
     if search and search.strip():
@@ -104,14 +109,19 @@ async def list_cohorts(
     session: AsyncSession,
     actor: Actor,
     *,
+    company_id: UUID | None = None,
     course_id: UUID | None = None,
     status: str | None = None,
     limit: int = 200,
     offset: int = 0,
 ) -> list[tuple[Cohort, int]]:
-    await PolicyService.require(session, actor, "education.course.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "education.course.read", company_id=company_id
+    )
     limit, offset = clamp_pagination(limit, offset, max_limit=200)
     filters: list[ColumnElement[bool]] = []
+    if allowed_companies is not None:
+        filters.append(Cohort.company_id.in_(allowed_companies))
     if course_id is not None:
         filters.append(Cohort.course_id == course_id)
     if status:
@@ -196,14 +206,19 @@ async def list_enrollments(
     session: AsyncSession,
     actor: Actor,
     *,
+    company_id: UUID | None = None,
     cohort_id: UUID | None = None,
     student_id: UUID | None = None,
     limit: int = 200,
     offset: int = 0,
 ) -> list[Enrollment]:
-    await PolicyService.require(session, actor, "education.course.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "education.course.read", company_id=company_id
+    )
     limit, offset = clamp_pagination(limit, offset, max_limit=10_000)
     filters: list[ColumnElement[bool]] = []
+    if allowed_companies is not None:
+        filters.append(Enrollment.company_id.in_(allowed_companies))
     if cohort_id is not None:
         filters.append(Enrollment.cohort_id == cohort_id)
     if student_id is not None:

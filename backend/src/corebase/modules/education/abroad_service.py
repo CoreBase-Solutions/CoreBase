@@ -260,15 +260,20 @@ async def list_applications(
     session: AsyncSession,
     actor: Actor,
     *,
+    company_id: UUID | None = None,
     state: str | None = None,
     student_id: UUID | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> tuple[list[StudyApplication], int]:
-    await PolicyService.require(session, actor, "education.abroad.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "education.abroad.read", company_id=company_id
+    )
     limit, offset = clamp_pagination(limit, offset)
 
     filters: list[ColumnElement[bool]] = []
+    if allowed_companies is not None:
+        filters.append(StudyApplication.company_id.in_(allowed_companies))
     if state:
         filters.append(StudyApplication.state == state)
     if student_id is not None:

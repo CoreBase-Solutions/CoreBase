@@ -6,13 +6,16 @@ import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from uuid import UUID
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.admin_router import admin_router
+from corebase.core.attachments_service import register_attachment_guard
 from corebase.core.config import get_settings, validate_production_settings
 from corebase.core.db import configure_windows_event_loop, dispose_engines
 from corebase.core.errors import register_error_handlers
@@ -137,6 +140,97 @@ def _mount_spa(app: FastAPI) -> None:
         return FileResponse(index_html)
 
 
+def _register_attachment_guards() -> None:
+    """Register company-scope and immutability guards for business attachments."""
+
+    def _parse_uuid(raw: str) -> UUID | None:
+        try:
+            return UUID(raw)
+        except ValueError:
+            return None
+
+    async def _company_guard(_session: AsyncSession, resource_id: str) -> tuple[UUID | None, bool]:
+        return _parse_uuid(resource_id), False
+
+    async def _invoice_guard(session: AsyncSession, resource_id: str) -> tuple[UUID | None, bool]:
+        from corebase.modules.invoicing.models import Invoice
+
+        uid = _parse_uuid(resource_id)
+        if uid is None:
+            return None, False
+        inv = await session.get(Invoice, uid)
+        if inv is None:
+            return None, False
+        return inv.company_id, inv.status == "void"
+
+    async def _bill_guard(session: AsyncSession, resource_id: str) -> tuple[UUID | None, bool]:
+        from corebase.modules.purchase.models import PurchaseBill
+
+        uid = _parse_uuid(resource_id)
+        if uid is None:
+            return None, False
+        bill = await session.get(PurchaseBill, uid)
+        if bill is None:
+            return None, False
+        return bill.company_id, bill.status in ("paid", "void")
+
+    async def _je_guard(session: AsyncSession, resource_id: str) -> tuple[UUID | None, bool]:
+        from corebase.modules.accounting.models import JournalEntry
+
+        uid = _parse_uuid(resource_id)
+        if uid is None:
+            return None, False
+        entry = await session.get(JournalEntry, uid)
+        if entry is None:
+            return None, False
+        return entry.company_id, entry.status == "posted"
+
+    async def _so_guard(session: AsyncSession, resource_id: str) -> tuple[UUID | None, bool]:
+        from corebase.modules.sales.models import SalesOrder
+
+        uid = _parse_uuid(resource_id)
+        if uid is None:
+            return None, False
+        order = await session.get(SalesOrder, uid)
+        return (order.company_id, False) if order is not None else (None, False)
+
+    async def _po_guard(session: AsyncSession, resource_id: str) -> tuple[UUID | None, bool]:
+        from corebase.modules.purchase.models import PurchaseOrder
+
+        uid = _parse_uuid(resource_id)
+        if uid is None:
+            return None, False
+        order = await session.get(PurchaseOrder, uid)
+        return (order.company_id, False) if order is not None else (None, False)
+
+    async def _student_guard(session: AsyncSession, resource_id: str) -> tuple[UUID | None, bool]:
+        from corebase.modules.education.models import Student
+
+        uid = _parse_uuid(resource_id)
+        if uid is None:
+            return None, False
+        st = await session.get(Student, uid)
+        return (st.company_id, False) if st is not None else (None, False)
+
+    async def _app_guard(session: AsyncSession, resource_id: str) -> tuple[UUID | None, bool]:
+        from corebase.modules.education.models import StudyApplication
+
+        uid = _parse_uuid(resource_id)
+        if uid is None:
+            return None, False
+        app_row = await session.get(StudyApplication, uid)
+        return (app_row.company_id, False) if app_row is not None else (None, False)
+
+    register_attachment_guard("company", _company_guard)
+    register_attachment_guard("invoice", _invoice_guard)
+    register_attachment_guard("purchase_bill", _bill_guard)
+    register_attachment_guard("journal_entry", _je_guard)
+    register_attachment_guard("sales_order", _so_guard)
+    register_attachment_guard("purchase_order", _po_guard)
+    register_attachment_guard("student", _student_guard)
+    register_attachment_guard("application", _app_guard)
+
+
 def create_app() -> FastAPI:
     cfg = get_settings()
     validate_production_settings(cfg)
@@ -144,6 +238,8 @@ def create_app() -> FastAPI:
         lic = current_license(cfg)
         if not lic.is_valid:
             raise RuntimeError(f"Invalid production license: {lic.reason or lic.mode}")
+
+    _register_attachment_guards()
 
     is_prod = cfg.env == "production"
     app = FastAPI(

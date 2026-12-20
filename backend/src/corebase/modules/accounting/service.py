@@ -47,10 +47,12 @@ def _escape_like(term: str) -> str:
 async def list_accounts(
     session: AsyncSession, actor: Actor, *, company_id: UUID | None = None
 ) -> list[Account]:
-    await PolicyService.require(session, actor, "accounting.setup.read", company_id=company_id)
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "accounting.setup.read", company_id=company_id
+    )
     stmt = select(Account)
-    if company_id is not None:
-        stmt = stmt.where(Account.company_id == company_id)
+    if allowed_companies is not None:
+        stmt = stmt.where(Account.company_id.in_(allowed_companies))
     return list((await session.scalars(stmt.order_by(Account.code.asc()))).all())
 
 
@@ -92,10 +94,12 @@ async def create_account(session: AsyncSession, actor: Actor, data: AccountCreat
 async def list_periods(
     session: AsyncSession, actor: Actor, *, company_id: UUID | None = None
 ) -> list[FiscalPeriod]:
-    await PolicyService.require(session, actor, "accounting.setup.read", company_id=company_id)
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "accounting.setup.read", company_id=company_id
+    )
     stmt = select(FiscalPeriod)
-    if company_id is not None:
-        stmt = stmt.where(FiscalPeriod.company_id == company_id)
+    if allowed_companies is not None:
+        stmt = stmt.where(FiscalPeriod.company_id.in_(allowed_companies))
     return list((await session.scalars(stmt.order_by(FiscalPeriod.start_date.desc()))).all())
 
 
@@ -178,10 +182,12 @@ async def close_period(session: AsyncSession, actor: Actor, period_id: UUID) -> 
 async def list_journals(
     session: AsyncSession, actor: Actor, *, company_id: UUID | None = None
 ) -> list[Journal]:
-    await PolicyService.require(session, actor, "accounting.setup.read", company_id=company_id)
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "accounting.setup.read", company_id=company_id
+    )
     stmt = select(Journal)
-    if company_id is not None:
-        stmt = stmt.where(Journal.company_id == company_id)
+    if allowed_companies is not None:
+        stmt = stmt.where(Journal.company_id.in_(allowed_companies))
     return list((await session.scalars(stmt.order_by(Journal.code.asc()))).all())
 
 
@@ -257,13 +263,15 @@ async def list_entries(
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[tuple[JournalEntry, list[JournalLine]]], int]:
-    await PolicyService.require(session, actor, "accounting.entry.read", company_id=company_id)
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "accounting.entry.read", company_id=company_id
+    )
     limit = max(1, min(limit, MAX_PAGE_LIMIT))
     offset = max(0, offset)
 
     filters: list[ColumnElement[bool]] = []
-    if company_id is not None:
-        filters.append(JournalEntry.company_id == company_id)
+    if allowed_companies is not None:
+        filters.append(JournalEntry.company_id.in_(allowed_companies))
     if journal_id is not None:
         filters.append(JournalEntry.journal_id == journal_id)
     if status:
@@ -422,7 +430,9 @@ async def post_entry(
         raise NotFoundError("Journal entry not found.")
     if entry.status == "posted":
         return entry, await _load_entry_lines(session, entry.id)
-    if entry.created_by == actor.user_id:
+    company = await session.get(Company, entry.company_id)
+    require_four_eyes = company.require_four_eyes if company is not None else True
+    if require_four_eyes and entry.created_by == actor.user_id:
         raise ForbiddenError("A separate reviewer must post the journal entry.")
 
     await _require_open_period(session, entry.company_id, entry.entry_date)

@@ -1,14 +1,16 @@
-"""Tenant-scoped document attachment storage (local disk, SHA-256 verified, forced RLS)."""
+"""Tenant-scoped document attachment storage (local disk, SHA-256 verified, async I/O, RLS)."""
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import re
 import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.audit import AuditService
@@ -19,6 +21,19 @@ from corebase.core.policy import Actor, PolicyService
 from corebase.core.query import clamp_pagination
 
 MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024  # 10 MB per document
+DEFAULT_TENANT_STORAGE_QUOTA_BYTES = 500 * 1024 * 1024  # 500 MB per tenant
+_STREAM_CHUNK_BYTES = 64 * 1024
+
+# Optional per-resource hooks registered by app wiring (keeps core/ domain-neutral):
+# returns (company_id | None, is_locked: bool) for a given (session, resource_id).
+ResourceScopeGuard = Callable[[AsyncSession, str], Awaitable[tuple[UUID | None, bool]]]
+_RESOURCE_GUARDS: dict[str, ResourceScopeGuard] = {}
+
+
+def register_attachment_guard(resource_type: str, guard: ResourceScopeGuard) -> None:
+    """Register a company-scope & immutability guard for a business resource type."""
+    _RESOURCE_GUARDS[resource_type] = guard
+
 
 SAFE_ATTACHMENT_CONTENT_TYPES: frozenset[str] = frozenset(
     {
@@ -95,6 +110,36 @@ def _resolve_blob_path(storage_key: str) -> Path:
     return candidate
 
 
+def _write_blob_sync(target: Path, content: bytes) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(content)
+
+
+def _unlink_blob_sync(target: Path) -> None:
+    target.unlink(missing_ok=True)
+
+
+def _verify_file_sha256_sync(path: Path, expected_sha256: str) -> None:
+    hasher = hashlib.sha256()
+    with path.open("rb") as fh:
+        while True:
+            chunk = fh.read(_STREAM_CHUNK_BYTES)
+            if not chunk:
+                break
+            hasher.update(chunk)
+    if hasher.hexdigest() != expected_sha256:
+        raise ConflictError("Attachment integrity check failed (SHA-256 mismatch).")
+
+
+async def _resolve_resource_scope(
+    session: AsyncSession, resource_type: str, resource_id: str
+) -> tuple[UUID | None, bool]:
+    guard = _RESOURCE_GUARDS.get(resource_type)
+    if guard is None:
+        return None, False
+    return await guard(session, resource_id)
+
+
 async def list_attachments(
     session: AsyncSession,
     actor: Actor,
@@ -107,7 +152,8 @@ async def list_attachments(
     perm = _RESOURCE_READ_PERM.get(resource_type)
     if perm is None:
         raise ValidationError(f"Unsupported attachment resource_type '{resource_type}'.")
-    await PolicyService.require(session, actor, perm)
+    company_id, _ = await _resolve_resource_scope(session, resource_type, resource_id)
+    await PolicyService.require(session, actor, perm, company_id=company_id)
     limit, offset = clamp_pagination(limit, offset, max_limit=200)
     return list(
         (
@@ -138,14 +184,26 @@ async def upload_attachment(
     perm = _RESOURCE_WRITE_PERM.get(resource_type)
     if perm is None:
         raise ValidationError(f"Unsupported attachment resource_type '{resource_type}'.")
-    await PolicyService.require(session, actor, perm)
-
-    if not resource_id.strip():
+    clean_resource_id = resource_id.strip()
+    if not clean_resource_id:
         raise ValidationError("resource_id is required.")
+
+    company_id, is_locked = await _resolve_resource_scope(session, resource_type, clean_resource_id)
+    await PolicyService.require(session, actor, perm, company_id=company_id)
+    if is_locked:
+        raise ConflictError(f"Cannot modify attachments on a locked or posted {resource_type}.")
+
     if len(content) == 0:
         raise ValidationError("Uploaded file is empty.")
     if len(content) > MAX_ATTACHMENT_BYTES:
         raise ValidationError("Attachment exceeds the 10 MB maximum file size.")
+
+    # P0-SEC-5: Per-tenant storage quota check
+    used_bytes = int(
+        (await session.scalar(select(func.coalesce(func.sum(Attachment.size_bytes), 0)))) or 0
+    )
+    if used_bytes + len(content) > DEFAULT_TENANT_STORAGE_QUOTA_BYTES:
+        raise ConflictError("Tenant attachment storage quota exceeded.")
 
     att_id = uuid.uuid4()
     safe_name = _clean_filename(filename)
@@ -153,14 +211,13 @@ async def upload_attachment(
     digest = hashlib.sha256(content).hexdigest()
     storage_key = f"{actor.tenant_id}/{att_id}.bin"
     target = _resolve_blob_path(storage_key)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(content)
+    await asyncio.to_thread(_write_blob_sync, target, content)
 
     att = Attachment(
         id=att_id,
         tenant_id=actor.tenant_id,
         resource_type=resource_type,
-        resource_id=resource_id.strip(),
+        resource_id=clean_resource_id,
         filename=safe_name,
         content_type=safe_mime[:120],
         size_bytes=len(content),
@@ -178,7 +235,7 @@ async def upload_attachment(
             actor_id=actor.user_id,
             action="core.attachment.uploaded",
             resource_type=resource_type,
-            resource_id=resource_id.strip(),
+            resource_id=clean_resource_id,
             payload={
                 "attachment_id": str(att.id),
                 "filename": safe_name,
@@ -187,10 +244,42 @@ async def upload_attachment(
         )
         await session.commit()
     except Exception:
-        target.unlink(missing_ok=True)
+        await asyncio.to_thread(_unlink_blob_sync, target)
         await session.rollback()
         raise
     return att
+
+
+async def prepare_attachment_stream(
+    session: AsyncSession,
+    actor: Actor,
+    attachment_id: UUID,
+) -> tuple[Attachment, Path]:
+    """Authorize and integrity-check an attachment before streaming from disk."""
+    att = await session.get(Attachment, attachment_id)
+    if att is None:
+        raise NotFoundError("Attachment not found.")
+    perm = _RESOURCE_READ_PERM.get(att.resource_type)
+    if perm is None:
+        raise ValidationError(f"Unsupported attachment resource_type '{att.resource_type}'.")
+    company_id, _ = await _resolve_resource_scope(session, att.resource_type, att.resource_id)
+    await PolicyService.require(session, actor, perm, company_id=company_id)
+
+    blob_path = _resolve_blob_path(att.storage_key)
+    if not await asyncio.to_thread(blob_path.is_file):
+        raise NotFoundError("Attachment file missing from storage.")
+    await asyncio.to_thread(_verify_file_sha256_sync, blob_path, att.sha256)
+    return att, blob_path
+
+
+async def stream_blob_chunks(blob_path: Path) -> AsyncIterator[bytes]:
+    """Yield file chunks asynchronously without blocking the event loop."""
+    with blob_path.open("rb") as fh:
+        while True:
+            chunk = await asyncio.to_thread(fh.read, _STREAM_CHUNK_BYTES)
+            if not chunk:
+                break
+            yield chunk
 
 
 async def download_attachment(
@@ -198,21 +287,8 @@ async def download_attachment(
     actor: Actor,
     attachment_id: UUID,
 ) -> tuple[Attachment, bytes]:
-    att = await session.get(Attachment, attachment_id)
-    if att is None:
-        raise NotFoundError("Attachment not found.")
-    perm = _RESOURCE_READ_PERM.get(att.resource_type)
-    if perm is None:
-        raise ValidationError(f"Unsupported attachment resource_type '{att.resource_type}'.")
-    await PolicyService.require(session, actor, perm)
-
-    blob_path = _resolve_blob_path(att.storage_key)
-    if not blob_path.is_file():
-        raise NotFoundError("Attachment file missing from storage.")
-    blob = blob_path.read_bytes()
-    actual_digest = hashlib.sha256(blob).hexdigest()
-    if actual_digest != att.sha256:
-        raise ConflictError("Attachment integrity check failed (SHA-256 mismatch).")
+    att, blob_path = await prepare_attachment_stream(session, actor, attachment_id)
+    blob = await asyncio.to_thread(blob_path.read_bytes)
     return att, blob
 
 
@@ -227,7 +303,14 @@ async def delete_attachment(
     perm = _RESOURCE_WRITE_PERM.get(att.resource_type)
     if perm is None:
         raise ValidationError(f"Unsupported attachment resource_type '{att.resource_type}'.")
-    await PolicyService.require(session, actor, perm)
+    company_id, is_locked = await _resolve_resource_scope(
+        session, att.resource_type, att.resource_id
+    )
+    await PolicyService.require(session, actor, perm, company_id=company_id)
+    if is_locked:
+        raise ConflictError(
+            f"Cannot delete attachments from a locked or posted {att.resource_type}."
+        )
 
     blob_path = _resolve_blob_path(att.storage_key)
     AuditService.record(
@@ -241,5 +324,4 @@ async def delete_attachment(
     )
     await session.delete(att)
     await session.commit()
-    if blob_path.is_file():
-        blob_path.unlink(missing_ok=True)
+    await asyncio.to_thread(_unlink_blob_sync, blob_path)

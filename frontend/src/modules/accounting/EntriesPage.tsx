@@ -4,6 +4,8 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import { useCompanies } from '../../api/queries';
+import { ConfirmDialog, useConfirm } from '../../components/ConfirmDialog';
+import { nextLineUid } from '../../components/LineItemsEditor';
 import { formatMoney } from '../../components/money';
 import {
   Alert,
@@ -23,6 +25,7 @@ import { useDebouncedValue } from '../../components/useDebouncedValue';
 import { useT } from '../../i18n';
 
 interface DraftJeLine {
+  _uid: string;
   account_id: string;
   description: string;
   debit: string;
@@ -52,7 +55,9 @@ export function EntriesPage({
   const [createOpen, setCreateOpen] = useState(false);
   const [reverseId, setReverseId] = useState<string | null>(null);
   const [reverseDate, setReverseDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [confirmReverseOpen, setConfirmReverseOpen] = useState(false);
   const [error, setError] = useState('');
+  const confirmPost = useConfirm<{ id: string; label: string }>();
 
   const [journalId, setJournalId] = useState('');
   const [entryDate, setEntryDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -121,7 +126,12 @@ export function EntriesPage({
           memo: memo.trim() || null,
           currency: defaultCurrency,
           idempotency_key: idemKey,
-          lines,
+          lines: lines.map(({ account_id, description, debit, credit }) => ({
+            account_id,
+            description,
+            debit,
+            credit,
+          })),
         },
       });
       if (err) throw err;
@@ -147,6 +157,7 @@ export function EntriesPage({
       qc.invalidateQueries({ queryKey: ['accounting'] });
     },
     onError: (err) => setError(extractErrorMessage(err)),
+    onSettled: () => confirmPost.close(),
   });
 
   const reverseEntry = useMutation({
@@ -161,9 +172,13 @@ export function EntriesPage({
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['accounting'] });
+      setConfirmReverseOpen(false);
       setReverseId(null);
     },
-    onError: (err) => setError(extractErrorMessage(err)),
+    onError: (err) => {
+      setConfirmReverseOpen(false);
+      setError(extractErrorMessage(err));
+    },
   });
 
   const accounts = accountsQ.data ?? [];
@@ -179,8 +194,8 @@ export function EntriesPage({
     const firstAcct = accounts[0]?.id ?? '';
     const secondAcct = accounts[1]?.id ?? firstAcct;
     setLines([
-      { account_id: firstAcct, description: '', debit: '100.00', credit: '0' },
-      { account_id: secondAcct, description: '', debit: '0', credit: '100.00' },
+      { _uid: nextLineUid(), account_id: firstAcct, description: '', debit: '100.00', credit: '0' },
+      { _uid: nextLineUid(), account_id: secondAcct, description: '', debit: '0', credit: '100.00' },
     ]);
     setIdemKey(`je-${crypto.randomUUID()}`);
     setCreateOpen(true);
@@ -293,10 +308,15 @@ export function EntriesPage({
                             size="sm"
                             variant="primary"
                             disabled={postEntry.isPending}
-                            onClick={() => postEntry.mutate(e.id)}
+                            onClick={() =>
+                              confirmPost.ask({
+                                id: e.id,
+                                label: `${e.entry_number ?? t('Draft')} · ${formatMoney(e.total_debit, e.currency)}`,
+                              })
+                            }
                           >
                             <IconCheck size={14} />
-                            Post
+                            {t('Post')}
                           </Button>
                         )}
                         {e.status === 'draft' && e.created_by === currentUserId && (
@@ -381,25 +401,31 @@ export function EntriesPage({
                 onClick={() =>
                   setLines([
                     ...lines,
-                    { account_id: accounts[0]?.id ?? '', description: '', debit: '0', credit: '0' },
+                    {
+                      _uid: nextLineUid(),
+                      account_id: accounts[0]?.id ?? '',
+                      description: '',
+                      debit: '0',
+                      credit: '0',
+                    },
                   ])
                 }
               >
                 <IconPlus size={14} />
-                Add line
+                {t('Add line')}
               </Button>
             </div>
             <div className="space-y-2">
-              {lines.map((ln, idx) => (
-                <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+              {lines.map((ln) => (
+                <div key={ln._uid} className="grid grid-cols-12 gap-1.5 items-center">
                   <div className="col-span-5">
                     <Select
                       className="h-8 text-xs"
                       value={ln.account_id}
                       onChange={(e) =>
                         setLines(
-                          lines.map((x, i) =>
-                            i === idx ? { ...x, account_id: e.target.value } : x,
+                          lines.map((x) =>
+                            x._uid === ln._uid ? { ...x, account_id: e.target.value } : x,
                           ),
                         )
                       }
@@ -418,7 +444,9 @@ export function EntriesPage({
                       value={ln.debit}
                       onChange={(e) =>
                         setLines(
-                          lines.map((x, i) => (i === idx ? { ...x, debit: e.target.value } : x)),
+                          lines.map((x) =>
+                            x._uid === ln._uid ? { ...x, debit: e.target.value } : x,
+                          ),
                         )
                       }
                     />
@@ -430,7 +458,9 @@ export function EntriesPage({
                       value={ln.credit}
                       onChange={(e) =>
                         setLines(
-                          lines.map((x, i) => (i === idx ? { ...x, credit: e.target.value } : x)),
+                          lines.map((x) =>
+                            x._uid === ln._uid ? { ...x, credit: e.target.value } : x,
+                          ),
                         )
                       }
                     />
@@ -439,7 +469,7 @@ export function EntriesPage({
                     <button
                       type="button"
                       disabled={lines.length <= 2}
-                      onClick={() => setLines(lines.filter((_, i) => i !== idx))}
+                      onClick={() => setLines(lines.filter((x) => x._uid !== ln._uid))}
                       className="p-1 text-ink-muted hover:text-danger disabled:opacity-30 cursor-pointer"
                     >
                       <IconTrash size={14} />
@@ -461,14 +491,17 @@ export function EntriesPage({
 
       <Modal
         open={reverseId !== null}
-        onClose={() => setReverseId(null)}
-        title="Post Compensating Reversal"
+        onClose={() => {
+          setConfirmReverseOpen(false);
+          setReverseId(null);
+        }}
+        title={t('Reverse Journal Entry')}
       >
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             setError('');
-            reverseEntry.mutate();
+            setConfirmReverseOpen(true);
           }}
           className="space-y-3.5"
         >
@@ -483,12 +516,54 @@ export function EntriesPage({
           </Field>
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <Button onClick={() => setReverseId(null)}>{t('Cancel')}</Button>
-            <Button type="submit" variant="primary" disabled={reverseEntry.isPending}>
-              Confirm Reversal
+            <Button type="submit" variant="danger" disabled={reverseEntry.isPending}>
+              {t('Reverse')}
             </Button>
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={confirmPost.target !== null}
+        title={t('Post Journal Entry')}
+        message={
+          <>
+            {t(
+              'Are you sure you want to post this journal entry? Posted entries are permanent and cannot be modified.',
+            )}
+            {confirmPost.target && (
+              <span className="block mt-1 font-mono font-medium text-ink">
+                {confirmPost.target.label}
+              </span>
+            )}
+          </>
+        }
+        confirmLabel={t('Post')}
+        variant="primary"
+        loading={postEntry.isPending}
+        onCancel={confirmPost.close}
+        onConfirm={() => {
+          if (confirmPost.target) postEntry.mutate(confirmPost.target.id);
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmReverseOpen && reverseId !== null}
+        title={t('Reverse Journal Entry')}
+        message={
+          <>
+            {t(
+              'Are you sure you want to post a compensating reversal for this journal entry? This action cannot be undone.',
+            )}
+            <span className="block mt-1 font-mono font-medium text-ink">{reverseDate}</span>
+          </>
+        }
+        confirmLabel={t('Reverse')}
+        variant="danger"
+        loading={reverseEntry.isPending}
+        onCancel={() => setConfirmReverseOpen(false)}
+        onConfirm={() => reverseEntry.mutate()}
+      />
     </div>
   );
 }

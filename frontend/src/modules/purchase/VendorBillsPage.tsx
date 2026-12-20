@@ -6,6 +6,7 @@ import { api, extractErrorMessage } from '../../api/client';
 import { usePartiesLookup } from '../../api/queries';
 import type { components } from '../../api/schema';
 import { AttachmentsPanel } from '../../components/AttachmentsPanel';
+import { ConfirmDialog, useConfirm } from '../../components/ConfirmDialog';
 import { formatMoney, toFixedDecimal } from '../../components/money';
 import {
   Alert,
@@ -37,6 +38,7 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
   const [payBill, setPayBill] = useState<VendorBillOut | null>(null);
   const [attachBill, setAttachBill] = useState<VendorBillOut | null>(null);
   const [error, setError] = useState('');
+  const confirmPost = useConfirm<VendorBillOut>();
 
   const [payAmount, setPayAmount] = useState('');
   const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -70,8 +72,12 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
       if (err) throw err;
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['purchase', 'bills'] }),
+    onSuccess: () => {
+      setError('');
+      void qc.invalidateQueries({ queryKey: ['purchase', 'bills'] });
+    },
     onError: (err) => setError(extractErrorMessage(err)),
+    onSettled: () => confirmPost.close(),
   });
 
   const recordPay = useMutation({
@@ -197,15 +203,21 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
                           <IconPaperclip size={14} />
                         </Button>
                         {canWrite && b.status === 'draft' && (
-                          <Button size="sm" variant="primary" onClick={() => postBill.mutate(b.id)}>
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            disabled={postBill.isPending}
+                            onClick={() => confirmPost.ask(b)}
+                          >
                             <IconCheck size={14} />
-                            Post
+                            {t('Post')}
                           </Button>
                         )}
                         {canPay && (b.status === 'posted' || b.status === 'partially_paid') && (
                           <Button
                             size="sm"
                             variant="primary"
+                            disabled={recordPay.isPending}
                             onClick={() => {
                               setError('');
                               setPayAmount(toFixedDecimal(b.amount_due, 2));
@@ -214,7 +226,7 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
                             }}
                           >
                             <IconCash size={14} />
-                            Pay
+                            {t('Pay')}
                           </Button>
                         )}
                       </div>
@@ -303,6 +315,29 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
           />
         )}
       </Modal>
+
+      <ConfirmDialog
+        open={confirmPost.target !== null}
+        title={t('Post Vendor Bill')}
+        message={
+          <>
+            {t('Are you sure you want to post this vendor bill? Once posted, it cannot be edited.')}
+            {confirmPost.target && (
+              <span className="block mt-1 font-medium text-ink">
+                {confirmPost.target.bill_number ?? t('Draft')} ·{' '}
+                {formatMoney(confirmPost.target.grand_total, confirmPost.target.currency)}
+              </span>
+            )}
+          </>
+        }
+        confirmLabel={t('Post')}
+        variant="primary"
+        loading={postBill.isPending}
+        onCancel={confirmPost.close}
+        onConfirm={() => {
+          if (confirmPost.target) postBill.mutate(confirmPost.target.id);
+        }}
+      />
     </div>
   );
 }

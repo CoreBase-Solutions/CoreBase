@@ -84,6 +84,7 @@ async def prices_archive(
 
 @sales_router.get("/quotations", response_model=PaginatedResponse[QuotationOut])
 async def quotations_list(
+    company_id: UUID | None = None,
     quote_status: str | None = Query(default=None, alias="status"),
     party_id: UUID | None = None,
     limit: int = Query(default=50, ge=1, le=100),
@@ -92,7 +93,13 @@ async def quotations_list(
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[QuotationOut]:
     rows, total = await service.list_quotations(
-        session, actor, status=quote_status, party_id=party_id, limit=limit, offset=offset
+        session,
+        actor,
+        company_id=company_id,
+        status=quote_status,
+        party_id=party_id,
+        limit=limit,
+        offset=offset,
     )
     return PaginatedResponse(
         items=[_quote_out(q, lines) for q, lines in rows],
@@ -149,6 +156,7 @@ async def quotations_convert(
 
 @sales_router.get("/orders", response_model=PaginatedResponse[OrderOut])
 async def orders_list(
+    company_id: UUID | None = None,
     order_status: str | None = Query(default=None, alias="status"),
     party_id: UUID | None = None,
     limit: int = Query(default=50, ge=1, le=100),
@@ -157,7 +165,13 @@ async def orders_list(
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[OrderOut]:
     rows, total = await service.list_orders(
-        session, actor, status=order_status, party_id=party_id, limit=limit, offset=offset
+        session,
+        actor,
+        company_id=company_id,
+        status=order_status,
+        party_id=party_id,
+        limit=limit,
+        offset=offset,
     )
     return PaginatedResponse(
         items=[_order_out(o, lines) for o, lines in rows],

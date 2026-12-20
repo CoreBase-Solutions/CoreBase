@@ -119,6 +119,7 @@ class VendorBillCreate(StrictInput):
     company_id: UUID
     party_id: UUID
     vendor_ref: str | None = Field(default=None, max_length=120)
+    eqaime_number: str | None = Field(default=None, max_length=64)
     currency: str = Field(default="AZN", min_length=3, max_length=3)
     due_date: date | None = None
     notes: str | None = Field(default=None, max_length=2000)
@@ -129,6 +130,15 @@ class VendorBillCreate(StrictInput):
     @classmethod
     def _v_currency(cls, v: str) -> str:
         return normalize_currency(v)
+
+
+class VendorBillUpdate(StrictInput):
+    version: int = Field(ge=1)
+    vendor_ref: str | None = Field(default=None, max_length=120)
+    eqaime_number: str | None = Field(default=None, max_length=64)
+    due_date: date | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+    lines: list[PurchaseLineInput] | None = Field(default=None, min_length=1, max_length=200)
 
 
 class SupplierPaymentCreate(StrictInput):
@@ -172,6 +182,7 @@ class VendorBillOut(StrictOutput):
     source_order_id: UUID | None
     bill_number: str | None
     vendor_ref: str | None
+    eqaime_number: str | None = None
     currency: str
     status: str
     bill_date: date | None

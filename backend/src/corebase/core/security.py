@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import secrets
@@ -17,6 +18,10 @@ _hasher = PasswordHasher(
     salt_len=16,
 )
 
+# Precomputed dummy hash used when a login email/tenant does not exist, eliminating
+# user-enumeration timing side-channels without blocking the asyncio event loop.
+_DUMMY_PASSWORD_HASH = _hasher.hash("corebase-dummy-timing-oracle-mitigation")
+
 
 def hash_password(password: str) -> str:
     if len(password) < 8:
@@ -29,6 +34,21 @@ def verify_password(password: str, password_hash: str) -> bool:
         return _hasher.verify(password_hash, password)
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
+
+
+async def hash_password_async(password: str) -> str:
+    """Offload CPU-heavy Argon2id hashing off the FastAPI asyncio event loop."""
+    return await asyncio.to_thread(hash_password, password)
+
+
+async def verify_password_async(password: str, password_hash: str) -> bool:
+    """Offload CPU-heavy Argon2id verification off the FastAPI asyncio event loop."""
+    return await asyncio.to_thread(verify_password, password, password_hash)
+
+
+async def verify_dummy_password_async(password: str) -> None:
+    """Spend equivalent Argon2id CPU time when a login identifier is unknown."""
+    await asyncio.to_thread(verify_password, password, _DUMMY_PASSWORD_HASH)
 
 
 def password_needs_rehash(password_hash: str) -> bool:

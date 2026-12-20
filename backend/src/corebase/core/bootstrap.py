@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.audit import AuditService
-from corebase.core.db import set_tenant_context
+from corebase.core.db import get_migrator_session_factory, set_tenant_context
 from corebase.core.models import (
     Company,
     Role,
@@ -50,10 +50,17 @@ async def provision_tenant(
     swift: str | None = None,
     enable_modules: Mapping[str, Sequence[str]] | None = None,
 ) -> ProvisionedTenant:
-    """Provision a new tenant atomically under forced RLS."""
-    tenant = Tenant(slug=slug.strip().lower(), name=tenant_name.strip())
-    session.add(tenant)
-    await session.flush()
+    """Provision a new tenant atomically under forced RLS.
+
+    Tenant row insertion uses the privileged migrator role because ``corebase_app``
+    has ``INSERT`` revoked on the global ``tenants`` table.
+    """
+    mig_factory = get_migrator_session_factory()
+    async with mig_factory() as mig_session:
+        tenant = Tenant(slug=slug.strip().lower(), name=tenant_name.strip())
+        mig_session.add(tenant)
+        await mig_session.commit()
+        await mig_session.refresh(tenant)
 
     await set_tenant_context(session, tenant.id)
 

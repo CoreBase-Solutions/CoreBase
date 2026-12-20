@@ -10,7 +10,7 @@ import { api, extractErrorMessage } from '../../../api/client';
 import type { components } from '../../../api/schema';
 import { DocumentChatter } from '../../../components/DocumentChatter';
 import { StatusBar } from '../../../components/StatusBar';
-import { Alert, Button, Field, Input, Modal, Select } from '../../../components/ui';
+import { Alert, Button, Field, Input, Modal, QueryError, Select } from '../../../components/ui';
 import { useT } from '../../../i18n';
 import { StudentAcademicsTab } from './StudentAcademicsTab';
 import { StudentDocumentVaultTab } from './StudentDocumentVaultTab';
@@ -188,6 +188,13 @@ export function StudentDossierModal({
       {activeStudent && (
         <div className="space-y-4">
           {error && <Alert>{error}</Alert>}
+          {detailQ.isError && (
+            <QueryError
+              error={detailQ.error}
+              onRetry={() => void detailQ.refetch()}
+              retryLabel={t('Retry')}
+            />
+          )}
 
           {/* Lifecycle StatusBar + Stage Switcher */}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -423,12 +430,21 @@ export function StudentDossierModal({
           </div>
 
           {sheetTab === 'vault' && (
-            <StudentDocumentVaultTab
-              student={activeStudent}
-              attachments={studentAttachmentsQ.data ?? []}
-              canWrite={canWrite}
-              onError={setError}
-            />
+            <>
+              {studentAttachmentsQ.isError && (
+                <QueryError
+                  error={studentAttachmentsQ.error}
+                  onRetry={() => void studentAttachmentsQ.refetch()}
+                  retryLabel={t('Retry')}
+                />
+              )}
+              <StudentDocumentVaultTab
+                student={activeStudent}
+                attachments={studentAttachmentsQ.data ?? []}
+                canWrite={canWrite}
+                onError={setError}
+              />
+            </>
           )}
 
           {sheetTab === 'scores' && (
@@ -436,13 +452,29 @@ export function StudentDossierModal({
           )}
 
           {sheetTab === 'academics' && (
-            <StudentAcademicsTab
-              enrollments={studentEnrollmentsQ.data ?? []}
-              cohorts={cohortsQ.data ?? []}
-              applications={studentAppsQ.data ?? []}
-              programs={progsQ.data ?? []}
-              universities={unisQ.data ?? []}
-            />
+            <>
+              {studentEnrollmentsQ.isError && (
+                <QueryError
+                  error={studentEnrollmentsQ.error}
+                  onRetry={() => void studentEnrollmentsQ.refetch()}
+                  retryLabel={t('Retry')}
+                />
+              )}
+              {studentAppsQ.isError && (
+                <QueryError
+                  error={studentAppsQ.error}
+                  onRetry={() => void studentAppsQ.refetch()}
+                  retryLabel={t('Retry')}
+                />
+              )}
+              <StudentAcademicsTab
+                enrollments={studentEnrollmentsQ.data ?? []}
+                cohorts={cohortsQ.data ?? []}
+                applications={studentAppsQ.data ?? []}
+                programs={progsQ.data ?? []}
+                universities={unisQ.data ?? []}
+              />
+            </>
           )}
 
           {sheetTab === 'chatter' && (

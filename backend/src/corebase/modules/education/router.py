@@ -100,6 +100,7 @@ def _cohort_out(c: Cohort, enrolled_count: int) -> CohortOut:
 
 @education_router.get("/students", response_model=PaginatedResponse[StudentOut])
 async def list_students(
+    company_id: UUID | None = None,
     stage: str | None = None,
     search: str | None = None,
     limit: int = Query(default=50, ge=1, le=100),
@@ -108,7 +109,13 @@ async def list_students(
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[StudentOut]:
     rows, total = await service.list_students(
-        session, actor, stage=stage, search=search, limit=limit, offset=offset
+        session,
+        actor,
+        company_id=company_id,
+        stage=stage,
+        search=search,
+        limit=limit,
+        offset=offset,
     )
     return PaginatedResponse(
         items=[_student_out(s, sc, d) for s, sc, d in rows],
@@ -327,6 +334,7 @@ async def create_program(
 
 @education_router.get("/applications", response_model=PaginatedResponse[ApplicationOut])
 async def list_applications(
+    company_id: UUID | None = None,
     state: str | None = None,
     student_id: UUID | None = None,
     limit: int = Query(default=100, ge=1, le=100),
@@ -335,7 +343,13 @@ async def list_applications(
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[ApplicationOut]:
     rows, total = await service.list_applications(
-        session, actor, state=state, student_id=student_id, limit=limit, offset=offset
+        session,
+        actor,
+        company_id=company_id,
+        state=state,
+        student_id=student_id,
+        limit=limit,
+        offset=offset,
     )
     return PaginatedResponse(
         items=[ApplicationOut.model_validate(r) for r in rows],
@@ -397,6 +411,7 @@ async def calculate_application_fit(
 
 @education_router.get("/courses", response_model=list[CourseOut])
 async def list_courses(
+    company_id: UUID | None = None,
     category: str | None = None,
     search: str | None = None,
     limit: int = Query(default=200, ge=1, le=200),
@@ -405,7 +420,13 @@ async def list_courses(
     session: AsyncSession = Depends(get_db),
 ) -> list[CourseOut]:
     rows = await service.list_courses(
-        session, actor, category=category, search=search, limit=limit, offset=offset
+        session,
+        actor,
+        company_id=company_id,
+        category=category,
+        search=search,
+        limit=limit,
+        offset=offset,
     )
     return [CourseOut.model_validate(r) for r in rows]
 
@@ -422,6 +443,7 @@ async def create_course(
 
 @education_router.get("/cohorts", response_model=list[CohortOut])
 async def list_cohorts(
+    company_id: UUID | None = None,
     course_id: UUID | None = None,
     status: str | None = None,
     limit: int = Query(default=200, ge=1, le=200),
@@ -430,7 +452,13 @@ async def list_cohorts(
     session: AsyncSession = Depends(get_db),
 ) -> list[CohortOut]:
     rows = await service.list_cohorts(
-        session, actor, course_id=course_id, status=status, limit=limit, offset=offset
+        session,
+        actor,
+        company_id=company_id,
+        course_id=course_id,
+        status=status,
+        limit=limit,
+        offset=offset,
     )
     return [_cohort_out(c, cnt) for c, cnt in rows]
 
@@ -447,6 +475,7 @@ async def create_cohort(
 
 @education_router.get("/enrollments", response_model=list[EnrollmentOut])
 async def list_enrollments(
+    company_id: UUID | None = None,
     cohort_id: UUID | None = None,
     student_id: UUID | None = None,
     limit: int = Query(default=200, ge=1, le=200),
@@ -455,7 +484,13 @@ async def list_enrollments(
     session: AsyncSession = Depends(get_db),
 ) -> list[EnrollmentOut]:
     rows = await service.list_enrollments(
-        session, actor, cohort_id=cohort_id, student_id=student_id, limit=limit, offset=offset
+        session,
+        actor,
+        company_id=company_id,
+        cohort_id=cohort_id,
+        student_id=student_id,
+        limit=limit,
+        offset=offset,
     )
     return [EnrollmentOut.model_validate(r) for r in rows]
 

@@ -1,7 +1,14 @@
-import { IconBuilding, IconCheck, IconTruck, IconUsers } from '@tabler/icons-react';
+import {
+  IconAlertTriangle,
+  IconBuilding,
+  IconCheck,
+  IconClock,
+  IconTruck,
+  IconUsers,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
-import { Badge, Button, Card, CardHeader, PageHeader } from '../../components/ui';
+import { Badge, Button, Card, CardHeader, PageHeader, QueryError } from '../../components/ui';
 import { useT } from '../../i18n';
 
 interface OverviewPageProps {
@@ -48,6 +55,41 @@ export function OverviewPage({ permissions, onNavigate }: OverviewPageProps) {
     },
   });
 
+  const readyQ = useQuery({
+    queryKey: ['system', 'ready'],
+    retry: false,
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/ready');
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const isHealthy = readyQ.data?.status === 'ok';
+  const apiStatusValue = readyQ.isLoading
+    ? t('Checking…')
+    : readyQ.isError
+      ? t('Offline')
+      : isHealthy
+        ? t('Healthy')
+        : t('Degraded');
+
+  const apiStatusIcon = readyQ.isLoading ? (
+    <IconClock size={18} className="text-ink-muted" />
+  ) : readyQ.isError || !isHealthy ? (
+    <IconAlertTriangle size={18} className="text-danger" />
+  ) : (
+    <IconCheck size={18} className="text-success" />
+  );
+
+  const firstError =
+    (readyQ.isError && readyQ.error) ||
+    (companiesQ.isError && companiesQ.error) ||
+    (customersQ.isError && customersQ.error) ||
+    (vendorsQ.isError && vendorsQ.error) ||
+    null;
+
   const stats = [
     {
       label: t('Companies'),
@@ -66,8 +108,8 @@ export function OverviewPage({ permissions, onNavigate }: OverviewPageProps) {
     },
     {
       label: t('API Status'),
-      value: t('Healthy'),
-      icon: <IconCheck size={18} className="text-success" />,
+      value: apiStatusValue,
+      icon: apiStatusIcon,
     },
   ];
 
@@ -92,6 +134,21 @@ export function OverviewPage({ permissions, onNavigate }: OverviewPageProps) {
         }
       />
 
+      {firstError !== null && (
+        <Card className="mb-5">
+          <QueryError
+            error={firstError}
+            onRetry={() => {
+              if (readyQ.isError) void readyQ.refetch();
+              if (companiesQ.isError) void companiesQ.refetch();
+              if (customersQ.isError) void customersQ.refetch();
+              if (vendorsQ.isError) void vendorsQ.refetch();
+            }}
+            retryLabel={t('Retry')}
+          />
+        </Card>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
         {stats.map((s) => (
           <Card key={s.label} className="p-4">
@@ -108,7 +165,25 @@ export function OverviewPage({ permissions, onNavigate }: OverviewPageProps) {
         <CardHeader
           title="CoreBase Enterprise Workspace"
           subtitle="Private-server modular ERP · PostgreSQL RLS, double-entry accounting, and Azerbaijan tax localization active."
-          action={<Badge tone="success">{t('Active')}</Badge>}
+          action={
+            <Badge
+              tone={
+                readyQ.isLoading
+                  ? 'neutral'
+                  : readyQ.isError || !isHealthy
+                    ? 'danger'
+                    : 'success'
+              }
+            >
+              {readyQ.isLoading
+                ? t('Checking…')
+                : readyQ.isError
+                  ? t('Offline')
+                  : isHealthy
+                    ? t('Active')
+                    : t('Degraded')}
+            </Badge>
+          }
         />
         <div className="p-5 text-sm text-ink-muted space-y-2">
           <p>

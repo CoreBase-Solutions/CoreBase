@@ -1,5 +1,5 @@
 import { IconX } from '@tabler/icons-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -213,6 +213,20 @@ export function QueryError({
 }
 
 let activeModalCount = 0;
+let savedBodyOverflow: string | null = null;
+const modalEscapeStack: symbol[] = [];
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) => {
+    if (el.hidden || el.getAttribute('aria-hidden') === 'true') return false;
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    return true;
+  });
+}
 
 export function Modal({
   title,
@@ -227,31 +241,92 @@ export function Modal({
   size?: 'md' | 'lg' | 'xl';
   children: ReactNode;
 }) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open || typeof document === 'undefined') return;
+
+    const modalToken = Symbol('modal');
+    modalEscapeStack.push(modalToken);
     activeModalCount += 1;
-    const prevOverflow = document.body.style.overflow;
     if (activeModalCount === 1) {
+      savedBodyOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       document.body.classList.add('cb-modal-open');
     }
 
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const dialogEl = dialogRef.current;
+    if (dialogEl && !dialogEl.contains(document.activeElement)) {
+      const focusables = getFocusableElements(dialogEl);
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        dialogEl.focus();
+      }
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
+      if (modalEscapeStack[modalEscapeStack.length - 1] !== modalToken) return;
+
       if (e.key === 'Escape') {
-        onClose();
+        e.preventDefault();
+        e.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        const container = dialogRef.current;
+        if (!container) return;
+        const focusables = getFocusableElements(container);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          container.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (active === first || !container.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !container.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
+
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
       window.removeEventListener('keydown', onKeyDown);
+      const wasTopmost = modalEscapeStack[modalEscapeStack.length - 1] === modalToken;
+      const stackIdx = modalEscapeStack.lastIndexOf(modalToken);
+      if (stackIdx !== -1) {
+        modalEscapeStack.splice(stackIdx, 1);
+      }
       activeModalCount = Math.max(0, activeModalCount - 1);
       if (activeModalCount === 0) {
-        document.body.style.overflow = prevOverflow;
+        document.body.style.overflow = savedBodyOverflow ?? '';
+        savedBodyOverflow = null;
         document.body.classList.remove('cb-modal-open');
       }
+      if (wasTopmost && previouslyFocused && previouslyFocused.isConnected) {
+        previouslyFocused.focus();
+      }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   const maxW = size === 'xl' ? 'max-w-4xl' : size === 'lg' ? 'max-w-3xl' : 'max-w-lg';
@@ -266,7 +341,9 @@ export function Modal({
       }}
     >
       <div
-        className={`cb-modal-dialog w-full ${maxW} max-h-[90vh] flex flex-col rounded-lg bg-surface border border-border shadow-xl`}
+        ref={dialogRef}
+        tabIndex={-1}
+        className={`cb-modal-dialog w-full ${maxW} max-h-[90vh] flex flex-col rounded-lg bg-surface border border-border shadow-xl focus:outline-none`}
       >
         <div className="cb-modal-header flex items-center justify-between px-5 py-3.5 border-b border-border shrink-0">
           <h2 className="text-base font-semibold text-ink">{title}</h2>

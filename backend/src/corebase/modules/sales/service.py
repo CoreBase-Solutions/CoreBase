@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from corebase.core.audit import AuditService
 from corebase.core.errors import ConflictError, NotFoundError
 from corebase.core.models import Company, Party
-from corebase.core.money import MONEY_SCALE, parse_exact_decimal
+from corebase.core.money import MONEY_SCALE, parse_exact_decimal, quantize_currency
 from corebase.core.numbering import allocate_number
 from corebase.core.policy import Actor, PolicyService
 from corebase.modules.sales.models import (
@@ -38,13 +38,14 @@ HUNDRED = Decimal("100")
 
 def _compute_line(
     item: SalesLineInput,
+    currency: str = "AZN",
 ) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal, Decimal]:
     qty = parse_exact_decimal(item.quantity).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
     price = parse_exact_decimal(item.unit_price).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
     tax_rate = parse_exact_decimal(item.tax_rate).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
-    line_sub = (qty * price).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
-    line_tax = (line_sub * tax_rate / HUNDRED).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
-    line_total = (line_sub + line_tax).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
+    line_sub = quantize_currency(qty * price, currency)
+    line_tax = quantize_currency(line_sub * tax_rate / HUNDRED, currency)
+    line_total = quantize_currency(line_sub + line_tax, currency)
     return qty, price, tax_rate, line_sub, line_tax, line_total
 
 
@@ -153,15 +154,20 @@ async def list_quotations(
     session: AsyncSession,
     actor: Actor,
     *,
+    company_id: UUID | None = None,
     status: str | None = None,
     party_id: UUID | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[tuple[SalesQuotation, list[SalesQuotationLine]]], int]:
-    await PolicyService.require(session, actor, "sales.quote.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "sales.quote.read", company_id=company_id
+    )
     limit = max(1, min(limit, MAX_PAGE_LIMIT))
     offset = max(0, offset)
     filters: list[ColumnElement[bool]] = []
+    if allowed_companies is not None:
+        filters.append(SalesQuotation.company_id.in_(allowed_companies))
     if status:
         filters.append(SalesQuotation.status == status)
     if party_id is not None:
@@ -244,7 +250,7 @@ async def create_quotation(
     tax_total = Decimal("0")
     lines: list[SalesQuotationLine] = []
     for idx, line_in in enumerate(data.lines, start=1):
-        qty, price, rate, l_sub, l_tax, l_tot = _compute_line(line_in)
+        qty, price, rate, l_sub, l_tax, l_tot = _compute_line(line_in, quote.currency)
         subtotal += l_sub
         tax_total += l_tax
         row = SalesQuotationLine(
@@ -264,9 +270,9 @@ async def create_quotation(
         session.add(row)
         lines.append(row)
 
-    quote.subtotal = subtotal.quantize(MONEY_SCALE)
-    quote.tax_total = tax_total.quantize(MONEY_SCALE)
-    quote.grand_total = (subtotal + tax_total).quantize(MONEY_SCALE)
+    quote.subtotal = quantize_currency(subtotal, quote.currency)
+    quote.tax_total = quantize_currency(tax_total, quote.currency)
+    quote.grand_total = quantize_currency(subtotal + tax_total, quote.currency)
 
     AuditService.record(
         session,
@@ -315,7 +321,7 @@ async def update_quotation(
         subtotal = Decimal("0")
         tax_total = Decimal("0")
         for idx, line_in in enumerate(data.lines, start=1):
-            qty, price, rate, l_sub, l_tax, l_tot = _compute_line(line_in)
+            qty, price, rate, l_sub, l_tax, l_tot = _compute_line(line_in, quote.currency)
             subtotal += l_sub
             tax_total += l_tax
             session.add(
@@ -334,9 +340,9 @@ async def update_quotation(
                     line_total=l_tot,
                 )
             )
-        quote.subtotal = subtotal.quantize(MONEY_SCALE)
-        quote.tax_total = tax_total.quantize(MONEY_SCALE)
-        quote.grand_total = (subtotal + tax_total).quantize(MONEY_SCALE)
+        quote.subtotal = quantize_currency(subtotal, quote.currency)
+        quote.tax_total = quantize_currency(tax_total, quote.currency)
+        quote.grand_total = quantize_currency(subtotal + tax_total, quote.currency)
 
     quote.version += 1
     AuditService.record(
@@ -441,15 +447,20 @@ async def list_orders(
     session: AsyncSession,
     actor: Actor,
     *,
+    company_id: UUID | None = None,
     status: str | None = None,
     party_id: UUID | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[tuple[SalesOrder, list[SalesOrderLine]]], int]:
-    await PolicyService.require(session, actor, "sales.order.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "sales.order.read", company_id=company_id
+    )
     limit = max(1, min(limit, MAX_PAGE_LIMIT))
     offset = max(0, offset)
     filters: list[ColumnElement[bool]] = []
+    if allowed_companies is not None:
+        filters.append(SalesOrder.company_id.in_(allowed_companies))
     if status:
         filters.append(SalesOrder.status == status)
     if party_id is not None:
@@ -526,7 +537,7 @@ async def create_order(
     tax_total = Decimal("0")
     lines: list[SalesOrderLine] = []
     for idx, line_in in enumerate(data.lines, start=1):
-        qty, price, rate, l_sub, l_tax, l_tot = _compute_line(line_in)
+        qty, price, rate, l_sub, l_tax, l_tot = _compute_line(line_in, order.currency)
         subtotal += l_sub
         tax_total += l_tax
         row = SalesOrderLine(
@@ -546,9 +557,9 @@ async def create_order(
         session.add(row)
         lines.append(row)
 
-    order.subtotal = subtotal.quantize(MONEY_SCALE)
-    order.tax_total = tax_total.quantize(MONEY_SCALE)
-    order.grand_total = (subtotal + tax_total).quantize(MONEY_SCALE)
+    order.subtotal = quantize_currency(subtotal, order.currency)
+    order.tax_total = quantize_currency(tax_total, order.currency)
+    order.grand_total = quantize_currency(subtotal + tax_total, order.currency)
 
     AuditService.record(
         session,
@@ -585,7 +596,7 @@ async def update_order(
         subtotal = Decimal("0")
         tax_total = Decimal("0")
         for idx, line_in in enumerate(data.lines, start=1):
-            qty, price, rate, l_sub, l_tax, l_tot = _compute_line(line_in)
+            qty, price, rate, l_sub, l_tax, l_tot = _compute_line(line_in, order.currency)
             subtotal += l_sub
             tax_total += l_tax
             session.add(
@@ -604,9 +615,9 @@ async def update_order(
                     line_total=l_tot,
                 )
             )
-        order.subtotal = subtotal.quantize(MONEY_SCALE)
-        order.tax_total = tax_total.quantize(MONEY_SCALE)
-        order.grand_total = (subtotal + tax_total).quantize(MONEY_SCALE)
+        order.subtotal = quantize_currency(subtotal, order.currency)
+        order.tax_total = quantize_currency(tax_total, order.currency)
+        order.grand_total = quantize_currency(subtotal + tax_total, order.currency)
 
     order.version += 1
     AuditService.record(

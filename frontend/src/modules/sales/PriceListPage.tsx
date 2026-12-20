@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import { useCompanies, usePartiesLookup } from '../../api/queries';
+import { ConfirmDialog, useConfirm } from '../../components/ConfirmDialog';
 import { formatMoney } from '../../components/money';
 import {
   Alert,
@@ -32,6 +33,7 @@ export function PriceListPage({
 
   const [modalOpen, setModalOpen] = useState(false);
   const [error, setError] = useState('');
+  const confirmArchive = useConfirm<{ id: string; item_code: string; description: string }>();
   const [partyId, setPartyId] = useState('');
   const [itemCode, setItemCode] = useState('');
   const [description, setDescription] = useState('');
@@ -87,6 +89,7 @@ export function PriceListPage({
       void qc.invalidateQueries({ queryKey: ['sales', 'prices'] });
     },
     onError: (err) => setError(extractErrorMessage(err)),
+    onSettled: () => confirmArchive.close(),
   });
 
   const parties = partiesQ.data ?? [];
@@ -168,10 +171,17 @@ export function PriceListPage({
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => archivePrice.mutate(p.id)}
+                          disabled={archivePrice.isPending}
+                          onClick={() =>
+                            confirmArchive.ask({
+                              id: p.id,
+                              item_code: p.item_code,
+                              description: p.description,
+                            })
+                          }
                         >
                           <IconArchive size={14} />
-                          Archive
+                          {t('Archive')}
                         </Button>
                       </td>
                     )}
@@ -239,6 +249,31 @@ export function PriceListPage({
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={confirmArchive.target !== null}
+        title={t('Archive Price')}
+        message={
+          <>
+            {t(
+              'Are you sure you want to archive this price entry? It will no longer apply to new documents.',
+            )}
+            {confirmArchive.target && (
+              <span className="block mt-1 font-medium text-ink">
+                <span className="font-mono">{confirmArchive.target.item_code}</span> ·{' '}
+                {confirmArchive.target.description}
+              </span>
+            )}
+          </>
+        }
+        confirmLabel={t('Archive')}
+        variant="danger"
+        loading={archivePrice.isPending}
+        onCancel={confirmArchive.close}
+        onConfirm={() => {
+          if (confirmArchive.target) archivePrice.mutate(confirmArchive.target.id);
+        }}
+      />
     </div>
   );
 }

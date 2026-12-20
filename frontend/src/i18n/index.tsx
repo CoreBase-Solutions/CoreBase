@@ -418,6 +418,60 @@ export const az: Record<string, string> = {
   'Living / Mo Max': 'Maks. aylıq yaşayış',
   'Admission Criteria': 'Qəbul şərtləri',
   'Add Rule': 'Qayda əlavə et',
+  // Faza 0 status, confirmation dialogs & ledger keys
+  'Checking…': 'Yoxlanılır…',
+  Offline: 'Əlçatmaz',
+  Degraded: 'Qeyri-sabit',
+  'Processing…': 'İcra olunur…',
+  'Confirm Action': 'Əməliyyatı təsdiqlə',
+  'Issue Invoice': 'Fakturanı rəsmiləşdir',
+  'Are you sure you want to issue this invoice? Once issued, it receives a sequential number and can no longer be edited.':
+    'Bu fakturanı rəsmiləşdirmək istədiyinizə əminsiniz? Rəsmiləşdirildikdən sonra ardıcıl nömrə alacaq və artıq redaktə edilə bilməyəcək.',
+  'Void Invoice': 'Fakturanı ləğv et',
+  'Are you sure you want to void this invoice? This action cannot be undone.':
+    'Bu fakturanı ləğv etmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarıla bilməz.',
+  'Issue Credit Note': 'Kredit notu yarat',
+  'Are you sure you want to issue a credit note for this invoice? This action cannot be undone.':
+    'Bu faktura üçün kredit notu yaratmaq istədiyinizə əminsiniz? Bu əməliyyat geri qaytarıla bilməz.',
+  'Post Vendor Bill': 'Təchizatçı fakturasını təsdiqlə',
+  'Are you sure you want to post this vendor bill? Once posted, it cannot be edited.':
+    'Bu təchizatçı fakturasını təsdiqləmək istədiyinizə əminsiniz? Təsdiqləndikdən sonra redaktə edilə bilməz.',
+  'Close Fiscal Period': 'Maliyyə dövrünü bağla',
+  'Are you sure you want to close this fiscal period? No further journal entries can be posted to a closed period.':
+    'Bu maliyyə dövrünü bağlamaq istədiyinizə əminsiniz? Bağlanmış dövrə yeni jurnal qeydləri əlavə edilə bilməz.',
+  'Close Period': 'Dövrü bağla',
+  'Post Journal Entry': 'Jurnal qeydini təsdiqlə',
+  'Are you sure you want to post this journal entry? Posted entries are permanent and cannot be modified.':
+    'Bu jurnal qeydini təsdiqləmək istədiyinizə əminsiniz? Təsdiqlənmiş qeydlər daimidir və dəyişdirilə bilməz.',
+  'Reverse Journal Entry': 'Jurnal qeydini geri çevir',
+  'Are you sure you want to post a compensating reversal for this journal entry? This action cannot be undone.':
+    'Bu jurnal qeydi üçün əks (storno) yazılış təsdiqləmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarıla bilməz.',
+  'Deactivate User': 'İstifadəçini deaktiv et',
+  'Are you sure you want to deactivate this user? They will immediately lose access to the workspace.':
+    'Bu istifadəçini deaktiv etmək istədiyinizə əminsiniz? İş sahəsinə girişi dərhal dayandırılacaq.',
+  'Revoke Role Assignment': 'Rol təyinatını ləğv et',
+  'Are you sure you want to revoke this role assignment? The user will immediately lose the permissions granted by this role.':
+    'Bu rol təyinatını ləğv etmək istədiyinizə əminsiniz? İstifadəçi bu rolun verdiyi icazələri dərhal itirəcək.',
+  Revoke: 'Ləğv et',
+  'Delete Attachment': 'Faylı sil',
+  'Are you sure you want to permanently delete this attachment? This action cannot be undone.':
+    'Bu faylı birdəfəlik silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarıla bilməz.',
+  'Delete Exam Score': 'İmtahan balını sil',
+  'Are you sure you want to delete this exam score? This action cannot be undone.':
+    'Bu imtahan balını silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarıla bilməz.',
+  'Delete Student Document': 'Tələbə sənədini sil',
+  'Are you sure you want to delete this student document? This action cannot be undone.':
+    'Bu tələbə sənədini silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarıla bilməz.',
+  'Archive Price': 'Qiyməti arxivlə',
+  'Are you sure you want to archive this price entry? It will no longer apply to new documents.':
+    'Bu qiymət qeydini arxivləmək istədiyinizə əminsiniz? Yeni sənədlərə artıq tətbiq edilməyəcək.',
+  Archive: 'Arxivlə',
+  'Reverse Stock Document': 'Anbar sənədini geri çevir',
+  'Are you sure you want to reverse this stock document? Compensating stock movements will be posted and cannot be undone.':
+    'Bu anbar sənədini geri çevirmək istədiyinizə əminsiniz? Əks anbar hərəkətləri yaradılacaq və bu əməliyyat geri qaytarıla bilməz.',
+  Reverse: 'Geri çevir',
+  Delta: 'Dəyişiklik',
+  'Balance After': 'Sonrakı qalıq',
 };
 
 export function formatDateForLocale(

@@ -8,7 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.audit import AuditService
-from corebase.core.errors import ValidationError
+from corebase.core.errors import ForbiddenError, ValidationError
+from corebase.core.licensing import current_license
 from corebase.core.models import Permission, TenantModule
 from corebase.core.policy import Actor, PolicyService
 
@@ -38,6 +39,9 @@ async def configure_tenant_module(
     )
     if not module_perms:
         raise ValidationError(f"Unknown module '{key}'.")
+    lic = current_license()
+    if is_enabled and lic.mode == "licensed" and key not in lic.licensed_modules:
+        raise ForbiddenError(f"Module '{key}' is not included in the active server license.")
     requested = sorted(set(consented_permissions))
     invalid = [p for p in requested if p not in module_perms]
     if invalid:

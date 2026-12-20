@@ -1,9 +1,10 @@
-import { IconKey, IconPlus, IconShieldCheck } from '@tabler/icons-react';
+import { IconKey, IconPlus, IconShieldCheck, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import { useCompanies } from '../../api/queries';
+import { ConfirmDialog, useConfirm } from '../../components/ConfirmDialog';
 import {
   Alert,
   Badge,
@@ -37,6 +38,13 @@ export function TeamPage({
   const [resetTarget, setResetTarget] = useState<{ id: string; email: string } | null>(null);
   const [resetPassword, setResetPassword] = useState('');
   const [error, setError] = useState('');
+  const confirmDeactivate = useConfirm<{ id: string; display_name: string; email: string }>();
+  const confirmRevoke = useConfirm<{
+    id: string;
+    roleName: string;
+    scopeType: string;
+    userName: string;
+  }>();
 
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -118,6 +126,7 @@ export function TeamPage({
       void qc.invalidateQueries({ queryKey: ['users'] });
     },
     onError: (err) => setError(extractErrorMessage(err)),
+    onSettled: () => confirmDeactivate.close(),
   });
 
   const adminResetPw = useMutation({
@@ -169,6 +178,21 @@ export function TeamPage({
       setAssignModal(false);
     },
     onError: (err) => setError(extractErrorMessage(err)),
+  });
+
+  const revokeRole = useMutation({
+    mutationFn: async (assignmentId: string) => {
+      const { error: err } = await api.DELETE('/api/v1/role-assignments/{assignment_id}', {
+        params: { path: { assignment_id: assignmentId } },
+      });
+      if (err) throw err;
+    },
+    onSuccess: () => {
+      setError('');
+      void qc.invalidateQueries({ queryKey: ['role-assignments'] });
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+    onSettled: () => confirmRevoke.close(),
   });
 
   const users = usersQ.data ?? [];
@@ -273,11 +297,35 @@ export function TeamPage({
                           {userRoles.length === 0 ? (
                             <Badge>—</Badge>
                           ) : (
-                            userRoles.map((a) => (
-                              <Badge key={a.id} tone="primary">
-                                {roleMap.get(a.role_id) ?? 'Role'} ({a.scope_type})
-                              </Badge>
-                            ))
+                            userRoles.map((a) => {
+                              const rName = roleMap.get(a.role_id) ?? 'Role';
+                              return (
+                                <Badge key={a.id} tone="primary">
+                                  <span>
+                                    {rName} ({a.scope_type})
+                                  </span>
+                                  {canWrite && (
+                                    <button
+                                      type="button"
+                                      disabled={revokeRole.isPending}
+                                      onClick={() =>
+                                        confirmRevoke.ask({
+                                          id: a.id,
+                                          roleName: rName,
+                                          scopeType: a.scope_type,
+                                          userName: u.display_name,
+                                        })
+                                      }
+                                      aria-label={`${t('Revoke')} ${rName}`}
+                                      title={t('Revoke Role Assignment')}
+                                      className="ml-1 inline-flex items-center hover:text-danger disabled:opacity-40 cursor-pointer"
+                                    >
+                                      <IconX size={12} />
+                                    </button>
+                                  )}
+                                </Badge>
+                              );
+                            })
                           )}
                         </div>
                       </td>
@@ -306,9 +354,18 @@ export function TeamPage({
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() =>
-                                  toggleUser.mutate({ id: u.id, isActive: !u.is_active })
-                                }
+                                disabled={toggleUser.isPending}
+                                onClick={() => {
+                                  if (u.is_active) {
+                                    confirmDeactivate.ask({
+                                      id: u.id,
+                                      display_name: u.display_name,
+                                      email: u.email,
+                                    });
+                                  } else {
+                                    toggleUser.mutate({ id: u.id, isActive: true });
+                                  }
+                                }}
                               >
                                 {u.is_active ? t('Deactivate') : t('Activate')}
                               </Button>
@@ -327,6 +384,13 @@ export function TeamPage({
 
       <Card>
         <CardHeader title={t('Roles')} subtitle={`${roles.length} defined`} />
+        {rolesQ.isError && (
+          <QueryError
+            error={rolesQ.error}
+            onRetry={() => void rolesQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
         <div className="divide-y divide-border">
           {roles.map((r) => (
             <div key={r.id} className="px-5 py-3.5 space-y-2">
@@ -517,6 +581,57 @@ export function TeamPage({
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={confirmDeactivate.target !== null}
+        title={t('Deactivate User')}
+        message={
+          <>
+            {t(
+              'Are you sure you want to deactivate this user? They will immediately lose access to the workspace.',
+            )}
+            {confirmDeactivate.target && (
+              <span className="block mt-1 font-medium text-ink">
+                {confirmDeactivate.target.display_name} ({confirmDeactivate.target.email})
+              </span>
+            )}
+          </>
+        }
+        confirmLabel={t('Deactivate')}
+        variant="danger"
+        loading={toggleUser.isPending}
+        onCancel={confirmDeactivate.close}
+        onConfirm={() => {
+          if (confirmDeactivate.target) {
+            toggleUser.mutate({ id: confirmDeactivate.target.id, isActive: false });
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmRevoke.target !== null}
+        title={t('Revoke Role Assignment')}
+        message={
+          <>
+            {t(
+              'Are you sure you want to revoke this role assignment? The user will immediately lose the permissions granted by this role.',
+            )}
+            {confirmRevoke.target && (
+              <span className="block mt-1 font-medium text-ink">
+                {confirmRevoke.target.userName} · {confirmRevoke.target.roleName} (
+                {confirmRevoke.target.scopeType})
+              </span>
+            )}
+          </>
+        }
+        confirmLabel={t('Revoke')}
+        variant="danger"
+        loading={revokeRole.isPending}
+        onCancel={confirmRevoke.close}
+        onConfirm={() => {
+          if (confirmRevoke.target) revokeRole.mutate(confirmRevoke.target.id);
+        }}
+      />
     </div>
   );
 }

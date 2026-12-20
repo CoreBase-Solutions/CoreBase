@@ -104,6 +104,7 @@ async def warehouses_create(
 
 @inventory_router.get("/balances", response_model=PaginatedResponse[StockBalanceOut])
 async def balances_list(
+    company_id: UUID | None = None,
     warehouse_id: UUID | None = None,
     product_id: UUID | None = None,
     search: str | None = Query(default=None, max_length=120),
@@ -115,6 +116,7 @@ async def balances_list(
     rows, total = await service.list_balances(
         session,
         actor,
+        company_id=company_id,
         warehouse_id=warehouse_id,
         product_id=product_id,
         search=search,
@@ -126,6 +128,7 @@ async def balances_list(
 
 @inventory_router.get("/ledger", response_model=PaginatedResponse[LedgerEntryOut])
 async def ledger_list(
+    company_id: UUID | None = None,
     warehouse_id: UUID | None = None,
     product_id: UUID | None = None,
     movement_type: str | None = None,
@@ -137,6 +140,7 @@ async def ledger_list(
     rows, total = await service.list_ledger(
         session,
         actor,
+        company_id=company_id,
         warehouse_id=warehouse_id,
         product_id=product_id,
         movement_type=movement_type,

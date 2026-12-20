@@ -7,6 +7,24 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 MONEY_SCALE = Decimal("0.000001")
 
+_CURRENCY_MINOR_UNITS: dict[str, int] = {
+    "JPY": 0,
+    "KRW": 0,
+    "VND": 0,
+    "KWD": 3,
+    "BHD": 3,
+    "OMR": 3,
+    "JOD": 3,
+}
+
+
+def quantize_currency(amount: Decimal, currency: str = "AZN") -> Decimal:
+    """Round a monetary total/tax/payment to its ISO-4217 minor unit (0.01 for AZN/USD/EUR)
+    using ROUND_HALF_UP, then express at ``MONEY_SCALE`` for NUMERIC(20,6) storage."""
+    minor_digits = _CURRENCY_MINOR_UNITS.get(currency.strip().upper(), 2)
+    step = Decimal(1) / (Decimal(10) ** minor_digits)
+    return amount.quantize(step, rounding=ROUND_HALF_UP).quantize(MONEY_SCALE)
+
 
 def parse_exact_decimal(value: Decimal | int | str) -> Decimal:
     """Convert an exact value to Decimal, strictly rejecting float."""

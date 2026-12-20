@@ -58,7 +58,8 @@ class Settings(BaseSettings):
     )
 
     database_url: str = "postgresql://corebase_app:corebase_dev@127.0.0.1:5432/corebase"
-    database_migrator_url: str = (
+    # Only required for operator CLIs (alembic, provision_client); omitted from runtime app.env
+    database_migrator_url: str | None = (
         "postgresql://corebase_migrator:corebase_dev@127.0.0.1:5432/corebase"
     )
     db_pool_size: int = Field(default=5, ge=1, le=50)
@@ -93,6 +94,10 @@ class Settings(BaseSettings):
 
     @property
     def migrator_sqlalchemy_url(self) -> str:
+        if not self.database_migrator_url:
+            raise RuntimeError(
+                "COREBASE_DATABASE_MIGRATOR_URL is not configured in this runtime environment."
+            )
         return _to_psycopg_url(self.database_migrator_url)
 
 
@@ -129,13 +134,15 @@ def validate_production_settings(settings: Settings | None = None) -> None:
     if not cfg.license_token:
         problems.append("COREBASE_LICENSE_TOKEN must be set in production.")
 
-    for env_name, raw_url in (
-        ("COREBASE_DATABASE_URL", cfg.database_url),
-        ("COREBASE_DATABASE_MIGRATOR_URL", cfg.database_migrator_url),
-    ):
-        parsed = urlparse(raw_url)
-        if not parsed.password or parsed.password == DEFAULT_DEV_DB_PASSWORD:
-            problems.append(f"{env_name} must not use the default development password.")
+    parsed_app = urlparse(cfg.database_url)
+    if not parsed_app.password or parsed_app.password == DEFAULT_DEV_DB_PASSWORD:
+        problems.append("COREBASE_DATABASE_URL must not use the default development password.")
+    if cfg.database_migrator_url:
+        parsed_mig = urlparse(cfg.database_migrator_url)
+        if not parsed_mig.password or parsed_mig.password == DEFAULT_DEV_DB_PASSWORD:
+            problems.append(
+                "COREBASE_DATABASE_MIGRATOR_URL must not use the default development password."
+            )
 
     if problems:
         raise RuntimeError("Invalid production configuration:\n- " + "\n- ".join(problems))

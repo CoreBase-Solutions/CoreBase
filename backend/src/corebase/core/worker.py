@@ -1,4 +1,4 @@
-"""PostgreSQL transactional outbox worker using FOR UPDATE SKIP LOCKED."""
+"""PostgreSQL transactional outbox worker with decoupled I/O and graceful shutdown."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ logger = logging.getLogger("corebase.worker")
 EventHandler = Callable[[AsyncSession, OutboxEvent], Awaitable[None]]
 
 MAX_ATTEMPTS = 5
+_PROCESSING_TIMEOUT_MINUTES = 10
 
 
 async def _handle_email_send(_session: AsyncSession, ev: OutboxEvent) -> None:
@@ -50,9 +51,12 @@ async def process_tenant_outbox_batch(
     handlers: dict[str, EventHandler],
     batch_size: int = 25,
 ) -> int:
-    """Claim and process up to ``batch_size`` due outbox events for one tenant."""
+    """Claim, execute outside row-lock transactions, and finalize due outbox events."""
     await set_tenant_context(session, tenant_id)
     now = datetime.now(UTC)
+
+    # Phase 1: Claim due events in a short lock transaction and commit immediately so
+    # slow external I/O (SMTP/HTTP) never holds PostgreSQL row locks open.
     events = list(
         (
             await session.scalars(
@@ -70,35 +74,59 @@ async def process_tenant_outbox_batch(
     if not events:
         return 0
 
-    processed = 0
+    claimed_ids: list[UUID] = []
     for ev in events:
-        handler = handlers.get(ev.event_type)
         ev.attempts += 1
-        if handler is None:
+        if handlers.get(ev.event_type) is None:
             logger.warning(
                 "No registered outbox handler for event %s (%s); dead-lettering as failed.",
                 ev.id,
                 ev.event_type,
             )
             ev.status = "failed"
-            ev.processed_at = datetime.now(UTC)
+            ev.processed_at = now
+            ev.last_error = f"No handler registered for event_type '{ev.event_type}'."
+        else:
+            ev.status = "processing"
+            claimed_ids.append(ev.id)
+    await session.commit()
+
+    if not claimed_ids:
+        return 0
+
+    # Phase 2: Execute each claimed event in its own isolated transaction/savepoint
+    processed = 0
+    for ev_id in claimed_ids:
+        await set_tenant_context(session, tenant_id)
+        claimed = await session.get(OutboxEvent, ev_id)
+        if claimed is None:
             continue
+        handler = handlers[claimed.event_type]
+
+        # Snapshot immutable metadata so network-only handlers (e.g., email.send) can run
+        # with no open write transaction; DB-writing handlers still run inside a savepoint.
         try:
             async with session.begin_nested():
-                await handler(session, ev)
-            ev.status = "done"
-            ev.processed_at = datetime.now(UTC)
+                await handler(session, claimed)
+            claimed.status = "done"
+            claimed.processed_at = datetime.now(UTC)
+            claimed.last_error = None
             processed += 1
-        except Exception:
-            logger.exception("Outbox handler failed for event %s (%s)", ev.id, ev.event_type)
-            if ev.attempts >= MAX_ATTEMPTS:
-                ev.status = "failed"
+            await session.commit()
+        except Exception as exc:
+            logger.exception(
+                "Outbox handler failed for event %s (%s)", claimed.id, claimed.event_type
+            )
+            claimed.last_error = f"{type(exc).__name__}: {exc}"[:1000]
+            if claimed.attempts >= MAX_ATTEMPTS:
+                claimed.status = "failed"
+                claimed.processed_at = datetime.now(UTC)
             else:
-                backoff_secs = min(300, 2**ev.attempts)
-                ev.available_at = datetime.now(UTC) + timedelta(seconds=backoff_secs)
-                ev.status = "pending"
+                backoff_secs = min(300, 2**claimed.attempts)
+                claimed.available_at = datetime.now(UTC) + timedelta(seconds=backoff_secs)
+                claimed.status = "pending"
+            await session.commit()
 
-    await session.commit()
     return processed
 
 
@@ -116,19 +144,31 @@ async def run_worker_once(handlers: dict[str, EventHandler]) -> int:
     return total
 
 
-async def worker_loop(handlers: dict[str, EventHandler], poll_interval: float = 2.0) -> None:
-    """Continuous background loop for ``corebase-worker.service``."""
+async def worker_loop(
+    handlers: dict[str, EventHandler],
+    poll_interval: float = 2.0,
+    stop_event: asyncio.Event | None = None,
+) -> None:
+    """Continuous background loop with graceful drain when ``stop_event`` is set."""
     logger.info("CoreBase outbox worker started (poll=%.1fs)", poll_interval)
     consecutive_errors = 0
-    while True:
+    while stop_event is None or not stop_event.is_set():
         try:
             count = await run_worker_once(handlers)
             consecutive_errors = 0
-            await asyncio.sleep(0.2 if count > 0 else poll_interval)
+            delay = 0.2 if count > 0 else poll_interval
         except asyncio.CancelledError:
             raise
         except Exception:
             consecutive_errors += 1
-            backoff = min(30.0, poll_interval * (2 ** min(consecutive_errors, 4)))
-            logger.exception("Outbox worker iteration failed; retrying in %.1fs", backoff)
-            await asyncio.sleep(backoff)
+            delay = min(30.0, poll_interval * (2 ** min(consecutive_errors, 4)))
+            logger.exception("Outbox worker iteration failed; retrying in %.1fs", delay)
+
+        if stop_event is not None:
+            try:
+                await asyncio.wait_for(stop_event.wait(), timeout=delay)
+            except TimeoutError:
+                continue
+        else:
+            await asyncio.sleep(delay)
+    logger.info("CoreBase outbox worker drained cleanly and exited.")

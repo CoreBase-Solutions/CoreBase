@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -456,18 +457,21 @@ async def attachments_download(
     attachment_id: UUID,
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
-) -> Response:
-    att, blob = await attachments_service.download_attachment(session, actor, attachment_id)
+) -> StreamingResponse:
+    att, blob_path = await attachments_service.prepare_attachment_stream(
+        session, actor, attachment_id
+    )
     safe_mime = (
         att.content_type
         if att.content_type in attachments_service.SAFE_ATTACHMENT_CONTENT_TYPES
         else "application/octet-stream"
     )
-    return Response(
-        content=blob,
+    return StreamingResponse(
+        attachments_service.stream_blob_chunks(blob_path),
         media_type=safe_mime,
         headers={
             "Content-Disposition": f'attachment; filename="{att.filename}"',
+            "Content-Length": str(att.size_bytes),
             "X-Content-Type-Options": "nosniff",
         },
     )

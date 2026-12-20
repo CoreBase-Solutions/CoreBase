@@ -64,6 +64,32 @@ def get_session_factory(settings: Settings | None = None) -> async_sessionmaker[
     return factory
 
 
+def get_migrator_session_factory(
+    settings: Settings | None = None,
+) -> async_sessionmaker[AsyncSession]:
+    """Session factory for privileged operator CLI provisioning (uses migrator role)."""
+    cfg = settings or get_settings()
+    url = cfg.migrator_sqlalchemy_url
+    factory = _factories.get(url)
+    if factory is None:
+        engine = _engines.get(url)
+        if engine is None:
+            engine = create_async_engine(
+                url,
+                pool_size=2,
+                max_overflow=2,
+                pool_pre_ping=True,
+            )
+            _engines[url] = engine
+        factory = async_sessionmaker(
+            bind=engine,
+            expire_on_commit=False,
+            autoflush=False,
+        )
+        _factories[url] = factory
+    return factory
+
+
 async def dispose_engines() -> None:
     """Dispose all cached async engines (used on shutdown and between tests)."""
     for engine in _engines.values():

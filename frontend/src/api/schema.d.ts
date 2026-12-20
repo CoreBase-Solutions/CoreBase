@@ -1314,7 +1314,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Po Get */
+        get: operations["po_get_api_v1_purchase_orders__order_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1404,6 +1405,41 @@ export interface paths {
         put?: never;
         /** Bills Create */
         post: operations["bills_create_api_v1_purchase_bills_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/bills/{bill_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bills Get */
+        get: operations["bills_get_api_v1_purchase_bills__bill_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Bills Update */
+        patch: operations["bills_update_api_v1_purchase_bills__bill_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/purchase/bills/{bill_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bills Void */
+        post: operations["bills_void_api_v1_purchase_bills__bill_id__void_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2916,6 +2952,11 @@ export interface components {
             iban?: string | null;
             /** Swift */
             swift?: string | null;
+            /**
+             * Require Four Eyes
+             * @default true
+             */
+            require_four_eyes: boolean;
         };
         /** CompanyOut */
         CompanyOut: {
@@ -2944,6 +2985,11 @@ export interface components {
             iban: string | null;
             /** Swift */
             swift: string | null;
+            /**
+             * Require Four Eyes
+             * @default true
+             */
+            require_four_eyes: boolean;
             /** Is Active */
             is_active: boolean;
             /** Version */
@@ -2972,6 +3018,8 @@ export interface components {
             iban?: string | null;
             /** Swift */
             swift?: string | null;
+            /** Require Four Eyes */
+            require_four_eyes?: boolean | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -3050,6 +3098,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** CreditNoteCreate */
+        CreditNoteCreate: {
+            /** Amount */
+            amount?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
         };
         /** CurrencyAgingSummary */
         CurrencyAgingSummary: {
@@ -3428,6 +3485,8 @@ export interface components {
         };
         /** InvoiceFiscalRefUpdate */
         InvoiceFiscalRefUpdate: {
+            /** Version */
+            version?: number | null;
             /** Eqaime Number */
             eqaime_number?: string | null;
             /** Contract Number */
@@ -5690,6 +5749,8 @@ export interface components {
             party_id: string;
             /** Vendor Ref */
             vendor_ref?: string | null;
+            /** Eqaime Number */
+            eqaime_number?: string | null;
             /**
              * Currency
              * @default AZN
@@ -5727,6 +5788,8 @@ export interface components {
             bill_number: string | null;
             /** Vendor Ref */
             vendor_ref: string | null;
+            /** Eqaime Number */
+            eqaime_number?: string | null;
             /** Currency */
             currency: string;
             /** Status */
@@ -5758,6 +5821,21 @@ export interface components {
             lines?: components["schemas"]["PurchaseLineOut"][];
             /** Payments */
             payments?: components["schemas"]["SupplierPaymentOut"][];
+        };
+        /** VendorBillUpdate */
+        VendorBillUpdate: {
+            /** Version */
+            version: number;
+            /** Vendor Ref */
+            vendor_ref?: string | null;
+            /** Eqaime Number */
+            eqaime_number?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["PurchaseLineInput"][] | null;
         };
         /** WarehouseCreate */
         WarehouseCreate: {
@@ -7408,6 +7486,7 @@ export interface operations {
     quotations_list_api_v1_sales_quotations_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 status?: string | null;
                 party_id?: string | null;
                 limit?: number;
@@ -7572,6 +7651,7 @@ export interface operations {
     orders_list_api_v1_sales_orders_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 status?: string | null;
                 party_id?: string | null;
                 limit?: number;
@@ -7797,7 +7877,9 @@ export interface operations {
     };
     invoices_summary_api_v1_invoicing_summary_get: {
         parameters: {
-            query?: never;
+            query?: {
+                company_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7813,11 +7895,21 @@ export interface operations {
                     "application/json": components["schemas"]["CurrencyAgingSummary"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     payments_ledger_list_api_v1_invoicing_payments_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 method?: string | null;
                 limit?: number;
                 offset?: number;
@@ -7851,6 +7943,7 @@ export interface operations {
     receivables_aging_report_api_v1_invoicing_aging_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 as_of?: string | null;
             };
             header?: never;
@@ -7882,6 +7975,7 @@ export interface operations {
     invoices_list_api_v1_invoicing_invoices_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 status?: string | null;
                 party_id?: string | null;
                 doc_type?: string | null;
@@ -8154,7 +8248,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreditNoteCreate"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -8179,6 +8277,7 @@ export interface operations {
     export_invoices_xlsx_api_v1_exports_invoices_xlsx_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 status?: string | null;
             };
             header?: never;
@@ -8210,6 +8309,7 @@ export interface operations {
     export_aging_xlsx_api_v1_exports_aging_xlsx_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 as_of?: string | null;
             };
             header?: never;
@@ -8240,7 +8340,9 @@ export interface operations {
     };
     preview_bank_statement_matches_api_v1_invoicing_bank_statement_preview_post: {
         parameters: {
-            query?: never;
+            query?: {
+                company_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8440,6 +8542,7 @@ export interface operations {
     balances_list_api_v1_inventory_balances_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 warehouse_id?: string | null;
                 product_id?: string | null;
                 search?: string | null;
@@ -8475,6 +8578,7 @@ export interface operations {
     ledger_list_api_v1_inventory_ledger_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 warehouse_id?: string | null;
                 product_id?: string | null;
                 movement_type?: string | null;
@@ -8704,6 +8808,7 @@ export interface operations {
     export_stock_xlsx_api_v1_exports_stock_xlsx_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 warehouse_id?: string | null;
             };
             header?: never;
@@ -8805,6 +8910,7 @@ export interface operations {
     po_list_api_v1_purchase_orders_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 status?: string | null;
                 party_id?: string | null;
                 limit?: number;
@@ -8851,6 +8957,37 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    po_get_api_v1_purchase_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9035,6 +9172,7 @@ export interface operations {
     bills_list_api_v1_purchase_bills_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 status?: string | null;
                 limit?: number;
                 offset?: number;
@@ -9080,6 +9218,103 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorBillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bills_get_api_v1_purchase_bills__bill_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorBillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bills_update_api_v1_purchase_bills__bill_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorBillUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorBillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bills_void_api_v1_purchase_bills__bill_id__void_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9820,6 +10055,7 @@ export interface operations {
     list_students_api_v1_education_students_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 stage?: string | null;
                 search?: string | null;
                 limit?: number;
@@ -10340,6 +10576,7 @@ export interface operations {
     list_applications_api_v1_education_applications_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 state?: string | null;
                 student_id?: string | null;
                 limit?: number;
@@ -10504,6 +10741,7 @@ export interface operations {
     list_courses_api_v1_education_courses_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 category?: string | null;
                 search?: string | null;
                 limit?: number;
@@ -10571,6 +10809,7 @@ export interface operations {
     list_cohorts_api_v1_education_cohorts_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 course_id?: string | null;
                 status?: string | null;
                 limit?: number;
@@ -10638,6 +10877,7 @@ export interface operations {
     list_enrollments_api_v1_education_enrollments_get: {
         parameters: {
             query?: {
+                company_id?: string | null;
                 cohort_id?: string | null;
                 student_id?: string | null;
                 limit?: number;

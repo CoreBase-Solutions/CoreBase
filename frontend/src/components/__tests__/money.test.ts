@@ -8,6 +8,7 @@ import {
   isZeroDecimal,
   mulDecimals,
   subDecimals,
+  sumByCurrency,
   sumDecimals,
   toFixedDecimal,
 } from '../money';
@@ -44,5 +45,26 @@ describe('money exact decimal helpers', () => {
     expect(isPositiveDecimal('-5')).toBe(false);
     expect(formatMoney('12345.6', 'AZN')).toBe('12,345.60 AZN');
     expect(formatDecimal('12.345600')).toBe('12.3456');
+  });
+
+  it('groups and sums amounts separately per currency without mixing currencies', () => {
+    const invoices = [
+      { amount_due: '100.10', currency: 'AZN' },
+      { amount_due: '50.25', currency: 'USD' },
+      { amount_due: '200.20', currency: 'azn' },
+      { amount_due: '19.75', currency: 'USD' },
+      { amount_due: '10.00', currency: 'EUR' },
+    ];
+    expect(
+      sumByCurrency(
+        invoices,
+        (i) => i.amount_due,
+        (i) => i.currency,
+      ),
+    ).toEqual([
+      { currency: 'AZN', total: '300.30' },
+      { currency: 'USD', total: '70.00' },
+      { currency: 'EUR', total: '10.00' },
+    ]);
   });
 });

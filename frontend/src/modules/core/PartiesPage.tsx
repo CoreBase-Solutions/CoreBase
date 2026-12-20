@@ -6,7 +6,7 @@ import { api, extractErrorMessage } from '../../api/client';
 import type { components } from '../../api/schema';
 import { DocumentChatter } from '../../components/DocumentChatter';
 import { SmartButton } from '../../components/StatusBar';
-import { formatMoney, sumDecimals, toFixedDecimal } from '../../components/money';
+import { formatMoney, sumByCurrency, toFixedDecimal } from '../../components/money';
 import {
   Alert,
   Badge,
@@ -18,6 +18,7 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  QueryError,
   Select,
 } from '../../components/ui';
 import { useDebouncedValue } from '../../components/useDebouncedValue';
@@ -252,12 +253,14 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
         </div>
 
         {listQ.isError && (
-          <div className="p-4">
-            <Alert>{extractErrorMessage(listQ.error)}</Alert>
-          </div>
+          <QueryError
+            error={listQ.error}
+            onRetry={() => void listQ.refetch()}
+            retryLabel={t('Retry')}
+          />
         )}
 
-        {items.length === 0 && !listQ.isLoading ? (
+        {items.length === 0 && !listQ.isLoading && !listQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">
@@ -432,13 +435,30 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
           const dealsTotal = partyDealsQ.data?.total ?? 0;
           const invItems = partyInvoicesQ.data?.items ?? [];
           const invTotal = partyInvoicesQ.data?.total ?? 0;
-          const openDue = sumDecimals(
-            invItems
-              .filter((i) => i.status === 'issued' || i.status === 'partially_paid')
-              .map((i) => i.amount_due),
+          const openInvoices = invItems.filter(
+            (i) => i.status === 'issued' || i.status === 'partially_paid',
+          );
+          const openByCurrency = sumByCurrency(
+            openInvoices,
+            (i) => i.amount_due,
+            (i) => i.currency,
           );
           return (
             <div className="space-y-4 text-sm">
+              {partyDealsQ.isError && (
+                <QueryError
+                  error={partyDealsQ.error}
+                  onRetry={() => void partyDealsQ.refetch()}
+                  retryLabel={t('Retry')}
+                />
+              )}
+              {partyInvoicesQ.isError && (
+                <QueryError
+                  error={partyInvoicesQ.error}
+                  onRetry={() => void partyInvoicesQ.refetch()}
+                  retryLabel={t('Retry')}
+                />
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                 <div className="flex flex-wrap gap-1.5">
                   {profileParty.is_customer && <Badge tone="primary">{t('Customers')}</Badge>}
@@ -456,7 +476,22 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
                   {permissions.includes('invoicing.invoice.read') && (
                     <SmartButton
                       icon={<IconFileInvoice size={16} />}
-                      value={`${invTotal} · ${formatMoney(toFixedDecimal(openDue, 2), invItems[0]?.currency ?? 'AZN')}`}
+                      value={
+                        openByCurrency.length === 0 ? (
+                          `${invTotal} · 0.00`
+                        ) : openByCurrency.length === 1 ? (
+                          `${invTotal} · ${formatMoney(toFixedDecimal(openByCurrency[0].total, 2), openByCurrency[0].currency)}`
+                        ) : (
+                          <span className="flex flex-wrap items-center gap-1">
+                            <span>{invTotal}</span>
+                            {openByCurrency.map((entry) => (
+                              <Badge key={entry.currency} tone="primary">
+                                {formatMoney(toFixedDecimal(entry.total, 2), entry.currency)}
+                              </Badge>
+                            ))}
+                          </span>
+                        )
+                      }
                       label={t('Open Balance')}
                     />
                   )}

@@ -4,7 +4,8 @@ import { useState } from 'react';
 import type { ChangeEvent, DragEvent } from 'react';
 import { api, extractErrorMessage, postMultipart } from '../api/client';
 import type { components } from '../api/schema';
-import { Alert, Button } from './ui';
+import { Alert, Button, QueryError } from './ui';
+import { ConfirmDialog, useConfirm } from './ConfirmDialog';
 import { useT } from '../i18n';
 
 type AttachmentOut = components['schemas']['AttachmentOut'];
@@ -28,6 +29,7 @@ export function AttachmentsPanel({
   const qc = useQueryClient();
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
+  const confirmDelete = useConfirm<AttachmentOut>();
 
   const listQ = useQuery({
     queryKey: ['attachments', resourceType, resourceId],
@@ -67,6 +69,7 @@ export function AttachmentsPanel({
       qc.invalidateQueries({ queryKey: ['attachments', resourceType, resourceId] });
     },
     onError: (err) => setError(extractErrorMessage(err)),
+    onSettled: () => confirmDelete.close(),
   });
 
   function onFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -143,7 +146,15 @@ export function AttachmentsPanel({
 
       {error && <Alert>{error}</Alert>}
 
-      {items.length === 0 ? (
+      {listQ.isError && (
+        <QueryError
+          error={listQ.error}
+          onRetry={() => void listQ.refetch()}
+          retryLabel={t('Retry')}
+        />
+      )}
+
+      {items.length === 0 && !listQ.isLoading && !listQ.isError ? (
         <div className="text-xs text-ink-muted">{t('No attachments yet.')}</div>
       ) : (
         <div className="divide-y divide-border rounded-md border border-border">
@@ -172,8 +183,8 @@ export function AttachmentsPanel({
                     size="sm"
                     variant="ghost"
                     disabled={deleteMut.isPending}
-                    onClick={() => deleteMut.mutate(att.id)}
-                    title="Delete"
+                    onClick={() => confirmDelete.ask(att)}
+                    title={t('Delete')}
                   >
                     <IconTrash size={14} />
                   </Button>
@@ -183,6 +194,28 @@ export function AttachmentsPanel({
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmDelete.target !== null}
+        title={t('Delete Attachment')}
+        message={
+          <>
+            {t('Are you sure you want to permanently delete this attachment? This action cannot be undone.')}
+            {confirmDelete.target && (
+              <span className="block mt-1 font-medium text-ink">
+                {confirmDelete.target.filename}
+              </span>
+            )}
+          </>
+        }
+        confirmLabel={t('Delete')}
+        variant="danger"
+        loading={deleteMut.isPending}
+        onCancel={confirmDelete.close}
+        onConfirm={() => {
+          if (confirmDelete.target) deleteMut.mutate(confirmDelete.target.id);
+        }}
+      />
     </div>
   );
 }

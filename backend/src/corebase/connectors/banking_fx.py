@@ -178,12 +178,15 @@ def _pick(row: dict[str, str], keys: tuple[str, ...]) -> str:
     response_model=list[BankStatementMatchOut],
 )
 async def preview_bank_statement_matches(
+    company_id: UUID | None = None,
     file: UploadFile = File(...),
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> list[BankStatementMatchOut]:
     """Parse ABB/Kapital/PASHA Bank CSV statements and suggest matches against open invoices."""
-    await PolicyService.require(session, actor, "invoicing.invoice.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "invoicing.invoice.read", company_id=company_id
+    )
     raw = await read_upload_limited(file, max_bytes=_MAX_BANK_CSV_BYTES, label="Bank statement CSV")
     if not raw:
         raise ValidationError("Bank statement CSV file is empty.")
@@ -196,17 +199,14 @@ async def preview_bank_statement_matches(
     delim = ";" if first_line.count(";") > first_line.count(",") else ","
     reader = csv.DictReader(io.StringIO(text_data), delimiter=delim)
 
-    open_invoices = list(
-        (
-            await session.scalars(
-                select(Invoice).where(
-                    Invoice.doc_type == "invoice",
-                    Invoice.status.in_(("issued", "partially_paid")),
-                    Invoice.amount_due > Decimal("0"),
-                )
-            )
-        ).all()
-    )
+    inv_filters = [
+        Invoice.doc_type == "invoice",
+        Invoice.status.in_(("issued", "partially_paid")),
+        Invoice.amount_due > Decimal("0"),
+    ]
+    if allowed_companies is not None:
+        inv_filters.append(Invoice.company_id.in_(allowed_companies))
+    open_invoices = list((await session.scalars(select(Invoice).where(*inv_filters))).all())
     can_parties = await PolicyService.can(session, actor, "core.party.read")
     inv_party_ids = {inv.party_id for inv in open_invoices}
     parties = (

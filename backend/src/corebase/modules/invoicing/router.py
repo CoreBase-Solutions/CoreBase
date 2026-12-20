@@ -15,6 +15,7 @@ from corebase.core.schemas import PaginatedResponse
 from corebase.modules.invoicing import service
 from corebase.modules.invoicing.models import Invoice, InvoiceLine, Payment
 from corebase.modules.invoicing.schemas import (
+    CreditNoteCreate,
     CurrencyAgingSummary,
     CustomerAgingRow,
     InvoiceCreate,
@@ -39,14 +40,16 @@ def _invoice_out(inv: Invoice, lines: list[InvoiceLine], payments: list[Payment]
 
 @invoicing_router.get("/summary", response_model=list[CurrencyAgingSummary])
 async def invoices_summary(
+    company_id: UUID | None = None,
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> list[CurrencyAgingSummary]:
-    return await service.unpaid_summary_by_currency(session, actor)
+    return await service.unpaid_summary_by_currency(session, actor, company_id=company_id)
 
 
 @invoicing_router.get("/payments", response_model=PaginatedResponse[PaymentLedgerRow])
 async def payments_ledger_list(
+    company_id: UUID | None = None,
     method: str | None = None,
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -54,22 +57,24 @@ async def payments_ledger_list(
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[PaymentLedgerRow]:
     rows, total = await service.list_payments_ledger(
-        session, actor, method=method, limit=limit, offset=offset
+        session, actor, company_id=company_id, method=method, limit=limit, offset=offset
     )
     return PaginatedResponse(items=rows, total=total, limit=limit, offset=offset)
 
 
 @invoicing_router.get("/aging", response_model=list[CustomerAgingRow])
 async def receivables_aging_report(
+    company_id: UUID | None = None,
     as_of: date | None = None,
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> list[CustomerAgingRow]:
-    return await service.receivables_aging(session, actor, as_of=as_of)
+    return await service.receivables_aging(session, actor, company_id=company_id, as_of=as_of)
 
 
 @invoicing_router.get("/invoices", response_model=PaginatedResponse[InvoiceOut])
 async def invoices_list(
+    company_id: UUID | None = None,
     inv_status: str | None = Query(default=None, alias="status"),
     party_id: UUID | None = None,
     doc_type: str | None = None,
@@ -81,6 +86,7 @@ async def invoices_list(
     rows, total = await service.list_invoices(
         session,
         actor,
+        company_id=company_id,
         status=inv_status,
         party_id=party_id,
         doc_type=doc_type,
@@ -133,14 +139,7 @@ async def invoices_update_fiscal_ref(
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> InvoiceOut:
-    inv, lines, payments = await service.update_invoice_fiscal_ref(
-        session,
-        actor,
-        invoice_id,
-        eqaime_number=body.eqaime_number,
-        contract_number=body.contract_number,
-        contract_date=body.contract_date,
-    )
+    inv, lines, payments = await service.update_invoice_fiscal_ref(session, actor, invoice_id, body)
     return _invoice_out(inv, lines, payments)
 
 
@@ -186,8 +185,9 @@ async def invoices_record_payment(
 )
 async def invoices_credit_note(
     invoice_id: UUID,
+    body: CreditNoteCreate | None = None,
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> InvoiceOut:
-    cn, lines = await service.issue_credit_note(session, actor, invoice_id)
+    cn, lines = await service.issue_credit_note(session, actor, invoice_id, body)
     return _invoice_out(cn, lines, [])

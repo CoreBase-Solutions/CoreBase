@@ -98,9 +98,26 @@ class InvoiceUpdate(StrictInput):
 
 
 class InvoiceFiscalRefUpdate(StrictInput):
+    version: int | None = Field(default=None, ge=1)
     eqaime_number: str | None = Field(default=None, max_length=64)
     contract_number: str | None = Field(default=None, max_length=64)
     contract_date: date | None = None
+
+
+class CreditNoteCreate(StrictInput):
+    amount: str | None = None
+    reason: str | None = Field(default=None, max_length=500)
+    idempotency_key: str | None = Field(default=None, max_length=120)
+
+    @field_validator("amount")
+    @classmethod
+    def _v_cn_amount(cls, v: str | None) -> str | None:
+        if v is None or not v.strip():
+            return None
+        dec = parse_exact_decimal(v)
+        if dec <= 0:
+            raise ValueError("Credit note amount must be positive.")
+        return format(dec, "f")
 
 
 class PaymentCreate(StrictInput):

@@ -161,31 +161,60 @@ async def invoice_to_journal_draft(
     if inv.grand_total <= Decimal("0"):
         raise ConflictError("Cannot create a zero-value journal entry.")
 
-    lines: list[JournalLineInput] = [
-        JournalLineInput(
-            account_id=body.ar_account_id,
-            description=f"AR for {inv.invoice_number}",
-            debit=format(inv.grand_total, "f"),
-            credit="0",
-        ),
-        JournalLineInput(
-            account_id=body.revenue_account_id,
-            description=f"Revenue for {inv.invoice_number}",
-            debit="0",
-            credit=format(inv.subtotal, "f"),
-        ),
-    ]
-    if inv.tax_total > Decimal("0"):
-        if body.tax_account_id is None:
-            raise ConflictError("tax_account_id is required when the invoice includes tax.")
-        lines.append(
+    is_credit_note = inv.doc_type == "credit_note"
+    if is_credit_note:
+        # Credit note reverses revenue & output VAT (Debit Revenue + VAT, Credit AR)
+        lines = [
             JournalLineInput(
-                account_id=body.tax_account_id,
-                description=f"Output tax for {inv.invoice_number}",
+                account_id=body.revenue_account_id,
+                description=f"Revenue reversal for {inv.invoice_number}",
+                debit=format(inv.subtotal, "f"),
+                credit="0",
+            ),
+            JournalLineInput(
+                account_id=body.ar_account_id,
+                description=f"AR credit for {inv.invoice_number}",
                 debit="0",
-                credit=format(inv.tax_total, "f"),
+                credit=format(inv.grand_total, "f"),
+            ),
+        ]
+        if inv.tax_total > Decimal("0"):
+            if body.tax_account_id is None:
+                raise ConflictError("tax_account_id is required when the credit note includes tax.")
+            lines.append(
+                JournalLineInput(
+                    account_id=body.tax_account_id,
+                    description=f"Output tax reversal for {inv.invoice_number}",
+                    debit=format(inv.tax_total, "f"),
+                    credit="0",
+                )
             )
-        )
+    else:
+        lines = [
+            JournalLineInput(
+                account_id=body.ar_account_id,
+                description=f"AR for {inv.invoice_number}",
+                debit=format(inv.grand_total, "f"),
+                credit="0",
+            ),
+            JournalLineInput(
+                account_id=body.revenue_account_id,
+                description=f"Revenue for {inv.invoice_number}",
+                debit="0",
+                credit=format(inv.subtotal, "f"),
+            ),
+        ]
+        if inv.tax_total > Decimal("0"):
+            if body.tax_account_id is None:
+                raise ConflictError("tax_account_id is required when the invoice includes tax.")
+            lines.append(
+                JournalLineInput(
+                    account_id=body.tax_account_id,
+                    description=f"Output tax for {inv.invoice_number}",
+                    debit="0",
+                    credit=format(inv.tax_total, "f"),
+                )
+            )
 
     entry_in = JournalEntryCreate(
         company_id=inv.company_id,

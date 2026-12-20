@@ -2528,6 +2528,23 @@
         "operationId": "quotations_list_api_v1_sales_quotations_get",
         "parameters": [
           {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
             "name": "status",
             "in": "query",
             "required": false,
@@ -2792,6 +2809,23 @@
         "summary": "Orders List",
         "operationId": "orders_list_api_v1_sales_orders_get",
         "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
           {
             "name": "status",
             "in": "query",
@@ -3142,17 +3176,46 @@
         ],
         "summary": "Invoices Summary",
         "operationId": "invoices_summary_api_v1_invoicing_summary_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/CurrencyAgingSummary"
                   },
-                  "type": "array",
                   "title": "Response Invoices Summary Api V1 Invoicing Summary Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3168,6 +3231,23 @@
         "summary": "Payments Ledger List",
         "operationId": "payments_ledger_list_api_v1_invoicing_payments_get",
         "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
           {
             "name": "method",
             "in": "query",
@@ -3241,6 +3321,23 @@
         "operationId": "receivables_aging_report_api_v1_invoicing_aging_get",
         "parameters": [
           {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
             "name": "as_of",
             "in": "query",
             "required": false,
@@ -3294,6 +3391,23 @@
         "summary": "Invoices List",
         "operationId": "invoices_list_api_v1_invoicing_invoices_get",
         "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
           {
             "name": "status",
             "in": "query",
@@ -3735,6 +3849,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CreditNoteCreate"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Successful Response",
@@ -3767,6 +3898,23 @@
         "summary": "Export Invoices Xlsx",
         "operationId": "export_invoices_xlsx_api_v1_exports_invoices_xlsx_get",
         "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
           {
             "name": "status",
             "in": "query",
@@ -3815,6 +3963,23 @@
         "operationId": "export_aging_xlsx_api_v1_exports_aging_xlsx_get",
         "parameters": [
           {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
             "name": "as_of",
             "in": "query",
             "required": false,
@@ -3862,15 +4027,34 @@
         "summary": "Preview Bank Statement Matches",
         "description": "Parse ABB/Kapital/PASHA Bank CSV statements and suggest matches against open invoices.",
         "operationId": "preview_bank_statement_matches_api_v1_invoicing_bank_statement_preview_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_preview_bank_statement_matches_api_v1_invoicing_bank_statement_preview_post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -3878,10 +4062,10 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/BankStatementMatchOut"
                   },
-                  "type": "array",
                   "title": "Response Preview Bank Statement Matches Api V1 Invoicing Bank Statement Preview Post"
                 }
               }
@@ -4177,6 +4361,23 @@
         "operationId": "balances_list_api_v1_inventory_balances_get",
         "parameters": [
           {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
             "name": "warehouse_id",
             "in": "query",
             "required": false,
@@ -4283,6 +4484,23 @@
         "summary": "Ledger List",
         "operationId": "ledger_list_api_v1_inventory_ledger_get",
         "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
           {
             "name": "warehouse_id",
             "in": "query",
@@ -4631,6 +4849,23 @@
         "operationId": "export_stock_xlsx_api_v1_exports_stock_xlsx_get",
         "parameters": [
           {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
             "name": "warehouse_id",
             "in": "query",
             "required": false,
@@ -4785,6 +5020,23 @@
         "operationId": "po_list_api_v1_purchase_orders_get",
         "parameters": [
           {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
             "name": "status",
             "in": "query",
             "required": false,
@@ -4905,6 +5157,47 @@
       }
     },
     "/api/v1/purchase/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "purchase"
+        ],
+        "summary": "Po Get",
+        "operationId": "po_get_api_v1_purchase_orders__order_id__get",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "patch": {
         "tags": [
           "purchase"
@@ -5155,6 +5448,23 @@
         "operationId": "bills_list_api_v1_purchase_bills_get",
         "parameters": [
           {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
             "name": "status",
             "in": "query",
             "required": false,
@@ -5235,6 +5545,143 @@
         },
         "responses": {
           "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorBillOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase/bills/{bill_id}": {
+      "get": {
+        "tags": [
+          "purchase"
+        ],
+        "summary": "Bills Get",
+        "operationId": "bills_get_api_v1_purchase_bills__bill_id__get",
+        "parameters": [
+          {
+            "name": "bill_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Bill Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorBillOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "purchase"
+        ],
+        "summary": "Bills Update",
+        "operationId": "bills_update_api_v1_purchase_bills__bill_id__patch",
+        "parameters": [
+          {
+            "name": "bill_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Bill Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendorBillUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorBillOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase/bills/{bill_id}/void": {
+      "post": {
+        "tags": [
+          "purchase"
+        ],
+        "summary": "Bills Void",
+        "operationId": "bills_void_api_v1_purchase_bills__bill_id__void_post",
+        "parameters": [
+          {
+            "name": "bill_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Bill Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -6539,6 +6986,23 @@
         "operationId": "list_students_api_v1_education_students_get",
         "parameters": [
           {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
             "name": "stage",
             "in": "query",
             "required": false,
@@ -7419,6 +7883,23 @@
         "operationId": "list_applications_api_v1_education_applications_get",
         "parameters": [
           {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
             "name": "state",
             "in": "query",
             "required": false,
@@ -7684,6 +8165,23 @@
         "operationId": "list_courses_api_v1_education_courses_get",
         "parameters": [
           {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
             "name": "category",
             "in": "query",
             "required": false,
@@ -7814,6 +8312,23 @@
         "summary": "List Cohorts",
         "operationId": "list_cohorts_api_v1_education_cohorts_get",
         "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
           {
             "name": "course_id",
             "in": "query",
@@ -7946,6 +8461,23 @@
         "summary": "List Enrollments",
         "operationId": "list_enrollments_api_v1_education_enrollments_get",
         "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
           {
             "name": "cohort_id",
             "in": "query",
@@ -10385,6 +10917,11 @@
               }
             ],
             "title": "Swift"
+          },
+          "require_four_eyes": {
+            "type": "boolean",
+            "title": "Require Four Eyes",
+            "default": true
           }
         },
         "additionalProperties": false,
@@ -10476,6 +11013,11 @@
               }
             ],
             "title": "Swift"
+          },
+          "require_four_eyes": {
+            "type": "boolean",
+            "title": "Require Four Eyes",
+            "default": true
           },
           "is_active": {
             "type": "boolean",
@@ -10605,6 +11147,17 @@
               }
             ],
             "title": "Swift"
+          },
+          "require_four_eyes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Require Four Eyes"
           },
           "is_active": {
             "anyOf": [
@@ -10782,6 +11335,48 @@
           "created_at"
         ],
         "title": "CourseOut"
+      },
+      "CreditNoteCreate": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CreditNoteCreate"
       },
       "CurrencyAgingSummary": {
         "properties": {
@@ -11730,6 +12325,18 @@
       },
       "InvoiceFiscalRefUpdate": {
         "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
           "eqaime_number": {
             "anyOf": [
               {
@@ -18124,6 +18731,18 @@
             ],
             "title": "Vendor Ref"
           },
+          "eqaime_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eqaime Number"
+          },
           "currency": {
             "type": "string",
             "maxLength": 3,
@@ -18237,6 +18856,17 @@
             ],
             "title": "Vendor Ref"
           },
+          "eqaime_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eqaime Number"
+          },
           "currency": {
             "type": "string",
             "title": "Currency"
@@ -18346,6 +18976,85 @@
           "created_at"
         ],
         "title": "VendorBillOut"
+      },
+      "VendorBillUpdate": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "vendor_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Ref"
+          },
+          "eqaime_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eqaime Number"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "lines": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PurchaseLineInput"
+                },
+                "type": "array",
+                "maxItems": 200,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "VendorBillUpdate"
       },
       "WarehouseCreate": {
         "properties": {

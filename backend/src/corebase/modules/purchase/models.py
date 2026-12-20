@@ -142,6 +142,7 @@ class PurchaseBill(Base):
     source_order_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     bill_number: Mapped[str | None] = mapped_column(String(48), nullable=True)
     vendor_ref: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    eqaime_number: Mapped[str | None] = mapped_column(String(64), nullable=True)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="AZN")
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="draft")
     bill_date: Mapped[date | None] = mapped_column(Date, nullable=True)

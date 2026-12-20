@@ -138,10 +138,12 @@ async def update_product(
 async def list_warehouses(
     session: AsyncSession, actor: Actor, *, company_id: UUID | None = None
 ) -> list[Warehouse]:
-    await PolicyService.require(session, actor, "inventory.stock.read", company_id=company_id)
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "inventory.stock.read", company_id=company_id
+    )
     stmt = select(Warehouse)
-    if company_id is not None:
-        stmt = stmt.where(Warehouse.company_id == company_id)
+    if allowed_companies is not None:
+        stmt = stmt.where(Warehouse.company_id.in_(allowed_companies))
     return list((await session.scalars(stmt.order_by(Warehouse.code.asc()))).all())
 
 
@@ -634,17 +636,23 @@ async def list_balances(
     session: AsyncSession,
     actor: Actor,
     *,
+    company_id: UUID | None = None,
     warehouse_id: UUID | None = None,
     product_id: UUID | None = None,
     search: str | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[StockBalanceOut], int]:
-    await PolicyService.require(session, actor, "inventory.stock.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "inventory.stock.read", company_id=company_id
+    )
     limit = max(1, min(limit, MAX_PAGE_LIMIT))
     offset = max(0, offset)
 
     filters: list[ColumnElement[bool]] = []
+    if allowed_companies is not None:
+        allowed_whs = select(Warehouse.id).where(Warehouse.company_id.in_(allowed_companies))
+        filters.append(StockBalance.warehouse_id.in_(allowed_whs))
     if warehouse_id is not None:
         filters.append(StockBalance.warehouse_id == warehouse_id)
     if product_id is not None:
@@ -705,17 +713,23 @@ async def list_ledger(
     session: AsyncSession,
     actor: Actor,
     *,
+    company_id: UUID | None = None,
     warehouse_id: UUID | None = None,
     product_id: UUID | None = None,
     movement_type: str | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[StockLedgerEntry], int]:
-    await PolicyService.require(session, actor, "inventory.stock.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "inventory.stock.read", company_id=company_id
+    )
     limit = max(1, min(limit, MAX_PAGE_LIMIT))
     offset = max(0, offset)
 
     filters: list[ColumnElement[bool]] = []
+    if allowed_companies is not None:
+        allowed_whs = select(Warehouse.id).where(Warehouse.company_id.in_(allowed_companies))
+        filters.append(StockLedgerEntry.warehouse_id.in_(allowed_whs))
     if warehouse_id is not None:
         filters.append(StockLedgerEntry.warehouse_id == warehouse_id)
     if product_id is not None:

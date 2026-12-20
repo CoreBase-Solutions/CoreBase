@@ -80,6 +80,7 @@ class Company(Base):
     bank_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
     iban: Mapped[str | None] = mapped_column(String(64), nullable=True)
     swift: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    require_four_eyes: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(
@@ -378,6 +379,7 @@ class OutboxEvent(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class Approval(Base):
@@ -438,6 +440,7 @@ class Attachment(Base):
 
     __tablename__ = "core_attachments"
     __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_core_attachments_tenant_id"),
         CheckConstraint("size_bytes >= 0", name="ck_core_attachments_size"),
         ForeignKeyConstraint(
             ["tenant_id", "uploaded_by"],

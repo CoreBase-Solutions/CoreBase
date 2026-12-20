@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { api } from '../api/client';
 import { useT } from '../i18n';
 import { AttachmentsPanel } from './AttachmentsPanel';
-import { Badge } from './ui';
+import { Badge, QueryError } from './ui';
 
 /**
  * Odoo-inspired unified Document Chatter combining Attachments + immutable Audit Timeline.
@@ -78,7 +78,13 @@ export function DocumentChatter({
       </div>
 
       {tab === 'history' && canAudit ? (
-        events.length === 0 ? (
+        historyQ.isError ? (
+          <QueryError
+            error={historyQ.error}
+            onRetry={() => void historyQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        ) : events.length === 0 && !historyQ.isLoading ? (
           <div className="text-xs text-ink-muted">{t('No records found')}</div>
         ) : (
           <div className="space-y-2 max-h-48 overflow-y-auto pr-1">

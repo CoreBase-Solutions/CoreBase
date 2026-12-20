@@ -11,6 +11,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { ChangeEvent, DragEvent } from 'react';
 import { api, extractErrorMessage, postMultipart } from '../../../api/client';
+import { ConfirmDialog, useConfirm } from '../../../components/ConfirmDialog';
 import { Badge, Button, Field, Input, Select } from '../../../components/ui';
 import { useT } from '../../../i18n';
 import { DOC_TYPES, isExpiringSoon } from './types';
@@ -35,6 +36,7 @@ export function StudentDocumentVaultTab({
   const [docType, setDocType] = useState<DocumentType>('passport');
   const [docTitle, setDocTitle] = useState('');
   const [docExpiry, setDocExpiry] = useState('');
+  const confirmDeleteDoc = useConfirm<{ id: string; title: string }>();
 
   const studentId = student.id;
   const activeDocs = student.documents ?? [];
@@ -117,6 +119,7 @@ export function StudentDocumentVaultTab({
       void qc.invalidateQueries({ queryKey: ['education', 'student', studentId] });
     },
     onError: (err) => onError(extractErrorMessage(err)),
+    onSettled: () => confirmDeleteDoc.close(),
   });
 
   async function uploadAndLinkFile(targetStudentId: string, docId: string, file: File) {
@@ -299,7 +302,8 @@ export function StudentDocumentVaultTab({
                         size="sm"
                         variant="ghost"
                         title={t('Delete')}
-                        onClick={() => deleteDoc.mutate(d.id)}
+                        disabled={deleteDoc.isPending}
+                        onClick={() => confirmDeleteDoc.ask({ id: d.id, title: d.title })}
                       >
                         <IconTrash size={13} className="text-danger" />
                       </Button>
@@ -358,6 +362,30 @@ export function StudentDocumentVaultTab({
           </Button>
         </form>
       )}
+
+      <ConfirmDialog
+        open={confirmDeleteDoc.target !== null}
+        title={t('Delete Student Document')}
+        message={
+          <>
+            {t(
+              'Are you sure you want to delete this student document? This action cannot be undone.',
+            )}
+            {confirmDeleteDoc.target && (
+              <span className="block mt-1 font-medium text-ink">
+                {confirmDeleteDoc.target.title}
+              </span>
+            )}
+          </>
+        }
+        confirmLabel={t('Delete')}
+        variant="danger"
+        loading={deleteDoc.isPending}
+        onCancel={confirmDeleteDoc.close}
+        onConfirm={() => {
+          if (confirmDeleteDoc.target) deleteDoc.mutate(confirmDeleteDoc.target.id);
+        }}
+      />
     </div>
   );
 }

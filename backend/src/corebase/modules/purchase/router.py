@@ -29,6 +29,7 @@ from corebase.modules.purchase.schemas import (
     SupplierPaymentOut,
     VendorBillCreate,
     VendorBillOut,
+    VendorBillUpdate,
 )
 
 purchase_router = APIRouter(prefix="/api/v1/purchase", tags=["purchase"])
@@ -51,6 +52,7 @@ def _bill_out(
 
 @purchase_router.get("/orders", response_model=PaginatedResponse[PurchaseOrderOut])
 async def po_list(
+    company_id: UUID | None = None,
     po_status: str | None = Query(default=None, alias="status"),
     party_id: UUID | None = None,
     limit: int = Query(default=50, ge=1, le=100),
@@ -59,7 +61,13 @@ async def po_list(
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[PurchaseOrderOut]:
     rows, total = await service.list_orders(
-        session, actor, status=po_status, party_id=party_id, limit=limit, offset=offset
+        session,
+        actor,
+        company_id=company_id,
+        status=po_status,
+        party_id=party_id,
+        limit=limit,
+        offset=offset,
     )
     return PaginatedResponse(
         items=[_po_out(o, lines) for o, lines in rows],
@@ -67,6 +75,16 @@ async def po_list(
         limit=limit,
         offset=offset,
     )
+
+
+@purchase_router.get("/orders/{order_id}", response_model=PurchaseOrderOut)
+async def po_get(
+    order_id: UUID,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> PurchaseOrderOut:
+    o, lines = await service.get_order(session, actor, order_id)
+    return _po_out(o, lines)
 
 
 @purchase_router.post(
@@ -141,6 +159,7 @@ async def po_create_bill(
 
 @purchase_router.get("/bills", response_model=PaginatedResponse[VendorBillOut])
 async def bills_list(
+    company_id: UUID | None = None,
     bill_status: str | None = Query(default=None, alias="status"),
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -148,7 +167,7 @@ async def bills_list(
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[VendorBillOut]:
     rows, total = await service.list_bills(
-        session, actor, status=bill_status, limit=limit, offset=offset
+        session, actor, company_id=company_id, status=bill_status, limit=limit, offset=offset
     )
     return PaginatedResponse(
         items=[_bill_out(b, lines, payments) for b, lines, payments in rows],
@@ -156,6 +175,37 @@ async def bills_list(
         limit=limit,
         offset=offset,
     )
+
+
+@purchase_router.get("/bills/{bill_id}", response_model=VendorBillOut)
+async def bills_get(
+    bill_id: UUID,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> VendorBillOut:
+    b, lines, payments = await service.get_bill(session, actor, bill_id)
+    return _bill_out(b, lines, payments)
+
+
+@purchase_router.patch("/bills/{bill_id}", response_model=VendorBillOut)
+async def bills_update(
+    bill_id: UUID,
+    body: VendorBillUpdate,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> VendorBillOut:
+    b, lines, payments = await service.update_bill(session, actor, bill_id, body)
+    return _bill_out(b, lines, payments)
+
+
+@purchase_router.post("/bills/{bill_id}/void", response_model=VendorBillOut)
+async def bills_void(
+    bill_id: UUID,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> VendorBillOut:
+    b, lines, payments = await service.void_bill(session, actor, bill_id)
+    return _bill_out(b, lines, payments)
 
 
 @purchase_router.post("/bills", response_model=VendorBillOut, status_code=status.HTTP_201_CREATED)

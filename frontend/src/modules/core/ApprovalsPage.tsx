@@ -2,7 +2,7 @@ import { IconCheck, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
-import { Alert, Badge, Button, Card, EmptyState, PageHeader, Pagination } from '../../components/ui';
+import { Alert, Badge, Button, Card, EmptyState, PageHeader, Pagination, QueryError } from '../../components/ui';
 import { useT } from '../../i18n';
 
 const PAGE_SIZE = 20;
@@ -99,7 +99,15 @@ export function ApprovalsPage({
           </div>
         )}
 
-        {items.length === 0 && !listQ.isLoading ? (
+        {listQ.isError && (
+          <QueryError
+            error={listQ.error}
+            onRetry={() => void listQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {items.length === 0 && !listQ.isLoading && !listQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">

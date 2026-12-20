@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 import tempfile
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -52,12 +52,13 @@ def test_signed_offline_license_verification_and_tamper_detection(
     # Missing token in production fails closed
     assert verify_license(None).is_valid is False
 
+    utc_today = datetime.now(UTC).date()
     # Valid Ed25519 signed token passes
     valid_token = sign_license(
         customer_name="Baku Logistics MMC",
         licensed_modules=["crm", "sales", "invoicing"],
         max_users=15,
-        expires_at=date.today() + timedelta(days=365),
+        expires_at=utc_today + timedelta(days=365),
         private_key=priv_key,
     )
     info = verify_license(valid_token)
@@ -75,7 +76,7 @@ def test_signed_offline_license_verification_and_tamper_detection(
         customer_name="Expired Client",
         licensed_modules=["sales"],
         max_users=5,
-        expires_at=date.today() - timedelta(days=1),
+        expires_at=utc_today - timedelta(days=1),
         private_key=priv_key,
     )
     exp_info = verify_license(expired_token)
@@ -114,7 +115,7 @@ async def test_seat_limit_login_rate_limit_and_security_headers(
         customer_name="Small Client",
         licensed_modules=["crm"],
         max_users=1,
-        expires_at=date.today() + timedelta(days=30),
+        expires_at=datetime.now(UTC).date() + timedelta(days=30),
         private_key=priv_key,
     )
     monkeypatch.setenv("COREBASE_LICENSE_PUBLIC_KEY", pub_key)
@@ -237,6 +238,7 @@ async def test_payments_ledger_aging_and_az_vat_summary(
     )
     party_id = party.json()["id"]
 
+    utc_today = datetime.now(UTC).date()
     # Sales Invoice: 1000 + 18% VAT (180) = 1180 AZN, overdue by 15 days
     inv = await api_client.post(
         "/api/v1/invoicing/invoices",
@@ -245,7 +247,7 @@ async def test_payments_ledger_aging_and_az_vat_summary(
             "company_id": str(prov.company.id),
             "party_id": party_id,
             "currency": "AZN",
-            "due_date": (date.today() - timedelta(days=15)).isoformat(),
+            "due_date": (utc_today - timedelta(days=15)).isoformat(),
             "lines": [
                 {
                     "description": "Service",
@@ -261,7 +263,7 @@ async def test_payments_ledger_aging_and_az_vat_summary(
     await api_client.post(
         f"/api/v1/invoicing/invoices/{inv_id}/payments",
         headers=headers,
-        json={"payment_date": date.today().isoformat(), "amount": "180.00", "method": "card"},
+        json={"payment_date": utc_today.isoformat(), "amount": "180.00", "method": "card"},
     )
 
     # Vendor Bill: 500 + 18% Input VAT (90) = 590 AZN
@@ -292,7 +294,7 @@ async def test_payments_ledger_aging_and_az_vat_summary(
     assert aging.json()[0]["total_due"] == "1000.000000"
 
     # AZ VAT Summary: Output VAT 180 - Input VAT 90 = Net 90 AZN payable
-    today = date.today().isoformat()
+    today = utc_today.isoformat()
     vat = await api_client.get(
         "/api/v1/accounting/vat-summary",
         params={"company_id": str(prov.company.id), "start_date": today, "end_date": today},

@@ -60,6 +60,7 @@ class CompanyCreate(StrictInput):
     bank_name: str | None = Field(default=None, max_length=150)
     iban: str | None = Field(default=None, max_length=64)
     swift: str | None = Field(default=None, max_length=32)
+    require_four_eyes: bool = True
 
     @field_validator("currency")
     @classmethod
@@ -84,6 +85,7 @@ class CompanyUpdate(StrictInput):
     bank_name: str | None = Field(default=None, max_length=150)
     iban: str | None = Field(default=None, max_length=64)
     swift: str | None = Field(default=None, max_length=32)
+    require_four_eyes: bool | None = None
     is_active: bool | None = None
 
 
@@ -99,6 +101,7 @@ class CompanyOut(StrictOutput):
     bank_name: str | None
     iban: str | None
     swift: str | None
+    require_four_eyes: bool = True
     is_active: bool
     version: int
     created_at: datetime

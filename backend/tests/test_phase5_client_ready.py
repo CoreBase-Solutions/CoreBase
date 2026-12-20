@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import io
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import openpyxl
 import pytest
@@ -60,7 +60,7 @@ def test_production_config_guard_refuses_insecure_defaults(
         customer_name="Expired MMC",
         licensed_modules=["crm"],
         max_users=5,
-        expires_at=date.today() - timedelta(days=1),
+        expires_at=datetime.now(UTC).date() - timedelta(days=1),
         private_key=priv_key,
     )
     monkeypatch.setenv("COREBASE_SECRET_KEY", "production-app-secret-key-over-24-chars")
@@ -244,7 +244,7 @@ async def test_financial_statements_simplified_tax_and_excel_exports(
     assert coa_res.status_code == 201
     accts_by_code = {a["code"]: a["id"] for a in coa_res.json()}
 
-    today = date.today()
+    today = datetime.now(UTC).date()
     await api_client.post(
         "/api/v1/accounting/periods",
         headers=headers,

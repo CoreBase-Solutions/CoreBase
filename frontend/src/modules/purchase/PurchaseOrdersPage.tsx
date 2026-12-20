@@ -304,15 +304,24 @@ export function PurchaseOrdersPage({
                           <IconPaperclip size={14} />
                         </Button>
                         {canWrite && o.status === 'draft' && (
-                          <Button size="sm" variant="primary" onClick={() => confirmPo.mutate(o.id)}>
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            disabled={confirmPo.isPending}
+                            onClick={() => confirmPo.mutate(o.id)}
+                          >
                             <IconCheck size={14} />
-                            Confirm
+                            {t('Confirm')}
                           </Button>
                         )}
                         {canWrite && o.status === 'confirmed' && (
-                          <Button size="sm" onClick={() => receivePo.mutate(o.id)}>
+                          <Button
+                            size="sm"
+                            disabled={receivePo.isPending}
+                            onClick={() => receivePo.mutate(o.id)}
+                          >
                             <IconTruck size={14} />
-                            Receive
+                            {t('Receive')}
                           </Button>
                         )}
                         {canStock &&
@@ -320,6 +329,7 @@ export function PurchaseOrdersPage({
                           (o.status === 'confirmed' || o.status === 'received') && (
                             <Button
                               size="sm"
+                              disabled={receiveToStock.isPending}
                               onClick={() => {
                                 setError('');
                                 setHandoffWhId(warehouses[0].id);
@@ -327,13 +337,18 @@ export function PurchaseOrdersPage({
                               }}
                             >
                               <IconBoxSeam size={14} />
-                              Add to Stock
+                              {t('Add to Stock')}
                             </Button>
                           )}
                         {canBill && (o.status === 'confirmed' || o.status === 'received') && (
-                          <Button size="sm" variant="primary" onClick={() => createBill.mutate(o.id)}>
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            disabled={createBill.isPending}
+                            onClick={() => createBill.mutate(o.id)}
+                          >
                             <IconFileInvoice size={14} />
-                            Create Bill
+                            {t('Create Bill')}
                           </Button>
                         )}
                       </div>
@@ -459,12 +474,16 @@ export function PurchaseOrdersPage({
                       icon={<IconBoxSeam size={16} />}
                       value={t('Add to Stock')}
                       label={t('Inventory')}
-                      onClick={() => {
-                        setError('');
-                        setHandoffWhId(warehouses[0].id);
-                        setHandoffPoId(attachPo.id);
-                        setAttachPo(null);
-                      }}
+                      onClick={
+                        receiveToStock.isPending
+                          ? undefined
+                          : () => {
+                              setError('');
+                              setHandoffWhId(warehouses[0].id);
+                              setHandoffPoId(attachPo.id);
+                              setAttachPo(null);
+                            }
+                      }
                     />
                   )}
                 {canBill &&
@@ -473,10 +492,14 @@ export function PurchaseOrdersPage({
                       icon={<IconFileInvoice size={16} />}
                       value={t('Create Bill')}
                       label={t('Vendor Bills')}
-                      onClick={() => {
-                        createBill.mutate(attachPo.id);
-                        setAttachPo(null);
-                      }}
+                      onClick={
+                        createBill.isPending
+                          ? undefined
+                          : () => {
+                              createBill.mutate(attachPo.id);
+                              setAttachPo(null);
+                            }
+                      }
                     />
                   )}
               </div>

@@ -12,14 +12,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from corebase.core.audit import AuditService
 from corebase.core.errors import ConflictError, NotFoundError
 from corebase.core.models import Company, Party
-from corebase.core.money import MONEY_SCALE, parse_exact_decimal
+from corebase.core.money import MONEY_SCALE, parse_exact_decimal, quantize_currency
 from corebase.core.numbering import allocate_number
 from corebase.core.policy import Actor, PolicyService
 from corebase.modules.invoicing.models import Invoice, InvoiceLine, Payment
 from corebase.modules.invoicing.schemas import (
+    CreditNoteCreate,
     CurrencyAgingSummary,
     CustomerAgingRow,
     InvoiceCreate,
+    InvoiceFiscalRefUpdate,
     InvoiceLineInput,
     InvoiceUpdate,
     PaymentCreate,
@@ -32,13 +34,14 @@ HUNDRED = Decimal("100")
 
 def _compute_line(
     item: InvoiceLineInput,
+    currency: str = "AZN",
 ) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal, Decimal]:
     qty = parse_exact_decimal(item.quantity).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
     price = parse_exact_decimal(item.unit_price).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
     rate = parse_exact_decimal(item.tax_rate).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
-    sub = (qty * price).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
-    tax = (sub * rate / HUNDRED).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
-    tot = (sub + tax).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
+    sub = quantize_currency(qty * price, currency)
+    tax = quantize_currency(sub * rate / HUNDRED, currency)
+    tot = quantize_currency(sub + tax, currency)
     return qty, price, rate, sub, tax, tot
 
 
@@ -70,17 +73,22 @@ async def list_invoices(
     session: AsyncSession,
     actor: Actor,
     *,
+    company_id: UUID | None = None,
     status: str | None = None,
     party_id: UUID | None = None,
     doc_type: str | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[tuple[Invoice, list[InvoiceLine], list[Payment]]], int]:
-    await PolicyService.require(session, actor, "invoicing.invoice.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "invoicing.invoice.read", company_id=company_id
+    )
     limit = max(1, min(limit, MAX_PAGE_LIMIT))
     offset = max(0, offset)
 
     filters: list[ColumnElement[bool]] = []
+    if allowed_companies is not None:
+        filters.append(Invoice.company_id.in_(allowed_companies))
     if status:
         filters.append(Invoice.status == status)
     if party_id is not None:
@@ -179,7 +187,7 @@ async def create_invoice(
     tax_total = Decimal("0")
     lines: list[InvoiceLine] = []
     for idx, line_in in enumerate(data.lines, start=1):
-        qty, price, rate, sub, tax, tot = _compute_line(line_in)
+        qty, price, rate, sub, tax, tot = _compute_line(line_in, inv.currency)
         subtotal += sub
         tax_total += tax
         row = InvoiceLine(
@@ -199,9 +207,9 @@ async def create_invoice(
         session.add(row)
         lines.append(row)
 
-    grand = (subtotal + tax_total).quantize(MONEY_SCALE)
-    inv.subtotal = subtotal.quantize(MONEY_SCALE)
-    inv.tax_total = tax_total.quantize(MONEY_SCALE)
+    grand = quantize_currency(subtotal + tax_total, inv.currency)
+    inv.subtotal = quantize_currency(subtotal, inv.currency)
+    inv.tax_total = quantize_currency(tax_total, inv.currency)
     inv.grand_total = grand
     inv.amount_paid = Decimal("0").quantize(MONEY_SCALE)
     inv.amount_due = grand
@@ -248,7 +256,7 @@ async def update_invoice(
         subtotal = Decimal("0")
         tax_total = Decimal("0")
         for idx, line_in in enumerate(data.lines, start=1):
-            qty, price, rate, sub, tax, tot = _compute_line(line_in)
+            qty, price, rate, sub, tax, tot = _compute_line(line_in, inv.currency)
             subtotal += sub
             tax_total += tax
             session.add(
@@ -267,9 +275,9 @@ async def update_invoice(
                     line_total=tot,
                 )
             )
-        grand = (subtotal + tax_total).quantize(MONEY_SCALE)
-        inv.subtotal = subtotal.quantize(MONEY_SCALE)
-        inv.tax_total = tax_total.quantize(MONEY_SCALE)
+        grand = quantize_currency(subtotal + tax_total, inv.currency)
+        inv.subtotal = quantize_currency(subtotal, inv.currency)
+        inv.tax_total = quantize_currency(tax_total, inv.currency)
         inv.grand_total = grand
         inv.amount_due = grand
 
@@ -293,10 +301,7 @@ async def update_invoice_fiscal_ref(
     session: AsyncSession,
     actor: Actor,
     invoice_id: UUID,
-    *,
-    eqaime_number: str | None,
-    contract_number: str | None,
-    contract_date: date | None,
+    data: InvoiceFiscalRefUpdate,
 ) -> tuple[Invoice, list[InvoiceLine], list[Payment]]:
     """Record or update non-financial fiscal references (E-qaimə №, contract) on an invoice."""
     company_id = await session.scalar(select(Invoice.company_id).where(Invoice.id == invoice_id))
@@ -310,12 +315,15 @@ async def update_invoice_fiscal_ref(
         raise NotFoundError("Invoice not found.")
     if inv.status == "void":
         raise ConflictError("Cannot update references on a voided invoice.")
+    if data.version is not None and inv.version != data.version:
+        raise ConflictError("Invoice was modified concurrently; reload and retry.")
 
-    inv.eqaime_number = eqaime_number
-    if contract_number is not None:
-        inv.contract_number = contract_number
-    if contract_date is not None:
-        inv.contract_date = contract_date
+    if "eqaime_number" in data.model_fields_set:
+        inv.eqaime_number = data.eqaime_number
+    if "contract_number" in data.model_fields_set:
+        inv.contract_number = data.contract_number
+    if "contract_date" in data.model_fields_set:
+        inv.contract_date = data.contract_date
     inv.version += 1
     AuditService.record(
         session,
@@ -389,11 +397,13 @@ async def void_invoice(
     inv = await session.scalar(select(Invoice).where(Invoice.id == invoice_id).with_for_update())
     if inv is None:
         raise NotFoundError("Invoice not found.")
-    if inv.amount_paid > Decimal("0"):
-        raise ConflictError("Cannot void an invoice with recorded payments; issue a credit note.")
     if inv.status == "void":
         lines, payments = await _load_details(session, inv.id)
         return inv, lines, payments
+    if inv.status != "draft":
+        raise ConflictError(
+            "Only draft invoices can be voided; issue a credit note for issued invoices."
+        )
 
     inv.status = "void"
     inv.amount_due = Decimal("0").quantize(MONEY_SCALE)
@@ -439,7 +449,7 @@ async def record_payment(
     if inv.status not in ("issued", "partially_paid"):
         raise ConflictError(f"Cannot record payment for invoice in status '{inv.status}'.")
 
-    amount = parse_exact_decimal(data.amount).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
+    amount = quantize_currency(parse_exact_decimal(data.amount), inv.currency)
     if amount > inv.amount_due:
         raise ConflictError(
             f"Payment ({format(amount, 'f')}) exceeds remaining balance "
@@ -461,8 +471,11 @@ async def record_payment(
     session.add(payment)
     await session.flush()
 
-    inv.amount_paid = (inv.amount_paid + amount).quantize(MONEY_SCALE)
-    inv.amount_due = (inv.grand_total - inv.amount_paid).quantize(MONEY_SCALE)
+    inv.amount_paid = quantize_currency(inv.amount_paid + amount, inv.currency)
+    inv.amount_due = max(
+        Decimal("0").quantize(MONEY_SCALE),
+        quantize_currency(inv.amount_due - amount, inv.currency),
+    )
     inv.status = "paid" if inv.amount_due == Decimal("0") else "partially_paid"
     inv.version += 1
 
@@ -485,7 +498,10 @@ async def record_payment(
 
 
 async def issue_credit_note(
-    session: AsyncSession, actor: Actor, invoice_id: UUID
+    session: AsyncSession,
+    actor: Actor,
+    invoice_id: UUID,
+    data: CreditNoteCreate | None = None,
 ) -> tuple[Invoice, list[InvoiceLine]]:
     company_id = await session.scalar(select(Invoice.company_id).where(Invoice.id == invoice_id))
     if company_id is None:
@@ -499,21 +515,66 @@ async def issue_credit_note(
     if orig.doc_type != "invoice" or orig.status not in ("issued", "partially_paid", "paid"):
         raise ConflictError("Credit notes can only be issued for issued or paid invoices.")
 
-    existing_cn = await session.scalar(
-        select(Invoice).where(
-            Invoice.doc_type == "credit_note",
-            Invoice.credited_invoice_id == orig.id,
+    req = data or CreditNoteCreate()
+    if req.idempotency_key:
+        existing_idem = await session.scalar(
+            select(Invoice).where(Invoice.idempotency_key == req.idempotency_key)
         )
-    )
-    if existing_cn is not None:
-        raise ConflictError(
-            f"Credit note ({existing_cn.invoice_number}) already exists for this invoice."
+        if existing_idem is not None:
+            if existing_idem.credited_invoice_id != orig.id:
+                raise ConflictError("Idempotency key was already used for another invoice.")
+            ex_lines, _ = await _load_details(session, existing_idem.id)
+            return existing_idem, ex_lines
+
+    credited_so_far = Decimal(
+        str(
+            (
+                await session.scalar(
+                    select(func.coalesce(func.sum(Invoice.grand_total), 0)).where(
+                        Invoice.doc_type == "credit_note",
+                        Invoice.credited_invoice_id == orig.id,
+                        Invoice.status != "void",
+                    )
+                )
+            )
+            or 0
         )
+    ).quantize(MONEY_SCALE)
+    remaining_creditable = quantize_currency(orig.grand_total - credited_so_far, orig.currency)
+    if remaining_creditable <= Decimal("0"):
+        raise ConflictError("Invoice has already been fully credited.")
 
     orig_lines, _ = await _load_details(session, orig.id)
     cn_number = await allocate_number(
         session, tenant_id=actor.tenant_id, company_id=orig.company_id, doc_type="CN"
     )
+
+    is_full_first_credit = req.amount is None and credited_so_far == Decimal("0")
+    if is_full_first_credit:
+        cn_subtotal = orig.subtotal
+        cn_tax_total = orig.tax_total
+        cn_grand = orig.grand_total
+    else:
+        target_grand = (
+            quantize_currency(parse_exact_decimal(req.amount), orig.currency)
+            if req.amount is not None
+            else remaining_creditable
+        )
+        if target_grand > remaining_creditable:
+            raise ConflictError(
+                f"Credit note ({format(target_grand, 'f')}) exceeds remaining creditable balance "
+                f"({format(remaining_creditable, 'f')})."
+            )
+        if orig.grand_total > Decimal("0") and orig.tax_total > Decimal("0"):
+            cn_subtotal = quantize_currency(
+                target_grand * orig.subtotal / orig.grand_total, orig.currency
+            )
+            cn_tax_total = quantize_currency(target_grand - cn_subtotal, orig.currency)
+        else:
+            cn_subtotal = target_grand
+            cn_tax_total = Decimal("0").quantize(MONEY_SCALE)
+        cn_grand = target_grand
+
     cn = Invoice(
         tenant_id=actor.tenant_id,
         company_id=orig.company_id,
@@ -525,34 +586,68 @@ async def issue_credit_note(
         currency=orig.currency,
         status="issued",
         issue_date=datetime.now(UTC).date(),
-        notes=f"Credit note for {orig.invoice_number}",
-        subtotal=orig.subtotal,
-        tax_total=orig.tax_total,
-        grand_total=orig.grand_total,
+        notes=req.reason or f"Credit note for {orig.invoice_number}",
+        subtotal=cn_subtotal,
+        tax_total=cn_tax_total,
+        grand_total=cn_grand,
         amount_paid=Decimal("0").quantize(MONEY_SCALE),
         amount_due=Decimal("0").quantize(MONEY_SCALE),
+        idempotency_key=req.idempotency_key,
     )
     session.add(cn)
     await session.flush()
 
     cn_lines: list[InvoiceLine] = []
-    for ln in orig_lines:
+    if is_full_first_credit:
+        for ln in orig_lines:
+            row = InvoiceLine(
+                tenant_id=actor.tenant_id,
+                invoice_id=cn.id,
+                line_no=ln.line_no,
+                item_code=ln.item_code,
+                description=ln.description,
+                unit=ln.unit,
+                quantity=ln.quantity,
+                unit_price=ln.unit_price,
+                tax_rate=ln.tax_rate,
+                line_subtotal=ln.line_subtotal,
+                line_tax=ln.line_tax,
+                line_total=ln.line_total,
+            )
+            session.add(row)
+            cn_lines.append(row)
+    else:
+        eff_rate = (
+            (cn_tax_total * HUNDRED / cn_subtotal).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
+            if cn_subtotal > Decimal("0") and cn_tax_total > Decimal("0")
+            else Decimal("0").quantize(MONEY_SCALE)
+        )
         row = InvoiceLine(
             tenant_id=actor.tenant_id,
             invoice_id=cn.id,
-            line_no=ln.line_no,
-            item_code=ln.item_code,
-            description=ln.description,
-            unit=ln.unit,
-            quantity=ln.quantity,
-            unit_price=ln.unit_price,
-            tax_rate=ln.tax_rate,
-            line_subtotal=ln.line_subtotal,
-            line_tax=ln.line_tax,
-            line_total=ln.line_total,
+            line_no=1,
+            item_code="CN",
+            description=req.reason or f"Partial credit for {orig.invoice_number}",
+            unit="EA",
+            quantity=Decimal("1").quantize(MONEY_SCALE),
+            unit_price=cn_subtotal,
+            tax_rate=eff_rate,
+            line_subtotal=cn_subtotal,
+            line_tax=cn_tax_total,
+            line_total=cn_grand,
         )
         session.add(row)
         cn_lines.append(row)
+
+    # P0-FIN-1: Reduce original invoice's open amount_due & update status
+    credit_applied = min(orig.amount_due, cn_grand)
+    orig.amount_due = max(
+        Decimal("0").quantize(MONEY_SCALE),
+        quantize_currency(orig.amount_due - credit_applied, orig.currency),
+    )
+    if orig.amount_due == Decimal("0") and orig.status in ("issued", "partially_paid"):
+        orig.status = "paid"
+    orig.version += 1
 
     AuditService.record(
         session,
@@ -561,18 +656,37 @@ async def issue_credit_note(
         action="invoicing.credit_note.issued",
         resource_type="invoice",
         resource_id=cn.id,
-        payload={"credited_invoice_id": str(orig.id), "credit_note_number": cn_number},
+        payload={
+            "credited_invoice_id": str(orig.id),
+            "credit_note_number": cn_number,
+            "grand_total": format(cn_grand, "f"),
+            "orig_remaining_due": format(orig.amount_due, "f"),
+        },
     )
     await session.commit()
     return cn, cn_lines
 
 
 async def unpaid_summary_by_currency(
-    session: AsyncSession, actor: Actor, *, as_of: date | None = None
+    session: AsyncSession,
+    actor: Actor,
+    *,
+    company_id: UUID | None = None,
+    as_of: date | None = None,
 ) -> list[CurrencyAgingSummary]:
-    await PolicyService.require(session, actor, "invoicing.invoice.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "invoicing.invoice.read", company_id=company_id
+    )
     today = as_of or datetime.now(UTC).date()
     is_overdue = (Invoice.due_date.is_not(None)) & (Invoice.due_date < today)
+
+    filters: list[ColumnElement[bool]] = [
+        Invoice.doc_type == "invoice",
+        Invoice.status.in_(("issued", "partially_paid")),
+        Invoice.amount_due > 0,
+    ]
+    if allowed_companies is not None:
+        filters.append(Invoice.company_id.in_(allowed_companies))
 
     agg_q = (
         select(
@@ -582,11 +696,7 @@ async def unpaid_summary_by_currency(
             func.coalesce(func.sum(Invoice.amount_due), 0),
             func.coalesce(func.sum(case((is_overdue, Invoice.amount_due), else_=0)), 0),
         )
-        .where(
-            Invoice.doc_type == "invoice",
-            Invoice.status.in_(("issued", "partially_paid")),
-            Invoice.amount_due > 0,
-        )
+        .where(*filters)
         .group_by(Invoice.currency)
         .order_by(Invoice.currency.asc())
     )
@@ -606,15 +716,20 @@ async def list_payments_ledger(
     session: AsyncSession,
     actor: Actor,
     *,
+    company_id: UUID | None = None,
     method: str | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[PaymentLedgerRow], int]:
-    await PolicyService.require(session, actor, "invoicing.invoice.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "invoicing.invoice.read", company_id=company_id
+    )
     limit = max(1, min(limit, MAX_PAGE_LIMIT))
     offset = max(0, offset)
 
     filters: list[ColumnElement[bool]] = []
+    if allowed_companies is not None:
+        filters.append(Payment.company_id.in_(allowed_companies))
     if method:
         filters.append(Payment.method == method)
 
@@ -649,15 +764,61 @@ async def list_payments_ledger(
 
 
 async def receivables_aging(
-    session: AsyncSession, actor: Actor, *, as_of: date | None = None
+    session: AsyncSession,
+    actor: Actor,
+    *,
+    company_id: UUID | None = None,
+    as_of: date | None = None,
 ) -> list[CustomerAgingRow]:
-    await PolicyService.require(session, actor, "invoicing.invoice.read")
-    today = as_of or datetime.now(UTC).date()
-    d30 = today - timedelta(days=30)
-    d60 = today - timedelta(days=60)
+    """Compute historical AR aging as of ``as_of`` (reconstructing balances at cutoff date)."""
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "invoicing.invoice.read", company_id=company_id
+    )
+    cutoff = as_of or datetime.now(UTC).date()
+    d30 = cutoff - timedelta(days=30)
+    d60 = cutoff - timedelta(days=60)
 
-    is_current = (Invoice.due_date.is_(None)) | (Invoice.due_date >= today)
-    is_1_30 = (Invoice.due_date < today) & (Invoice.due_date >= d30)
+    paid_subq = (
+        select(
+            Payment.invoice_id.label("inv_id"),
+            func.coalesce(func.sum(Payment.amount), 0).label("paid_as_of"),
+        )
+        .where(Payment.payment_date <= cutoff)
+        .group_by(Payment.invoice_id)
+        .subquery()
+    )
+    cn_subq = (
+        select(
+            Invoice.credited_invoice_id.label("inv_id"),
+            func.coalesce(func.sum(Invoice.grand_total), 0).label("credited_as_of"),
+        )
+        .where(
+            Invoice.doc_type == "credit_note",
+            Invoice.status != "void",
+            Invoice.credited_invoice_id.is_not(None),
+            Invoice.issue_date <= cutoff,
+        )
+        .group_by(Invoice.credited_invoice_id)
+        .subquery()
+    )
+
+    hist_due = (
+        Invoice.grand_total
+        - func.coalesce(paid_subq.c.paid_as_of, 0)
+        - func.coalesce(cn_subq.c.credited_as_of, 0)
+    )
+    inv_filters: list[ColumnElement[bool]] = [
+        Invoice.doc_type == "invoice",
+        Invoice.status.in_(("issued", "partially_paid", "paid")),
+        Invoice.issue_date.is_not(None),
+        Invoice.issue_date <= cutoff,
+        hist_due > 0,
+    ]
+    if allowed_companies is not None:
+        inv_filters.append(Invoice.company_id.in_(allowed_companies))
+
+    is_current = (Invoice.due_date.is_(None)) | (Invoice.due_date >= cutoff)
+    is_1_30 = (Invoice.due_date < cutoff) & (Invoice.due_date >= d30)
     is_31_60 = (Invoice.due_date < d30) & (Invoice.due_date >= d60)
     is_61_plus = Invoice.due_date < d60
 
@@ -665,17 +826,15 @@ async def receivables_aging(
         select(
             Invoice.party_id,
             Invoice.currency,
-            func.coalesce(func.sum(case((is_current, Invoice.amount_due), else_=0)), 0),
-            func.coalesce(func.sum(case((is_1_30, Invoice.amount_due), else_=0)), 0),
-            func.coalesce(func.sum(case((is_31_60, Invoice.amount_due), else_=0)), 0),
-            func.coalesce(func.sum(case((is_61_plus, Invoice.amount_due), else_=0)), 0),
-            func.coalesce(func.sum(Invoice.amount_due), 0),
+            func.coalesce(func.sum(case((is_current, hist_due), else_=0)), 0),
+            func.coalesce(func.sum(case((is_1_30, hist_due), else_=0)), 0),
+            func.coalesce(func.sum(case((is_31_60, hist_due), else_=0)), 0),
+            func.coalesce(func.sum(case((is_61_plus, hist_due), else_=0)), 0),
+            func.coalesce(func.sum(hist_due), 0),
         )
-        .where(
-            Invoice.doc_type == "invoice",
-            Invoice.status.in_(("issued", "partially_paid")),
-            Invoice.amount_due > 0,
-        )
+        .outerjoin(paid_subq, paid_subq.c.inv_id == Invoice.id)
+        .outerjoin(cn_subq, cn_subq.c.inv_id == Invoice.id)
+        .where(*inv_filters)
         .group_by(Invoice.party_id, Invoice.currency)
         .order_by(Invoice.currency.asc(), Invoice.party_id.asc())
     )

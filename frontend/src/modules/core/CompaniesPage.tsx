@@ -100,6 +100,7 @@ export function CompaniesPage({ permissions }: { permissions: string[] }) {
           bank_name: bankName.trim() || null,
           iban: iban.trim() || null,
           swift: swift.trim() || null,
+          require_four_eyes: true,
         },
       });
       if (err) throw err;
@@ -210,6 +211,16 @@ export function CompaniesPage({ permissions }: { permissions: string[] }) {
           <QueryError
             error={companiesQ.error}
             onRetry={() => void companiesQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        </Card>
+      )}
+
+      {branchesQ.isError && (
+        <Card className="mb-4">
+          <QueryError
+            error={branchesQ.error}
+            onRetry={() => void branchesQ.refetch()}
             retryLabel={t('Retry')}
           />
         </Card>

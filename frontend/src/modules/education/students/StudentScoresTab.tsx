@@ -2,6 +2,7 @@ import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, extractErrorMessage } from '../../../api/client';
+import { ConfirmDialog, useConfirm } from '../../../components/ConfirmDialog';
 import { Button, Field, Input, Select } from '../../../components/ui';
 import { useT } from '../../../i18n';
 import { EXAM_TYPES } from './types';
@@ -28,6 +29,7 @@ export function StudentScoresTab({
   const [secS, setSecS] = useState('');
   const [secM, setSecM] = useState('');
   const [validUntil, setValidUntil] = useState('');
+  const confirmDeleteScore = useConfirm<{ id: string; label: string }>();
 
   const studentId = student.id;
   const activeScores = student.scores ?? [];
@@ -79,6 +81,7 @@ export function StudentScoresTab({
       void qc.invalidateQueries({ queryKey: ['education', 'student', studentId] });
     },
     onError: (err) => onError(extractErrorMessage(err)),
+    onSettled: () => confirmDeleteScore.close(),
   });
 
   return (
@@ -125,9 +128,15 @@ export function StudentScoresTab({
                     {canWrite && (
                       <button
                         type="button"
-                        onClick={() => deleteScore.mutate(sc.id)}
-                        className="text-danger hover:underline inline-flex items-center gap-1 cursor-pointer"
-                        aria-label="Delete score"
+                        disabled={deleteScore.isPending}
+                        onClick={() =>
+                          confirmDeleteScore.ask({
+                            id: sc.id,
+                            label: `${sc.exam_type.toUpperCase()} ${Number(sc.score).toFixed(1)}`,
+                          })
+                        }
+                        className="text-danger hover:underline inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                        aria-label={t('Delete Exam Score')}
                       >
                         <IconTrash size={13} />
                       </button>
@@ -231,6 +240,28 @@ export function StudentScoresTab({
           </div>
         </form>
       )}
+
+      <ConfirmDialog
+        open={confirmDeleteScore.target !== null}
+        title={t('Delete Exam Score')}
+        message={
+          <>
+            {t('Are you sure you want to delete this exam score? This action cannot be undone.')}
+            {confirmDeleteScore.target && (
+              <span className="block mt-1 font-medium text-ink">
+                {confirmDeleteScore.target.label}
+              </span>
+            )}
+          </>
+        }
+        confirmLabel={t('Delete')}
+        variant="danger"
+        loading={deleteScore.isPending}
+        onCancel={confirmDeleteScore.close}
+        onConfirm={() => {
+          if (confirmDeleteScore.target) deleteScore.mutate(confirmDeleteScore.target.id);
+        }}
+      />
     </div>
   );
 }

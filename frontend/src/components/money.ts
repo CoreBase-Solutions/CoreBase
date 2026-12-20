@@ -173,3 +173,24 @@ export function formatDecimal(raw: string | number | null | undefined): string {
 export function formatMoney(raw: string | number | null | undefined, currency: string): string {
   return `${formatDecimal(raw)} ${currency}`;
 }
+
+/**
+ * Group and sum monetary amounts by normalized currency code without ever mixing currencies.
+ */
+export function sumByCurrency<T>(
+  items: ReadonlyArray<T>,
+  getAmount: (item: T) => string | number | null | undefined,
+  getCurrency: (item: T) => string | null | undefined,
+  fallbackCurrency = 'AZN',
+): Array<{ currency: string; total: string }> {
+  const totals = new Map<string, bigint>();
+  for (const item of items) {
+    const rawCur = getCurrency(item)?.trim().toUpperCase();
+    const cur = rawCur || fallbackCurrency;
+    totals.set(cur, (totals.get(cur) ?? 0n) + parseDecimalScaled(getAmount(item)));
+  }
+  return Array.from(totals.entries()).map(([currency, scaled]) => ({
+    currency,
+    total: formatScaledDecimal(scaled),
+  }));
+}

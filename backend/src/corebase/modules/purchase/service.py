@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from corebase.core.audit import AuditService
 from corebase.core.errors import ConflictError, NotFoundError
 from corebase.core.models import Company, Party
-from corebase.core.money import MONEY_SCALE, parse_exact_decimal
+from corebase.core.money import MONEY_SCALE, parse_exact_decimal, quantize_currency
 from corebase.core.numbering import allocate_number
 from corebase.core.policy import Actor, PolicyService
 from corebase.modules.purchase.models import (
@@ -28,6 +28,7 @@ from corebase.modules.purchase.schemas import (
     PurchaseOrderUpdate,
     SupplierPaymentCreate,
     VendorBillCreate,
+    VendorBillUpdate,
 )
 
 MAX_PAGE_LIMIT = 100
@@ -36,13 +37,14 @@ HUNDRED = Decimal("100")
 
 def _compute_line(
     item: PurchaseLineInput,
+    currency: str = "AZN",
 ) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal, Decimal]:
     qty = parse_exact_decimal(item.quantity).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
     price = parse_exact_decimal(item.unit_price).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
     rate = parse_exact_decimal(item.tax_rate).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
-    sub = (qty * price).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
-    tax = (sub * rate / HUNDRED).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
-    tot = (sub + tax).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
+    sub = quantize_currency(qty * price, currency)
+    tax = quantize_currency(sub * rate / HUNDRED, currency)
+    tot = quantize_currency(sub + tax, currency)
     return qty, price, rate, sub, tax, tot
 
 
@@ -62,15 +64,20 @@ async def list_orders(
     session: AsyncSession,
     actor: Actor,
     *,
+    company_id: UUID | None = None,
     status: str | None = None,
     party_id: UUID | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[tuple[PurchaseOrder, list[PurchaseOrderLine]]], int]:
-    await PolicyService.require(session, actor, "purchase.order.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "purchase.order.read", company_id=company_id
+    )
     limit = max(1, min(limit, MAX_PAGE_LIMIT))
     offset = max(0, offset)
     filters: list[ColumnElement[bool]] = []
+    if allowed_companies is not None:
+        filters.append(PurchaseOrder.company_id.in_(allowed_companies))
     if status:
         filters.append(PurchaseOrder.status == status)
     if party_id is not None:
@@ -147,7 +154,7 @@ async def create_order(
     tax_total = Decimal("0")
     lines: list[PurchaseOrderLine] = []
     for idx, ln in enumerate(data.lines, start=1):
-        qty, price, rate, sub, tax, tot = _compute_line(ln)
+        qty, price, rate, sub, tax, tot = _compute_line(ln, order.currency)
         subtotal += sub
         tax_total += tax
         row = PurchaseOrderLine(
@@ -167,9 +174,9 @@ async def create_order(
         session.add(row)
         lines.append(row)
 
-    order.subtotal = subtotal.quantize(MONEY_SCALE)
-    order.tax_total = tax_total.quantize(MONEY_SCALE)
-    order.grand_total = (subtotal + tax_total).quantize(MONEY_SCALE)
+    order.subtotal = quantize_currency(subtotal, order.currency)
+    order.tax_total = quantize_currency(tax_total, order.currency)
+    order.grand_total = quantize_currency(subtotal + tax_total, order.currency)
 
     AuditService.record(
         session,
@@ -207,7 +214,7 @@ async def update_order(
         subtotal = Decimal("0")
         tax_total = Decimal("0")
         for idx, ln in enumerate(data.lines, start=1):
-            qty, price, rate, sub, tax, tot = _compute_line(ln)
+            qty, price, rate, sub, tax, tot = _compute_line(ln, order.currency)
             subtotal += sub
             tax_total += tax
             session.add(
@@ -226,9 +233,9 @@ async def update_order(
                     line_total=tot,
                 )
             )
-        order.subtotal = subtotal.quantize(MONEY_SCALE)
-        order.tax_total = tax_total.quantize(MONEY_SCALE)
-        order.grand_total = (subtotal + tax_total).quantize(MONEY_SCALE)
+        order.subtotal = quantize_currency(subtotal, order.currency)
+        order.tax_total = quantize_currency(tax_total, order.currency)
+        order.grand_total = quantize_currency(subtotal + tax_total, order.currency)
 
     order.version += 1
     AuditService.record(
@@ -371,14 +378,19 @@ async def list_bills(
     session: AsyncSession,
     actor: Actor,
     *,
+    company_id: UUID | None = None,
     status: str | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> tuple[list[tuple[PurchaseBill, list[PurchaseBillLine], list[PurchasePayment]]], int]:
-    await PolicyService.require(session, actor, "purchase.bill.read")
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "purchase.bill.read", company_id=company_id
+    )
     limit = max(1, min(limit, MAX_PAGE_LIMIT))
     offset = max(0, offset)
     filters: list[ColumnElement[bool]] = []
+    if allowed_companies is not None:
+        filters.append(PurchaseBill.company_id.in_(allowed_companies))
     if status:
         filters.append(PurchaseBill.status == status)
     total = int((await session.scalar(select(func.count(PurchaseBill.id)).where(*filters))) or 0)
@@ -459,6 +471,7 @@ async def create_bill(
         party_id=data.party_id,
         source_order_id=source_order_id,
         vendor_ref=data.vendor_ref,
+        eqaime_number=data.eqaime_number,
         currency=data.currency,
         due_date=data.due_date,
         notes=data.notes,
@@ -471,7 +484,7 @@ async def create_bill(
     tax_total = Decimal("0")
     lines: list[PurchaseBillLine] = []
     for idx, ln in enumerate(data.lines, start=1):
-        qty, price, rate, sub, tax, tot = _compute_line(ln)
+        qty, price, rate, sub, tax, tot = _compute_line(ln, bill.currency)
         subtotal += sub
         tax_total += tax
         row = PurchaseBillLine(
@@ -491,9 +504,9 @@ async def create_bill(
         session.add(row)
         lines.append(row)
 
-    grand = (subtotal + tax_total).quantize(MONEY_SCALE)
-    bill.subtotal = subtotal.quantize(MONEY_SCALE)
-    bill.tax_total = tax_total.quantize(MONEY_SCALE)
+    grand = quantize_currency(subtotal + tax_total, bill.currency)
+    bill.subtotal = quantize_currency(subtotal, bill.currency)
+    bill.tax_total = quantize_currency(tax_total, bill.currency)
     bill.grand_total = grand
     bill.amount_paid = Decimal("0").quantize(MONEY_SCALE)
     bill.amount_due = grand
@@ -540,15 +553,137 @@ async def create_bill_from_order(
     return await create_bill(session, actor, data, source_order_id=order.id)
 
 
-async def post_bill(
-    session: AsyncSession, actor: Actor, bill_id: UUID
+async def update_bill(
+    session: AsyncSession, actor: Actor, bill_id: UUID, data: VendorBillUpdate
 ) -> tuple[PurchaseBill, list[PurchaseBillLine], list[PurchasePayment]]:
+    company_id = await session.scalar(
+        select(PurchaseBill.company_id).where(PurchaseBill.id == bill_id)
+    )
+    if company_id is None:
+        await PolicyService.require(session, actor, "purchase.bill.write")
+        raise NotFoundError("Vendor bill not found.")
+    await PolicyService.require(session, actor, "purchase.bill.write", company_id=company_id)
+
     bill = await session.scalar(
         select(PurchaseBill).where(PurchaseBill.id == bill_id).with_for_update()
     )
     if bill is None:
         raise NotFoundError("Vendor bill not found.")
-    await PolicyService.require(session, actor, "purchase.bill.write", company_id=bill.company_id)
+    if bill.status != "draft":
+        raise ConflictError("Only draft vendor bills can be edited.")
+    if bill.version != data.version:
+        raise ConflictError("Vendor bill was modified concurrently; reload and retry.")
+
+    if "vendor_ref" in data.model_fields_set:
+        bill.vendor_ref = data.vendor_ref
+    if "eqaime_number" in data.model_fields_set:
+        bill.eqaime_number = data.eqaime_number
+    if "due_date" in data.model_fields_set:
+        bill.due_date = data.due_date
+    if "notes" in data.model_fields_set:
+        bill.notes = data.notes
+
+    if data.lines is not None:
+        await session.execute(delete(PurchaseBillLine).where(PurchaseBillLine.bill_id == bill.id))
+        subtotal = Decimal("0")
+        tax_total = Decimal("0")
+        for idx, ln in enumerate(data.lines, start=1):
+            qty, price, rate, sub, tax, tot = _compute_line(ln, bill.currency)
+            subtotal += sub
+            tax_total += tax
+            session.add(
+                PurchaseBillLine(
+                    tenant_id=actor.tenant_id,
+                    bill_id=bill.id,
+                    line_no=idx,
+                    item_code=ln.item_code,
+                    description=ln.description,
+                    unit=ln.unit,
+                    quantity=qty,
+                    unit_price=price,
+                    tax_rate=rate,
+                    line_subtotal=sub,
+                    line_tax=tax,
+                    line_total=tot,
+                )
+            )
+        grand = quantize_currency(subtotal + tax_total, bill.currency)
+        bill.subtotal = quantize_currency(subtotal, bill.currency)
+        bill.tax_total = quantize_currency(tax_total, bill.currency)
+        bill.grand_total = grand
+        bill.amount_due = grand
+
+    bill.version += 1
+    AuditService.record(
+        session,
+        tenant_id=actor.tenant_id,
+        actor_id=actor.user_id,
+        action="purchase.bill.updated",
+        resource_type="purchase_bill",
+        resource_id=bill.id,
+        payload={"version": bill.version},
+    )
+    await session.flush()
+    lines, payments = await _load_bill_details(session, bill.id)
+    await session.commit()
+    return bill, lines, payments
+
+
+async def void_bill(
+    session: AsyncSession, actor: Actor, bill_id: UUID
+) -> tuple[PurchaseBill, list[PurchaseBillLine], list[PurchasePayment]]:
+    company_id = await session.scalar(
+        select(PurchaseBill.company_id).where(PurchaseBill.id == bill_id)
+    )
+    if company_id is None:
+        await PolicyService.require(session, actor, "purchase.bill.write")
+        raise NotFoundError("Vendor bill not found.")
+    await PolicyService.require(session, actor, "purchase.bill.write", company_id=company_id)
+
+    bill = await session.scalar(
+        select(PurchaseBill).where(PurchaseBill.id == bill_id).with_for_update()
+    )
+    if bill is None:
+        raise NotFoundError("Vendor bill not found.")
+    if bill.status == "void":
+        lines, payments = await _load_bill_details(session, bill.id)
+        return bill, lines, payments
+    if bill.status != "draft":
+        raise ConflictError("Only draft vendor bills can be voided.")
+
+    bill.status = "void"
+    bill.amount_due = Decimal("0").quantize(MONEY_SCALE)
+    bill.version += 1
+    AuditService.record(
+        session,
+        tenant_id=actor.tenant_id,
+        actor_id=actor.user_id,
+        action="purchase.bill.voided",
+        resource_type="purchase_bill",
+        resource_id=bill.id,
+    )
+    await session.flush()
+    lines, payments = await _load_bill_details(session, bill.id)
+    await session.commit()
+    return bill, lines, payments
+
+
+async def post_bill(
+    session: AsyncSession, actor: Actor, bill_id: UUID
+) -> tuple[PurchaseBill, list[PurchaseBillLine], list[PurchasePayment]]:
+    company_id = await session.scalar(
+        select(PurchaseBill.company_id).where(PurchaseBill.id == bill_id)
+    )
+    if company_id is None:
+        await PolicyService.require(session, actor, "purchase.bill.write")
+        raise NotFoundError("Vendor bill not found.")
+    await PolicyService.require(session, actor, "purchase.bill.write", company_id=company_id)
+
+    bill = await session.scalar(
+        select(PurchaseBill).where(PurchaseBill.id == bill_id).with_for_update()
+    )
+    if bill is None:
+        raise NotFoundError("Vendor bill not found.")
     if bill.status == "posted":
         lines, payments = await _load_bill_details(session, bill.id)
         return bill, lines, payments
@@ -556,6 +691,8 @@ async def post_bill(
         raise ConflictError(f"Cannot post bill in status '{bill.status}'.")
 
     lines, payments = await _load_bill_details(session, bill.id)
+    if not lines:
+        raise ConflictError("Cannot post an empty vendor bill.")
     bill.bill_number = await allocate_number(
         session, tenant_id=actor.tenant_id, company_id=bill.company_id, doc_type="BILL"
     )
@@ -604,7 +741,7 @@ async def record_supplier_payment(
     if bill.status not in ("posted", "partially_paid"):
         raise ConflictError(f"Cannot pay bill in status '{bill.status}'.")
 
-    amount = parse_exact_decimal(data.amount).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
+    amount = quantize_currency(parse_exact_decimal(data.amount), bill.currency)
     if amount > bill.amount_due:
         raise ConflictError(
             f"Payment ({format(amount, 'f')}) exceeds remaining bill balance "
@@ -626,8 +763,11 @@ async def record_supplier_payment(
     session.add(payment)
     await session.flush()
 
-    bill.amount_paid = (bill.amount_paid + amount).quantize(MONEY_SCALE)
-    bill.amount_due = (bill.grand_total - bill.amount_paid).quantize(MONEY_SCALE)
+    bill.amount_paid = quantize_currency(bill.amount_paid + amount, bill.currency)
+    bill.amount_due = max(
+        Decimal("0").quantize(MONEY_SCALE),
+        quantize_currency(bill.amount_due - amount, bill.currency),
+    )
     bill.status = "paid" if bill.amount_due == Decimal("0") else "partially_paid"
     bill.version += 1
 

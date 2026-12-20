@@ -72,6 +72,7 @@ async def create_company(
         bank_name=data.bank_name,
         iban=data.iban,
         swift=data.swift,
+        require_four_eyes=data.require_four_eyes,
     )
     session.add(company)
     try:
@@ -109,6 +110,7 @@ async def update_company(
         raise ConflictError("Company was modified concurrently; reload and retry.")
 
     changes: dict[str, object] = {}
+    non_nullable = {"name", "tax_regime", "is_active", "require_four_eyes"}
     for field in (
         "name",
         "tax_id",
@@ -117,10 +119,13 @@ async def update_company(
         "bank_name",
         "iban",
         "swift",
+        "require_four_eyes",
         "is_active",
     ):
-        val = getattr(data, field)
-        if val is not None:
+        if field in data.model_fields_set:
+            val = getattr(data, field)
+            if field in non_nullable and val is None:
+                continue
             setattr(company, field, val)
             changes[field] = val
     company.version += 1
@@ -301,6 +306,7 @@ async def update_party(
         raise ConflictError("Party was modified concurrently; reload and retry.")
 
     changes: dict[str, object] = {}
+    non_nullable_party = {"name", "is_customer", "is_vendor", "is_active"}
     for field in (
         "name",
         "code",
@@ -316,8 +322,10 @@ async def update_party(
         "is_vendor",
         "is_active",
     ):
-        val = getattr(data, field)
-        if val is not None:
+        if field in data.model_fields_set:
+            val = getattr(data, field)
+            if field in non_nullable_party and val is None:
+                continue
             setattr(party, field, val)
             changes[field] = val
     party.version += 1

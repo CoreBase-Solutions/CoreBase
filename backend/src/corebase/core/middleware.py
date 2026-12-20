@@ -1,4 +1,4 @@
-"""Production HTTP hardening: structured JSON logging, security headers, login rate-limiting."""
+"""Production HTTP hardening: structured JSON logging, security headers, rate-limiting & license."""
 
 from __future__ import annotations
 
@@ -6,24 +6,27 @@ import json
 import logging
 import time
 import uuid
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from corebase.core.config import get_settings
+from corebase.core.licensing import current_license
 
 logger = logging.getLogger("corebase.http")
 
+_LICENSE_EXEMPT_PREFIXES = ("/api/v1/health", "/api/v1/ready", "/api/v1/auth/", "/api/v1/system/")
+
 
 class SlidingWindowRateLimiter:
-    """In-memory per-IP sliding window limiter for brute-force login protection."""
+    """In-memory per-IP sliding window limiter with bounded LRU/FIFO eviction."""
 
     _MAX_TRACKED_KEYS = 10_000
 
     def __init__(self) -> None:
-        self._hits: dict[str, deque[float]] = defaultdict(deque)
+        self._hits: OrderedDict[str, deque[float]] = OrderedDict()
 
     def _evict_expired(self, cutoff: float) -> None:
         stale = [k for k, dq in self._hits.items() if not dq or dq[-1] < cutoff]
@@ -33,9 +36,18 @@ class SlidingWindowRateLimiter:
     def allow(self, key: str, *, limit: int, window_seconds: float = 60.0) -> bool:
         now = time.monotonic()
         cutoff = now - window_seconds
-        if len(self._hits) > self._MAX_TRACKED_KEYS:
+        if key not in self._hits and len(self._hits) >= self._MAX_TRACKED_KEYS:
             self._evict_expired(cutoff)
-        bucket = self._hits[key]
+            while len(self._hits) >= self._MAX_TRACKED_KEYS:
+                self._hits.popitem(last=False)
+
+        bucket = self._hits.get(key)
+        if bucket is None:
+            bucket = deque()
+            self._hits[key] = bucket
+        else:
+            self._hits.move_to_end(key)
+
         while bucket and bucket[0] < cutoff:
             bucket.popleft()
         if len(bucket) >= limit:
@@ -58,10 +70,32 @@ def register_middlewares(app: FastAPI) -> None:
     ) -> Response:
         req_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:16]
         start = time.monotonic()
+        cfg = get_settings()
+
+        # P0-SEC-6: Runtime license expiry enforcement on business API requests
+        if (
+            request.url.path.startswith("/api/v1/")
+            and not request.url.path.startswith(_LICENSE_EXEMPT_PREFIXES)
+            and (cfg.env == "production" or cfg.license_token is not None)
+        ):
+            lic = current_license(cfg)
+            if not lic.is_valid:
+                return JSONResponse(
+                    status_code=403,
+                    media_type="application/problem+json",
+                    content={
+                        "type": "https://corebase.local/errors/license-invalid",
+                        "title": "License Invalid or Expired",
+                        "status": 403,
+                        "detail": lic.reason or f"Server license is {lic.mode}.",
+                        "instance": str(request.url.path),
+                    },
+                    headers={"X-Request-ID": req_id},
+                )
 
         if request.method == "POST" and request.url.path == "/api/v1/auth/login":
             client_ip = request.client.host if request.client else "unknown"
-            limit = get_settings().login_rate_limit_per_minute
+            limit = cfg.login_rate_limit_per_minute
             if not login_rate_limiter.allow(client_ip, limit=limit, window_seconds=60.0):
                 return JSONResponse(
                     status_code=429,

@@ -11,15 +11,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from corebase.core.audit import AuditService
 from corebase.core.config import Settings, get_settings
 from corebase.core.db import set_tenant_context
-from corebase.core.errors import ConflictError, UnauthorizedError
+from corebase.core.errors import UnauthorizedError
 from corebase.core.models import Session, Tenant, User
 from corebase.core.policy import Actor
 from corebase.core.security import (
     generate_opaque_token,
-    hash_password,
+    hash_password_async,
     hash_token,
     password_needs_rehash,
-    verify_password,
+    verify_dummy_password_async,
+    verify_password_async,
 )
 
 
@@ -28,17 +29,14 @@ async def _resolve_login_tenant_id(
     *,
     email: str,
     tenant_slug: str | None,
-) -> UUID:
+) -> UUID | None:
     if tenant_slug:
-        tenant_id = await session.scalar(
+        return await session.scalar(
             select(Tenant.id).where(
                 Tenant.slug == tenant_slug.strip().lower(),
                 Tenant.is_active.is_(True),
             )
         )
-        if tenant_id is None:
-            raise UnauthorizedError("Invalid credentials.")
-        return tenant_id
 
     rows = (
         await session.execute(
@@ -46,10 +44,9 @@ async def _resolve_login_tenant_id(
             {"email": email},
         )
     ).all()
-    if len(rows) == 0:
-        raise UnauthorizedError("Invalid credentials.")
-    if len(rows) > 1:
-        raise ConflictError("Multiple workspaces match this email; please specify tenant_slug.")
+    if len(rows) != 1:
+        # Never reveal whether 0 or >1 tenants match this email without tenant_slug.
+        return None
     return UUID(str(rows[0][0]))
 
 
@@ -67,6 +64,10 @@ async def login(
     tenant_id = await _resolve_login_tenant_id(
         session, email=normalized_email, tenant_slug=tenant_slug
     )
+    if tenant_id is None:
+        await verify_dummy_password_async(password)
+        raise UnauthorizedError("Invalid credentials.")
+
     await set_tenant_context(session, tenant_id)
 
     user = await session.scalar(
@@ -75,11 +76,15 @@ async def login(
             User.is_active.is_(True),
         )
     )
-    if user is None or not verify_password(password, user.password_hash):
+    if user is None:
+        await verify_dummy_password_async(password)
+        raise UnauthorizedError("Invalid credentials.")
+
+    if not await verify_password_async(password, user.password_hash):
         raise UnauthorizedError("Invalid credentials.")
 
     if password_needs_rehash(user.password_hash):
-        user.password_hash = hash_password(password)
+        user.password_hash = await hash_password_async(password)
 
     raw_token = generate_opaque_token()
     csrf_token = generate_opaque_token()

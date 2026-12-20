@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
+import { ConfirmDialog, useConfirm } from '../../components/ConfirmDialog';
 import {
   Alert,
   Badge,
@@ -33,6 +34,7 @@ export function AccountingSetupPage({
   const [periodModal, setPeriodModal] = useState(false);
   const [journalModal, setJournalModal] = useState(false);
   const [error, setError] = useState('');
+  const confirmClosePeriod = useConfirm<{ id: string; code: string; start_date: string; end_date: string }>();
 
   const [pCode, setPCode] = useState('2026-11');
   const [pStart, setPStart] = useState('2026-11-01');
@@ -120,6 +122,7 @@ export function AccountingSetupPage({
       void qc.invalidateQueries({ queryKey: ['accounting', 'periods'] });
     },
     onError: (err) => setError(extractErrorMessage(err)),
+    onSettled: () => confirmClosePeriod.close(),
   });
 
   const createJournal = useMutation({
@@ -198,9 +201,21 @@ export function AccountingSetupPage({
                   <div className="flex items-center gap-2">
                     <Badge tone={p.status === 'open' ? 'success' : 'neutral'}>{p.status}</Badge>
                     {canWrite && p.status === 'open' && (
-                      <Button size="sm" variant="ghost" onClick={() => closePeriod.mutate(p.id)}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={closePeriod.isPending}
+                        onClick={() =>
+                          confirmClosePeriod.ask({
+                            id: p.id,
+                            code: p.code,
+                            start_date: p.start_date,
+                            end_date: p.end_date,
+                          })
+                        }
+                      >
                         <IconLock size={14} />
-                        Close
+                        {t('Close Period')}
                       </Button>
                     )}
                   </div>
@@ -349,6 +364,31 @@ export function AccountingSetupPage({
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={confirmClosePeriod.target !== null}
+        title={t('Close Fiscal Period')}
+        message={
+          <>
+            {t(
+              'Are you sure you want to close this fiscal period? No further journal entries can be posted to a closed period.',
+            )}
+            {confirmClosePeriod.target && (
+              <span className="block mt-1 font-mono font-medium text-ink">
+                {confirmClosePeriod.target.code} ({confirmClosePeriod.target.start_date} →{' '}
+                {confirmClosePeriod.target.end_date})
+              </span>
+            )}
+          </>
+        }
+        confirmLabel={t('Close Period')}
+        variant="danger"
+        loading={closePeriod.isPending}
+        onCancel={confirmClosePeriod.close}
+        onConfirm={() => {
+          if (confirmClosePeriod.target) closePeriod.mutate(confirmClosePeriod.target.id);
+        }}
+      />
     </div>
   );
 }

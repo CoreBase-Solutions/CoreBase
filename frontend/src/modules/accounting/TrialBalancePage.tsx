@@ -175,7 +175,13 @@ export function TrialBalancePage({ activeCompanyId }: { activeCompanyId: string 
         onClose={() => setSelectedAcct(null)}
         title={`Account Activity · ${selectedAcct?.code ?? ''} ${selectedAcct?.name ?? ''}`}
       >
-        {(activityQ.data?.items ?? []).length === 0 ? (
+        {activityQ.isError ? (
+          <QueryError
+            error={activityQ.error}
+            onRetry={() => void activityQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        ) : (activityQ.data?.items ?? []).length === 0 && !activityQ.isLoading ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto border border-border rounded-md">

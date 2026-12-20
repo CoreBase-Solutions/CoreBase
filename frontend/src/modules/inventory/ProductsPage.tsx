@@ -14,6 +14,7 @@ import {
   Modal,
   PageHeader,
   Pagination,
+  QueryError,
 } from '../../components/ui';
 import { useT } from '../../i18n';
 
@@ -105,7 +106,15 @@ export function ProductsPage({ permissions }: { permissions: string[] }) {
           </div>
         </div>
 
-        {items.length === 0 && !productsQ.isLoading ? (
+        {productsQ.isError && (
+          <QueryError
+            error={productsQ.error}
+            onRetry={() => void productsQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+
+        {items.length === 0 && !productsQ.isLoading && !productsQ.isError ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">

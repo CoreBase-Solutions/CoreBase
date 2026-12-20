@@ -61,7 +61,7 @@ export function SmartButton({
   onClick,
 }: {
   icon: ReactNode;
-  value: string | number;
+  value: ReactNode;
   label: string;
   onClick?: () => void;
 }) {

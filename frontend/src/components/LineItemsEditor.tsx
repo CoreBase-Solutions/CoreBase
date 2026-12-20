@@ -11,7 +11,18 @@ import {
 } from './money';
 import { Button, Input } from './ui';
 
+let lineUidCounter = 0;
+
+export function nextLineUid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  lineUidCounter += 1;
+  return `line-${lineUidCounter}`;
+}
+
 export interface DraftLine {
+  _uid: string;
   item_code: string;
   description: string;
   unit: string;
@@ -22,6 +33,7 @@ export interface DraftLine {
 
 export function emptyDraftLine(defaultTaxRate = '18'): DraftLine {
   return {
+    _uid: nextLineUid(),
     item_code: '',
     description: '',
     unit: 'EA',
@@ -79,11 +91,11 @@ export function LineItemsEditor({
   const products = productsQ.data ?? [];
   const prices = pricesQ.data ?? [];
 
-  function updateField(index: number, field: keyof DraftLine, value: string) {
-    onChange(lines.map((ln, idx) => (idx === index ? { ...ln, [field]: value } : ln)));
+  function updateField(uid: string, field: Exclude<keyof DraftLine, '_uid'>, value: string) {
+    onChange(lines.map((ln) => (ln._uid === uid ? { ...ln, [field]: value } : ln)));
   }
 
-  function applyProduct(index: number, sku: string) {
+  function applyProduct(uid: string, sku: string) {
     const prod = products.find((p) => p.sku === sku);
     if (!prod) return;
     const normCur = currency.trim().toUpperCase();
@@ -106,8 +118,8 @@ export function LineItemsEditor({
       );
 
     onChange(
-      lines.map((ln, idx) =>
-        idx === index
+      lines.map((ln) =>
+        ln._uid === uid
           ? {
               ...ln,
               item_code: prod.sku,
@@ -125,9 +137,9 @@ export function LineItemsEditor({
     onChange([...lines, emptyDraftLine(defaultTaxRate)]);
   }
 
-  function removeLine(index: number) {
+  function removeLine(uid: string) {
     if (lines.length <= 1) return;
-    onChange(lines.filter((_, idx) => idx !== index));
+    onChange(lines.filter((ln) => ln._uid !== uid));
   }
 
   // Live preview totals using exact scaled integer math (matching server-side Decimal)
@@ -166,14 +178,14 @@ export function LineItemsEditor({
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {lines.map((ln, idx) => (
-              <tr key={idx}>
+            {lines.map((ln) => (
+              <tr key={ln._uid}>
                 {products.length > 0 && (
                   <td className="p-1.5">
                     <select
                       aria-label="Pick product"
                       value={products.some((p) => p.sku === ln.item_code) ? ln.item_code : ''}
-                      onChange={(e) => applyProduct(idx, e.target.value)}
+                      onChange={(e) => applyProduct(ln._uid, e.target.value)}
                       className="w-full h-8 rounded-md border border-border-strong bg-surface px-1.5 text-xs text-ink"
                     >
                       <option value="">{t('Pick product…')}</option>
@@ -190,7 +202,7 @@ export function LineItemsEditor({
                     className="h-8 text-xs px-2 font-mono"
                     placeholder="SKU"
                     value={ln.item_code}
-                    onChange={(e) => updateField(idx, 'item_code', e.target.value)}
+                    onChange={(e) => updateField(ln._uid, 'item_code', e.target.value)}
                   />
                 </td>
                 <td className="p-1.5">
@@ -199,7 +211,7 @@ export function LineItemsEditor({
                     className="h-8 text-xs px-2"
                     placeholder="Item or service description"
                     value={ln.description}
-                    onChange={(e) => updateField(idx, 'description', e.target.value)}
+                    onChange={(e) => updateField(ln._uid, 'description', e.target.value)}
                   />
                 </td>
                 <td className="p-1.5">
@@ -207,7 +219,7 @@ export function LineItemsEditor({
                     required
                     className="h-8 text-xs px-2"
                     value={ln.unit}
-                    onChange={(e) => updateField(idx, 'unit', e.target.value)}
+                    onChange={(e) => updateField(ln._uid, 'unit', e.target.value)}
                   />
                 </td>
                 <td className="p-1.5">
@@ -215,7 +227,7 @@ export function LineItemsEditor({
                     required
                     className="h-8 text-xs px-2 tabular-nums"
                     value={ln.quantity}
-                    onChange={(e) => updateField(idx, 'quantity', e.target.value)}
+                    onChange={(e) => updateField(ln._uid, 'quantity', e.target.value)}
                   />
                 </td>
                 <td className="p-1.5">
@@ -223,7 +235,7 @@ export function LineItemsEditor({
                     required
                     className="h-8 text-xs px-2 tabular-nums"
                     value={ln.unit_price}
-                    onChange={(e) => updateField(idx, 'unit_price', e.target.value)}
+                    onChange={(e) => updateField(ln._uid, 'unit_price', e.target.value)}
                   />
                 </td>
                 <td className="p-1.5">
@@ -231,14 +243,14 @@ export function LineItemsEditor({
                     required
                     className="h-8 text-xs px-2 tabular-nums"
                     value={ln.tax_rate}
-                    onChange={(e) => updateField(idx, 'tax_rate', e.target.value)}
+                    onChange={(e) => updateField(ln._uid, 'tax_rate', e.target.value)}
                   />
                 </td>
                 <td className="p-1.5 text-center">
                   <button
                     type="button"
                     disabled={lines.length <= 1}
-                    onClick={() => removeLine(idx)}
+                    onClick={() => removeLine(ln._uid)}
                     aria-label="Remove line"
                     className="p-1 text-ink-muted hover:text-danger disabled:opacity-30 cursor-pointer"
                   >

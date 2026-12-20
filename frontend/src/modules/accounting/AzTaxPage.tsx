@@ -1,9 +1,18 @@
 import { IconCurrencyManat, IconFileSpreadsheet } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { api, extractErrorMessage } from '../../api/client';
+import { api } from '../../api/client';
 import { formatDecimal, formatMoney } from '../../components/money';
-import { Alert, Badge, Button, Card, CardHeader, EmptyState, Input, PageHeader } from '../../components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  Input,
+  PageHeader,
+  QueryError,
+} from '../../components/ui';
 import { useT } from '../../i18n';
 
 export function AzTaxPage({ activeCompanyId }: { activeCompanyId: string | null }) {
@@ -122,7 +131,14 @@ export function AzTaxPage({ activeCompanyId }: { activeCompanyId: string | null 
           title={t('Simplified Tax (2%)')}
           subtitle={t('For Azerbaijan micro & small businesses (Tax Code Art. 220.1) — 2% on issued gross turnover.')}
         />
-        {simpRows.length === 0 ? (
+        {simpQ.isError && (
+          <QueryError
+            error={simpQ.error}
+            onRetry={() => void simpQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+        {simpRows.length === 0 && !simpQ.isLoading && !simpQ.isError ? (
           <EmptyState
             title={t('No records found')}
             description="Issue an invoice within this date range to calculate Simplified Tax."
@@ -168,7 +184,14 @@ export function AzTaxPage({ activeCompanyId }: { activeCompanyId: string | null 
           title={t('ƏDV (VAT 18%) Summary — Output vs Input')}
           subtitle={t('Calculated from issued Sales Invoices (less Credit Notes) and posted Vendor Bills.')}
         />
-        {vatRows.length === 0 ? (
+        {vatQ.isError && (
+          <QueryError
+            error={vatQ.error}
+            onRetry={() => void vatQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
+        {vatRows.length === 0 && !vatQ.isLoading && !vatQ.isError ? (
           <EmptyState
             title={t('No records found')}
             description="Issue an invoice or post a vendor bill within this date range to calculate ƏDV."
@@ -218,6 +241,13 @@ export function AzTaxPage({ activeCompanyId }: { activeCompanyId: string | null 
           title={t('Azerbaijan Effective-Dated Tax Rules (AZ Pack)')}
           subtitle={t('Tax Code of the Republic of Azerbaijan — active rates for selected period.')}
         />
+        {rulesQ.isError && (
+          <QueryError
+            error={rulesQ.error}
+            onRetry={() => void rulesQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        )}
         <div className="divide-y divide-border">
           {rules.map((r) => (
             <div key={r.code} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2">
@@ -246,9 +276,11 @@ export function AzTaxPage({ activeCompanyId }: { activeCompanyId: string | null 
           }
         />
         {fxQ.isError && (
-          <div className="p-4">
-            <Alert>{extractErrorMessage(fxQ.error)}</Alert>
-          </div>
+          <QueryError
+            error={fxQ.error}
+            onRetry={() => void fxQ.refetch()}
+            retryLabel={t('Retry')}
+          />
         )}
         {fxRates.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4">

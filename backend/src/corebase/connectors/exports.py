@@ -126,6 +126,7 @@ async def _load_parties_if_permitted(
 
 @invoicing_exports_router.get("/invoices.xlsx")
 async def export_invoices_xlsx(
+    company_id: UUID | None = None,
     status: str | None = None,
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
@@ -134,7 +135,12 @@ async def export_invoices_xlsx(
     offset = 0
     while len(all_rows) < MAX_EXPORT_ROWS:
         batch, total = await inv_service.list_invoices(
-            session, actor, status=status, limit=_EXPORT_PAGE_SIZE, offset=offset
+            session,
+            actor,
+            company_id=company_id,
+            status=status,
+            limit=_EXPORT_PAGE_SIZE,
+            offset=offset,
         )
         if not batch:
             break
@@ -196,11 +202,14 @@ async def export_invoices_xlsx(
 
 @invoicing_exports_router.get("/aging.xlsx")
 async def export_aging_xlsx(
+    company_id: UUID | None = None,
     as_of: date | None = None,
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> Response:
-    aging_rows = await inv_service.receivables_aging(session, actor, as_of=as_of)
+    aging_rows = await inv_service.receivables_aging(
+        session, actor, company_id=company_id, as_of=as_of
+    )
     parties = await _load_parties_if_permitted(session, actor, {r.party_id for r in aging_rows})
 
     wb = Workbook()
@@ -234,6 +243,7 @@ async def export_aging_xlsx(
 
 @inventory_exports_router.get("/stock.xlsx")
 async def export_stock_xlsx(
+    company_id: UUID | None = None,
     warehouse_id: UUID | None = None,
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
@@ -242,7 +252,12 @@ async def export_stock_xlsx(
     offset = 0
     while len(all_balances) < MAX_EXPORT_ROWS:
         batch, total = await inventory_service.list_balances(
-            session, actor, warehouse_id=warehouse_id, limit=_EXPORT_PAGE_SIZE, offset=offset
+            session,
+            actor,
+            company_id=company_id,
+            warehouse_id=warehouse_id,
+            limit=_EXPORT_PAGE_SIZE,
+            offset=offset,
         )
         if not batch:
             break
@@ -253,7 +268,7 @@ async def export_stock_xlsx(
     all_balances = all_balances[:MAX_EXPORT_ROWS]
     warehouses = {
         w.id: f"{w.code} - {w.name}"
-        for w in await inventory_service.list_warehouses(session, actor)
+        for w in await inventory_service.list_warehouses(session, actor, company_id=company_id)
     }
 
     wb = Workbook()

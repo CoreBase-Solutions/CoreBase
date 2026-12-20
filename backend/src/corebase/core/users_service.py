@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, select, update
+from sqlalchemy import ColumnElement, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,9 +30,44 @@ from corebase.core.models import (
     User,
 )
 from corebase.core.policy import Actor, PolicyService
-from corebase.core.security import hash_password, verify_password
+from corebase.core.security import hash_password_async, verify_password_async
 
 MAX_PAGE_LIMIT = 100
+
+
+async def _lock_tenant_seat_cap(session: AsyncSession, tenant_id: UUID) -> None:
+    """Serialize concurrent user creations/reactivations per tenant for exact seat caps."""
+    lock_key = int.from_bytes(tenant_id.bytes[:8], "big", signed=True)
+    await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": lock_key})
+
+
+async def _count_active_tenant_admins(
+    session: AsyncSession,
+    *,
+    exclude_assignment_id: UUID | None = None,
+    exclude_user_id: UUID | None = None,
+) -> int:
+    stmt = (
+        select(func.count(func.distinct(RoleAssignment.user_id)))
+        .join(
+            Role,
+            (Role.tenant_id == RoleAssignment.tenant_id) & (Role.id == RoleAssignment.role_id),
+        )
+        .join(
+            User,
+            (User.tenant_id == RoleAssignment.tenant_id) & (User.id == RoleAssignment.user_id),
+        )
+        .where(
+            Role.name == "Tenant Admin",
+            RoleAssignment.scope_type == "tenant",
+            User.is_active.is_(True),
+        )
+    )
+    if exclude_assignment_id is not None:
+        stmt = stmt.where(RoleAssignment.id != exclude_assignment_id)
+    if exclude_user_id is not None:
+        stmt = stmt.where(RoleAssignment.user_id != exclude_user_id)
+    return int((await session.scalar(stmt)) or 0)
 
 
 async def list_users(
@@ -70,6 +105,7 @@ async def create_user(
     await PolicyService.require(session, actor, "core.user.write")
     lic = current_license()
     if lic.max_users > 0:
+        await _lock_tenant_seat_cap(session, actor.tenant_id)
         active_count = int(
             (await session.scalar(select(func.count(User.id)).where(User.is_active.is_(True)))) or 0
         )
@@ -78,7 +114,7 @@ async def create_user(
                 f"License seat limit reached ({active_count}/{lic.max_users} active users)."
             )
     try:
-        pw_hash = hash_password(password)
+        pw_hash = await hash_password_async(password)
     except ValueError as exc:
         raise ValidationError(str(exc)) from exc
 
@@ -126,6 +162,7 @@ async def set_user_active(
     if is_active and not user.is_active:
         lic = current_license()
         if lic.max_users > 0:
+            await _lock_tenant_seat_cap(session, actor.tenant_id)
             active_count = int(
                 (await session.scalar(select(func.count(User.id)).where(User.is_active.is_(True))))
                 or 0
@@ -134,6 +171,10 @@ async def set_user_active(
                 raise ConflictError(
                     f"License seat limit reached ({active_count}/{lic.max_users} active users)."
                 )
+    elif not is_active and user.is_active:
+        remaining_admins = await _count_active_tenant_admins(session, exclude_user_id=user.id)
+        if remaining_admins == 0:
+            raise ConflictError("Cannot deactivate the last active Tenant Admin.")
 
     user.is_active = is_active
     if not is_active:
@@ -164,10 +205,10 @@ async def change_own_password(
     new_password: str,
 ) -> None:
     user = await session.scalar(select(User).where(User.id == actor.user_id).with_for_update())
-    if user is None or not verify_password(current_password, user.password_hash):
+    if user is None or not await verify_password_async(current_password, user.password_hash):
         raise UnauthorizedError("Current password is incorrect.")
     try:
-        user.password_hash = hash_password(new_password)
+        user.password_hash = await hash_password_async(new_password)
     except ValueError as exc:
         raise ValidationError(str(exc)) from exc
 
@@ -203,8 +244,23 @@ async def admin_reset_password(
     user = await session.scalar(select(User).where(User.id == user_id).with_for_update())
     if user is None:
         raise NotFoundError("User not found.")
+
+    # P0-SEC-1: Caller may only reset passwords of users whose permissions they dominate
+    if user.id != actor.user_id:
+        target_perms = set(
+            await PolicyService.list_user_effective_permissions(
+                session, tenant_id=actor.tenant_id, user_id=user.id
+            )
+        )
+        caller_tenant_perms = await PolicyService.list_tenant_scoped_permissions(session, actor)
+        excess = sorted(target_perms - caller_tenant_perms)
+        if excess:
+            raise ForbiddenError(
+                "Cannot reset password for a user with higher or broader privileges."
+            )
+
     try:
-        user.password_hash = hash_password(new_password)
+        user.password_hash = await hash_password_async(new_password)
     except ValueError as exc:
         raise ValidationError(str(exc)) from exc
 
@@ -302,11 +358,14 @@ async def create_role(
     if unknown:
         raise ValidationError(f"Unknown permission keys: {', '.join(unknown)}")
 
-    # Prevent privilege escalation: caller may only grant permissions they effectively hold
-    caller_perms = set(await PolicyService.list_effective_permissions(session, actor))
-    disallowed = [k for k in requested if k not in caller_perms]
+    # P0-SEC-1: Scope-aware privilege escalation guard — creating a reusable role requires
+    # holding all requested permissions at tenant-wide scope so scoped perms cannot escalate.
+    caller_tenant_perms = await PolicyService.list_tenant_scoped_permissions(session, actor)
+    disallowed = [k for k in requested if k not in caller_tenant_perms]
     if disallowed:
-        raise ForbiddenError(f"Cannot grant permissions you do not hold: {', '.join(disallowed)}")
+        raise ForbiddenError(
+            f"Cannot grant permissions you do not hold at tenant scope: {', '.join(disallowed)}"
+        )
 
     role = Role(
         tenant_id=actor.tenant_id,
@@ -383,6 +442,23 @@ async def assign_role(
     else:
         raise ValidationError("Invalid scope_type.")
 
+    # P0-SEC-1: Caller must hold EVERY permission in the role at the target scope
+    role_perms = list(
+        (
+            await session.scalars(
+                select(RolePermission.permission_key).where(RolePermission.role_id == role_id)
+            )
+        ).all()
+    )
+    missing = await PolicyService.can_all_at_scope(
+        session, actor, role_perms, scope_type=scope_type, scope_id=scope_id
+    )
+    if missing:
+        raise ForbiddenError(
+            f"Cannot assign role with permissions you do not hold at {scope_type} scope: "
+            f"{', '.join(missing)}"
+        )
+
     existing = await session.scalar(
         select(RoleAssignment).where(
             RoleAssignment.user_id == user_id,
@@ -432,6 +508,12 @@ async def revoke_role_assignment(
     assignment = await session.get(RoleAssignment, assignment_id)
     if assignment is None:
         raise NotFoundError("Role assignment not found.")
+
+    role = await session.get(Role, assignment.role_id)
+    if role is not None and role.name == "Tenant Admin" and assignment.scope_type == "tenant":
+        remaining = await _count_active_tenant_admins(session, exclude_assignment_id=assignment.id)
+        if remaining == 0:
+            raise ConflictError("Cannot revoke the last active Tenant Admin role assignment.")
 
     AuditService.record(
         session,

@@ -473,7 +473,7 @@ export function App() {
       case 'inventory/warehouses':
         return <WarehousesPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
       case 'inventory/movements':
-        return <MovementsPage />;
+        return <MovementsPage permissions={permissions} />;
 
       // Purchase
       case 'purchase/orders':
