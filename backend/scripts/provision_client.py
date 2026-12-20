@@ -32,6 +32,7 @@ from corebase.localization.registry import get_country_pack
 from corebase.modules.accounting import ACCOUNTING_PERMISSIONS
 from corebase.modules.accounting.models import Account, FiscalPeriod, Journal
 from corebase.modules.crm import CRM_PERMISSIONS
+from corebase.modules.education import EDUCATION_PERMISSIONS
 from corebase.modules.inventory import INVENTORY_PERMISSIONS
 from corebase.modules.invoicing import INVOICING_PERMISSIONS
 from corebase.modules.purchase import PURCHASE_PERMISSIONS
@@ -44,6 +45,7 @@ MODULE_CATALOG: dict[str, tuple[str, ...]] = {
     "inventory": INVENTORY_PERMISSIONS,
     "purchase": PURCHASE_PERMISSIONS,
     "accounting": ACCOUNTING_PERMISSIONS,
+    "education": EDUCATION_PERMISSIONS,
 }
 
 

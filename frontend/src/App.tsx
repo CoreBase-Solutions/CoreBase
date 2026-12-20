@@ -5,8 +5,10 @@ import {
   IconBox,
   IconBriefcase,
   IconBuilding,
+  IconBuildingCommunity,
   IconBuildingWarehouse,
   IconCash,
+  IconChalkboard,
   IconChecklist,
   IconClockDollar,
   IconFileDescription,
@@ -20,6 +22,7 @@ import {
   IconReceiptTax,
   IconReportAnalytics,
   IconScale,
+  IconSchool,
   IconSettings,
   IconShieldCheck,
   IconShieldLock,
@@ -29,6 +32,7 @@ import {
   IconUpload,
   IconUserCircle,
   IconUsers,
+  IconWorld,
 } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Suspense, lazy, useEffect, useState } from 'react';
@@ -136,6 +140,19 @@ const AccountingSetupPage = lazy(() =>
   import('./modules/accounting/AccountingSetupPage').then((m) => ({
     default: m.AccountingSetupPage,
   })),
+);
+
+const StudentsPage = lazy(() =>
+  import('./modules/education/StudentsPage').then((m) => ({ default: m.StudentsPage })),
+);
+const CoursesPage = lazy(() =>
+  import('./modules/education/CoursesPage').then((m) => ({ default: m.CoursesPage })),
+);
+const UniversitiesPage = lazy(() =>
+  import('./modules/education/UniversitiesPage').then((m) => ({ default: m.UniversitiesPage })),
+);
+const ApplicationsPage = lazy(() =>
+  import('./modules/education/ApplicationsPage').then((m) => ({ default: m.ApplicationsPage })),
 );
 
 function parsePath(): { moduleId: string; tabId: string } {
@@ -301,6 +318,21 @@ export function App() {
       : []),
   ];
 
+  const educationTabs = [
+    ...(permissions.includes('education.student.read')
+      ? [{ id: 'students', label: 'Students', icon: <IconUsers size={17} /> }]
+      : []),
+    ...(permissions.includes('education.course.read')
+      ? [{ id: 'courses', label: 'Courses & Groups', icon: <IconChalkboard size={17} /> }]
+      : []),
+    ...(permissions.includes('education.abroad.read')
+      ? [
+          { id: 'universities', label: 'Universities', icon: <IconBuildingCommunity size={17} /> },
+          { id: 'applications', label: 'Applications', icon: <IconWorld size={17} /> },
+        ]
+      : []),
+  ];
+
   const settingsTabs = [
     { id: 'account', label: 'Account', icon: <IconUserCircle size={17} /> },
     ...(permissions.includes('core.user.read')
@@ -355,6 +387,16 @@ export function App() {
             label: 'Accounting',
             icon: <IconBook size={20} />,
             tabs: accountingTabs,
+          },
+        ]
+      : []),
+    ...(educationTabs.length > 0
+      ? [
+          {
+            id: 'education',
+            label: 'Education',
+            icon: <IconSchool size={20} />,
+            tabs: educationTabs,
           },
         ]
       : []),
@@ -444,6 +486,30 @@ export function App() {
         );
       }
       return <TrialBalancePage activeCompanyId={effectiveCompanyId} />;
+    }
+    if (route.moduleId === 'education' && educationTabs.length > 0) {
+      if (route.tabId === 'courses' && permissions.includes('education.course.read')) {
+        return (
+          <CoursesPage
+            permissions={permissions}
+            activeCompanyId={effectiveCompanyId}
+            onInvoiceCreated={() => navigate('invoicing', 'invoices')}
+          />
+        );
+      }
+      if (route.tabId === 'universities' && permissions.includes('education.abroad.read')) {
+        return <UniversitiesPage permissions={permissions} />;
+      }
+      if (route.tabId === 'applications' && permissions.includes('education.abroad.read')) {
+        return (
+          <ApplicationsPage
+            permissions={permissions}
+            activeCompanyId={effectiveCompanyId}
+            onInvoiceCreated={() => navigate('invoicing', 'invoices')}
+          />
+        );
+      }
+      return <StudentsPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
     }
     if (route.moduleId === 'settings') {
       if (route.tabId === 'team' && permissions.includes('core.user.read')) {

@@ -1,43 +1,108 @@
 @import "tailwindcss";
 
 /*
- * CoreBase Design System — Tabler Design Language + Two-Level Vertical Tabs
- * Single source of truth for palette, spacing, typography, and borders.
+ * CoreBase Design System — Royal Violet / Purple Enterprise Palette
+ * Supports automatic System appearance + manual Light & Dark modes.
  */
-@theme {
+:root {
+  color-scheme: light;
+
+  /* Neutral & surface tokens (subtle violet-tinted light neutrals) */
+  --cb-canvas: #f8f7fc;
+  --cb-surface: #ffffff;
+  --cb-surface-subtle: #f3f0fa;
+  --cb-border: #e5e0f2;
+  --cb-border-strong: #d3cbe6;
+
+  /* Deep amethyst module icon rail */
+  --cb-rail: #171126;
+  --cb-rail-hover: #261d3e;
+  --cb-rail-active: #7c3aed;
+  --cb-rail-text: #b7abd9;
+
+  /* Ink typography tokens */
+  --cb-ink: #181326;
+  --cb-ink-muted: #5d5578;
+  --cb-ink-subtle: #8b82a8;
+
+  /* Royal purple primary accent */
+  --cb-primary: #7c3aed;
+  --cb-primary-hover: #6d28d9;
+  --cb-primary-soft: #f2ebff;
+
+  /* Semantic accents */
+  --cb-success: #16a34a;
+  --cb-success-soft: #eaf9ef;
+
+  --cb-warning: #d97706;
+  --cb-warning-soft: #fef3e2;
+
+  --cb-danger: #dc2626;
+  --cb-danger-soft: #fdecec;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --cb-canvas: #0d0a15;
+  --cb-surface: #151122;
+  --cb-surface-subtle: #1e1830;
+  --cb-border: #2c2445;
+  --cb-border-strong: #3f3461;
+
+  --cb-rail: #090710;
+  --cb-rail-hover: #1e1733;
+  --cb-rail-active: #8b5cf6;
+  --cb-rail-text: #a295c9;
+
+  --cb-ink: #f4f1fc;
+  --cb-ink-muted: #ada3cc;
+  --cb-ink-subtle: #7c719e;
+
+  --cb-primary: #8b5cf6;
+  --cb-primary-hover: #7c3aed;
+  --cb-primary-soft: #271c47;
+
+  --cb-success: #34d399;
+  --cb-success-soft: #0f2e24;
+
+  --cb-warning: #fbbf24;
+  --cb-warning-soft: #33250c;
+
+  --cb-danger: #f87171;
+  --cb-danger-soft: #35141a;
+}
+
+@theme inline {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  /* Tabler neutral & surface tokens */
-  --color-canvas: #f6f8fb;
-  --color-surface: #ffffff;
-  --color-surface-subtle: #f8fafc;
-  --color-border: #e6e7e9;
-  --color-border-strong: #d1d5db;
+  --color-canvas: var(--cb-canvas);
+  --color-surface: var(--cb-surface);
+  --color-surface-subtle: var(--cb-surface-subtle);
+  --color-border: var(--cb-border);
+  --color-border-strong: var(--cb-border-strong);
 
-  /* Tabler dark rail tokens */
-  --color-rail: #182433;
-  --color-rail-hover: #233347;
-  --color-rail-active: #206bc4;
-  --color-rail-text: #9fb3c8;
+  --color-rail: var(--cb-rail);
+  --color-rail-hover: var(--cb-rail-hover);
+  --color-rail-active: var(--cb-rail-active);
+  --color-rail-text: var(--cb-rail-text);
 
-  /* Tabler ink tokens */
-  --color-ink: #182433;
-  --color-ink-muted: #667382;
-  --color-ink-subtle: #929dab;
+  --color-ink: var(--cb-ink);
+  --color-ink-muted: var(--cb-ink-muted);
+  --color-ink-subtle: var(--cb-ink-subtle);
 
-  /* Tabler semantic accents */
-  --color-primary: #206bc4;
-  --color-primary-hover: #1b5aa6;
-  --color-primary-soft: #eef5fc;
+  --color-primary: var(--cb-primary);
+  --color-primary-hover: var(--cb-primary-hover);
+  --color-primary-soft: var(--cb-primary-soft);
 
-  --color-success: #2fb344;
-  --color-success-soft: #eaf7ec;
+  --color-success: var(--cb-success);
+  --color-success-soft: var(--cb-success-soft);
 
-  --color-warning: #f76707;
-  --color-warning-soft: #fef0e6;
+  --color-warning: var(--cb-warning);
+  --color-warning-soft: var(--cb-warning-soft);
 
-  --color-danger: #d63939;
-  --color-danger-soft: #fbeaea;
+  --color-danger: var(--cb-danger);
+  --color-danger-soft: var(--cb-danger-soft);
 }
 
 @layer base {
@@ -48,6 +113,8 @@
     font-family: var(--font-sans);
     font-size: 14px;
     line-height: 1.45;
+    background-color: var(--cb-canvas);
+    color: var(--cb-ink);
   }
 
   .tabular-nums {
@@ -59,7 +126,9 @@
   .no-print {
     display: none !important;
   }
+  html.dark,
   body {
     background: #ffffff !important;
+    color: #181326 !important;
   }
 }

@@ -44,8 +44,8 @@ Do **not** add frameworks, databases, queues, or dependencies without Shaeeg's e
 - **Core:** React 19 + TypeScript + Vite.
 - **Routing & server state:** **TanStack Query** + type-safe module route registry (URL-synced).
 - **API client:** Auto-generated from FastAPI OpenAPI (`openapi-typescript` + `openapi-fetch`). **Never hand-write API types.**
-- **UI & styling:** **Tabler design language** (neutral `#f6f8fb` canvas, crisp `#ffffff` cards with 1px `#e6e7e9` borders, `#206bc4` primary accent, `#182433` ink, Inter font with `tabular-nums`, `@tabler/icons-react` icons) implemented with **Tailwind CSS v4** + accessible React primitives styled via CSS tokens in `frontend/src/theme/tokens.css`.
-- **Layout (Locked):** **Two-Level Vertical Tabs on Left** — slim dark slate module icon rail (`#182433`) on the far left + crisp white vertical sub-tabs column (`#ffffff`) beside it for the active module + top bar (company switcher, language toggle, user menu). Never invent alternate shells or one-off CSS frameworks.
+- **UI & styling:** **Tabler design language** with CoreBase's **Royal Purple / Violet** palette (`#7c3aed` light / `#8b5cf6` dark primary accent, `#171126` deep amethyst rail, Inter font with `tabular-nums`, `@tabler/icons-react` icons) and automatic **System / Light / Dark** appearance support implemented via Tailwind CSS v4 + CSS tokens in `frontend/src/theme/tokens.css` and `ThemeProvider.tsx`.
+- **Layout (Locked):** **Two-Level Vertical Tabs on Left** — slim dark amethyst module icon rail on the far left + crisp surface vertical sub-tabs column beside it for the active module + top bar (company switcher, theme toggle, language toggle, user menu). Never invent alternate shells or one-off CSS frameworks.
 - **i18n:** English (`en`) and Azerbaijani (`az`), kept split per module.
 
 ---
@@ -60,7 +60,7 @@ backend/
   src/corebase/
     app/            # FastAPI entrypoint, config, module wiring, worker (protected)
     core/           # db, rls, auth, policy, audit, outbox, approvals, money, party (protected)
-    modules/        # crm/, sales/, invoicing/, inventory/, purchase/, accounting/
+    modules/        # crm/, sales/, invoicing/, inventory/, purchase/, accounting/, education/
     connectors/     # explicit optional bridges between two modules
     localization/   # country packs (az/, ...) behind provider protocols
   tests/            # real PostgreSQL integration, isolation, and invariant tests

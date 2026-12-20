@@ -1,12 +1,16 @@
 import {
   IconBuilding,
+  IconDeviceDesktop,
   IconLogout,
   IconMenu2,
+  IconMoon,
+  IconSun,
   IconX,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useT } from '../i18n';
+import { useTheme } from './ThemeProvider';
 
 export interface NavTab {
   id: string;
@@ -56,6 +60,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const { locale, setLocale, t } = useT();
+  const { preference, setPreference } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const activeModule = modules.find((m) => m.id === activeModuleId) ?? modules[0];
@@ -120,7 +125,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1 rounded text-ink-muted hover:text-ink"
+            className="md:hidden p-1 rounded text-ink-muted hover:text-ink"
             aria-label="Close navigation"
           >
             <IconX size={18} />
@@ -162,14 +167,14 @@ export function AppShell({
   return (
     <div className="h-full flex bg-canvas">
       {/* Desktop persistent two-level vertical sidebar */}
-      <div className="hidden lg:flex h-full shrink-0 no-print">{sidebarContent}</div>
+      <div className="hidden md:flex h-full shrink-0 no-print">{sidebarContent}</div>
 
       {/* Mobile slide-over drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden no-print">
+        <div className="fixed inset-0 z-40 flex md:hidden no-print">
           <div className="relative z-10 h-full shadow-xl">{sidebarContent}</div>
           <div
-            className="flex-1 bg-ink/40"
+            className="flex-1 bg-black/60 backdrop-blur-[1px]"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
@@ -179,13 +184,13 @@ export function AppShell({
       {/* Main workspace column */}
       <div className="flex-1 min-w-0 flex flex-col h-full">
         {/* Top bar */}
-        <header className="h-14 shrink-0 bg-surface border-b border-border px-4 lg:px-6 flex items-center justify-between gap-3 no-print">
+        <header className="h-14 shrink-0 bg-surface border-b border-border px-4 md:px-6 flex items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
-              className="lg:hidden p-1.5 rounded-md border border-border text-ink-muted hover:text-ink"
+              className="md:hidden p-1.5 rounded-md border border-border text-ink-muted hover:text-ink"
             >
               <IconMenu2 size={18} />
             </button>
@@ -214,6 +219,37 @@ export function AppShell({
                 </select>
               </div>
             )}
+
+            {/* Theme Switcher: Light / System / Dark */}
+            <div
+              className="inline-flex rounded-md border border-border overflow-hidden text-xs"
+              role="group"
+              aria-label={t('Appearance')}
+            >
+              {(
+                [
+                  { id: 'light', icon: <IconSun size={14} />, label: t('Light mode') },
+                  { id: 'system', icon: <IconDeviceDesktop size={14} />, label: t('System theme') },
+                  { id: 'dark', icon: <IconMoon size={14} />, label: t('Dark mode') },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  title={opt.label}
+                  aria-label={opt.label}
+                  aria-pressed={preference === opt.id}
+                  onClick={() => setPreference(opt.id)}
+                  className={`px-2 h-8 inline-flex items-center justify-center transition-colors cursor-pointer ${
+                    preference === opt.id
+                      ? 'bg-primary text-white'
+                      : 'bg-surface text-ink-muted hover:text-ink hover:bg-surface-subtle'
+                  }`}
+                >
+                  {opt.icon}
+                </button>
+              ))}
+            </div>
 
             <div className="inline-flex rounded-md border border-border overflow-hidden text-xs">
               <button

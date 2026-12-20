@@ -131,6 +131,7 @@ async def users_reset_password(
 async def audit_logs_list(
     action: str | None = Query(default=None, max_length=120),
     resource_type: str | None = Query(default=None, max_length=64),
+    resource_id: str | None = Query(default=None, max_length=128),
     actor_id: UUID | None = None,
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -142,6 +143,7 @@ async def audit_logs_list(
         actor,
         action=action,
         resource_type=resource_type,
+        resource_id=resource_id,
         actor_id=actor_id,
         limit=limit,
         offset=offset,

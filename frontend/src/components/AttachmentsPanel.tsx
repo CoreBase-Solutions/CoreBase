@@ -1,7 +1,7 @@
 import { IconDownload, IconPaperclip, IconTrash, IconUpload } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, DragEvent } from 'react';
 import { api, extractErrorMessage, postMultipart } from '../api/client';
 import type { components } from '../api/schema';
 import { Alert, Button } from './ui';
@@ -27,6 +27,7 @@ export function AttachmentsPanel({
   const { t } = useT();
   const qc = useQueryClient();
   const [error, setError] = useState('');
+  const [dragging, setDragging] = useState(false);
 
   const listQ = useQuery({
     queryKey: ['attachments', resourceType, resourceId],
@@ -69,17 +70,40 @@ export function AttachmentsPanel({
   });
 
   function onFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (file) {
-      uploadMut.mutate(file);
-      e.target.value = '';
-    }
+    const files = Array.from(e.target.files ?? []);
+    for (const file of files) uploadMut.mutate(file);
+    e.target.value = '';
+  }
+
+  function onDragOver(e: DragEvent<HTMLDivElement>) {
+    if (!canWrite) return;
+    e.preventDefault();
+    setDragging(true);
+  }
+
+  function onDragLeave(e: DragEvent<HTMLDivElement>) {
+    if (!canWrite) return;
+    e.preventDefault();
+    setDragging(false);
+  }
+
+  function onDrop(e: DragEvent<HTMLDivElement>) {
+    if (!canWrite) return;
+    e.preventDefault();
+    setDragging(false);
+    const files = Array.from(e.dataTransfer.files ?? []);
+    for (const file of files) uploadMut.mutate(file);
   }
 
   const items = listQ.data ?? [];
 
   return (
-    <div className="space-y-3 border-t border-border pt-3 no-print">
+    <div
+      className="space-y-3 border-t border-border pt-3 no-print"
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
           <IconPaperclip size={15} />
@@ -91,10 +115,29 @@ export function AttachmentsPanel({
           <label className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border bg-surface text-xs font-medium text-ink hover:bg-surface-subtle cursor-pointer">
             <IconUpload size={13} />
             <span>{uploadMut.isPending ? '…' : t('Upload File')}</span>
-            <input type="file" className="hidden" onChange={onFileChange} />
+            <input type="file" multiple className="hidden" onChange={onFileChange} />
           </label>
         )}
       </div>
+
+      {canWrite && (
+        <label
+          className={`flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-4 text-center text-xs transition-colors cursor-pointer ${
+            dragging
+              ? 'border-primary bg-primary-soft text-primary'
+              : 'border-border-strong bg-surface-subtle/50 text-ink-muted hover:border-primary/60'
+          }`}
+        >
+          <IconUpload size={18} className={dragging ? 'text-primary' : 'text-ink-subtle'} />
+          <span className="font-medium text-ink">
+            {uploadMut.isPending
+              ? t('Uploading…')
+              : t('Drag & drop files here, or click to browse')}
+          </span>
+          <span className="text-[11px] text-ink-subtle">PDF, JPG, PNG, DOCX, XLSX · max 10 MB</span>
+          <input type="file" multiple className="hidden" onChange={onFileChange} />
+        </label>
+      )}
 
       {error && <Alert>{error}</Alert>}
 

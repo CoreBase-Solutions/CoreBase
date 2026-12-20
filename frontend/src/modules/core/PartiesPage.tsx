@@ -1,9 +1,12 @@
-import { IconPencil, IconPlus, IconSearch } from '@tabler/icons-react';
+import { IconBriefcase, IconFileInvoice, IconPencil, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import type { components } from '../../api/schema';
+import { DocumentChatter } from '../../components/DocumentChatter';
+import { SmartButton } from '../../components/StatusBar';
+import { formatMoney } from '../../components/money';
 import {
   Alert,
   Badge,
@@ -33,6 +36,7 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
   const [offset, setOffset] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<PartyOut | null>(null);
+  const [profileParty, setProfileParty] = useState<PartyOut | null>(null);
   const [formError, setFormError] = useState('');
 
   const [partyType, setPartyType] = useState<'organization' | 'person'>('organization');
@@ -62,6 +66,30 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
             offset,
           },
         },
+      });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const partyDealsQ = useQuery({
+    queryKey: ['crm', 'deals', 'party', profileParty?.id],
+    enabled: Boolean(profileParty && permissions.includes('crm.deal.read')),
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/crm/deals', {
+        params: { query: { party_id: profileParty!.id, limit: 50 } },
+      });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const partyInvoicesQ = useQuery({
+    queryKey: ['invoicing', 'invoices', 'party', profileParty?.id],
+    enabled: Boolean(profileParty && permissions.includes('invoicing.invoice.read')),
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/invoicing/invoices', {
+        params: { query: { party_id: profileParty!.id, limit: 50 } },
       });
       if (error) throw error;
       return data;
@@ -246,7 +274,15 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
               <tbody className="divide-y divide-border text-sm">
                 {items.map((p) => (
                   <tr key={p.id} className="hover:bg-surface-subtle/60">
-                    <td className="px-5 py-3 font-medium text-ink">{p.name}</td>
+                    <td className="px-5 py-3 font-medium">
+                      <button
+                        type="button"
+                        onClick={() => setProfileParty(p)}
+                        className="text-left text-primary hover:underline cursor-pointer"
+                      >
+                        {p.name}
+                      </button>
+                    </td>
                     <td className="px-4 py-3 text-ink-muted tabular-nums">{p.code ?? '—'}</td>
                     <td className="px-4 py-3 text-ink-muted">
                       {p.party_type === 'person' ? t('Person') : t('Organization')}
@@ -382,6 +418,86 @@ export function PartiesPage({ permissions }: { permissions: string[] }) {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={profileParty !== null}
+        onClose={() => setProfileParty(null)}
+        title={profileParty?.name ?? ''}
+        size="lg"
+      >
+        {profileParty && (() => {
+          const dealsTotal = partyDealsQ.data?.total ?? 0;
+          const invItems = partyInvoicesQ.data?.items ?? [];
+          const invTotal = partyInvoicesQ.data?.total ?? 0;
+          const openDue = invItems
+            .filter((i) => i.status === 'issued' || i.status === 'partially_paid')
+            .reduce((acc, i) => acc + (Number(i.amount_due) || 0), 0);
+          return (
+            <div className="space-y-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {profileParty.is_customer && <Badge tone="primary">{t('Customers')}</Badge>}
+                  {profileParty.is_vendor && <Badge tone="warning">{t('Vendors')}</Badge>}
+                  {profileParty.tax_id && <Badge>VÖEN: {profileParty.tax_id}</Badge>}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {permissions.includes('crm.deal.read') && (
+                    <SmartButton
+                      icon={<IconBriefcase size={16} />}
+                      value={dealsTotal}
+                      label={t('Deals')}
+                    />
+                  )}
+                  {permissions.includes('invoicing.invoice.read') && (
+                    <SmartButton
+                      icon={<IconFileInvoice size={16} />}
+                      value={`${invTotal} · ${formatMoney(openDue.toFixed(2), invItems[0]?.currency ?? 'AZN')}`}
+                      label={t('Open Balance')}
+                    />
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-ink-muted">
+                <div>
+                  <div className="text-ink-subtle">{t('Email')} / {t('Phone')}</div>
+                  <div className="text-ink mt-0.5">
+                    {[profileParty.email, profileParty.phone].filter(Boolean).join(' · ') || '—'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-ink-subtle">{t('Legal Address')}</div>
+                  <div className="text-ink mt-0.5">{profileParty.legal_address || '—'}</div>
+                </div>
+                <div>
+                  <div className="text-ink-subtle">{t('Bank')} / SWIFT</div>
+                  <div className="text-ink mt-0.5">
+                    {[profileParty.bank_name, profileParty.swift].filter(Boolean).join(' · ') || '—'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-ink-subtle">IBAN</div>
+                  <div className="text-ink font-mono mt-0.5">{profileParty.iban || '—'}</div>
+                </div>
+              </div>
+
+              {profileParty.private_note && (
+                <div className="rounded-md border border-warning/30 bg-warning-soft/40 px-3 py-2 text-xs text-ink">
+                  <strong className="text-warning">{t('Internal Note')}:</strong>{' '}
+                  {profileParty.private_note}
+                </div>
+              )}
+
+              <DocumentChatter
+                resourceType="party"
+                resourceId={profileParty.id}
+                permissions={permissions}
+                canWrite={canWrite}
+              />
+            </div>
+          );
+        })()}
       </Modal>
     </div>
   );

@@ -141,18 +141,22 @@ export function Field({
 }
 
 export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  const widthCls = /\bw-/.test(className) ? '' : 'w-full';
+  const heightCls = /\bh-/.test(className) ? '' : 'h-9';
   return (
     <input
-      className={`w-full h-9 rounded-md border border-border-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 ${className}`}
+      className={`${widthCls} ${heightCls} rounded-md border border-border-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 ${className}`}
       {...props}
     />
   );
 }
 
 export function Select({ className = '', ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  const widthCls = /\bw-/.test(className) ? '' : 'w-full';
+  const heightCls = /\bh-/.test(className) ? '' : 'h-9';
   return (
     <select
-      className={`w-full h-9 rounded-md border border-border-strong bg-surface px-2.5 text-sm text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 ${className}`}
+      className={`${widthCls} ${heightCls} rounded-md border border-border-strong bg-surface px-2.5 text-sm text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 ${className}`}
       {...props}
     />
   );
@@ -182,23 +186,28 @@ export function Modal({
   title,
   open,
   onClose,
+  size = 'md',
   children,
 }: {
   title: string;
   open: boolean;
   onClose: () => void;
+  size?: 'md' | 'lg' | 'xl';
   children: ReactNode;
 }) {
   if (!open) return null;
+  const maxW = size === 'xl' ? 'max-w-4xl' : size === 'lg' ? 'max-w-3xl' : 'max-w-lg';
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[1px] p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="w-full max-w-lg rounded-lg bg-surface border border-border shadow-xl">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border">
+      <div
+        className={`w-full ${maxW} max-h-[90vh] flex flex-col rounded-lg bg-surface border border-border shadow-xl`}
+      >
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border shrink-0">
           <h2 className="text-base font-semibold text-ink">{title}</h2>
           <button
             type="button"
@@ -209,7 +218,7 @@ export function Modal({
             <IconX size={18} />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-5 overflow-y-auto">{children}</div>
       </div>
     </div>
   );

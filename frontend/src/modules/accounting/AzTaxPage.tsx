@@ -119,8 +119,8 @@ export function AzTaxPage({ activeCompanyId }: { activeCompanyId: string | null 
 
       <Card>
         <CardHeader
-          title="Sadələşdirilmiş Vergi (2% Simplified Tax)"
-          subtitle="For Azerbaijan micro & small businesses (Tax Code Art. 220.1) — 2% on issued gross turnover."
+          title={t('Simplified Tax (2%)')}
+          subtitle={t('For Azerbaijan micro & small businesses (Tax Code Art. 220.1) — 2% on issued gross turnover.')}
         />
         {simpRows.length === 0 ? (
           <EmptyState
@@ -134,9 +134,9 @@ export function AzTaxPage({ activeCompanyId }: { activeCompanyId: string | null 
                 <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   <th className="px-5 py-2.5">{t('Currency')}</th>
                   <th className="px-4 py-2.5 text-right">{t('Invoices')}</th>
-                  <th className="px-4 py-2.5 text-right">Gross Turnover</th>
-                  <th className="px-4 py-2.5 text-right">Rate</th>
-                  <th className="px-5 py-2.5 text-right">Simplified Tax Payable</th>
+                  <th className="px-4 py-2.5 text-right">{t('Gross Turnover')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Rate')}</th>
+                  <th className="px-5 py-2.5 text-right">{t('Simplified Tax Payable')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-sm">
@@ -165,8 +165,8 @@ export function AzTaxPage({ activeCompanyId }: { activeCompanyId: string | null 
 
       <Card>
         <CardHeader
-          title="ƏDV (VAT 18%) Summary — Output vs Input"
-          subtitle="Calculated from issued Sales Invoices (less Credit Notes) and posted Vendor Bills."
+          title={t('ƏDV (VAT 18%) Summary — Output vs Input')}
+          subtitle={t('Calculated from issued Sales Invoices (less Credit Notes) and posted Vendor Bills.')}
         />
         {vatRows.length === 0 ? (
           <EmptyState
@@ -179,11 +179,11 @@ export function AzTaxPage({ activeCompanyId }: { activeCompanyId: string | null 
               <thead>
                 <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   <th className="px-5 py-2.5">{t('Currency')}</th>
-                  <th className="px-4 py-2.5 text-right">Sales Base</th>
-                  <th className="px-4 py-2.5 text-right">Output ƏDV</th>
-                  <th className="px-4 py-2.5 text-right">Purchase Base</th>
-                  <th className="px-4 py-2.5 text-right">Input ƏDV</th>
-                  <th className="px-5 py-2.5 text-right">Net ƏDV Payable</th>
+                  <th className="px-4 py-2.5 text-right">{t('Sales Base')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Output ƏDV')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Purchase Base')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Input ƏDV')}</th>
+                  <th className="px-5 py-2.5 text-right">{t('Net ƏDV Payable')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-sm">
@@ -215,8 +215,8 @@ export function AzTaxPage({ activeCompanyId }: { activeCompanyId: string | null 
 
       <Card>
         <CardHeader
-          title="Azerbaijan Effective-Dated Tax Rules (AZ Pack)"
-          subtitle="Tax Code of the Republic of Azerbaijan — active rates for selected period."
+          title={t('Azerbaijan Effective-Dated Tax Rules (AZ Pack)')}
+          subtitle={t('Tax Code of the Republic of Azerbaijan — active rates for selected period.')}
         />
         <div className="divide-y divide-border">
           {rules.map((r) => (

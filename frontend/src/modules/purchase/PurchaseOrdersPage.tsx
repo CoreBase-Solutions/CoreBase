@@ -11,9 +11,10 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import type { components } from '../../api/schema';
-import { AttachmentsPanel } from '../../components/AttachmentsPanel';
+import { DocumentChatter } from '../../components/DocumentChatter';
 import { LineItemsEditor, emptyDraftLine } from '../../components/LineItemsEditor';
 import type { DraftLine } from '../../components/LineItemsEditor';
+import { SmartButton, StatusBar } from '../../components/StatusBar';
 import { formatMoney } from '../../components/money';
 import {
   Alert,
@@ -189,6 +190,8 @@ export function PurchaseOrdersPage({
   });
 
   const parties = partiesQ.data ?? [];
+  const vendorParties = parties.filter((p) => p.is_vendor);
+  const selectableVendors = vendorParties.length > 0 ? vendorParties : parties;
   const partyNames = new Map(parties.map((p) => [p.id, p.name]));
   const warehouses = warehousesQ.data ?? [];
   const items = ordersQ.data?.items ?? [];
@@ -205,7 +208,7 @@ export function PurchaseOrdersPage({
               variant="primary"
               onClick={() => {
                 setError('');
-                setPartyId(parties[0]?.id ?? '');
+                setPartyId(selectableVendors[0]?.id ?? '');
                 setCurrency('AZN');
                 setLines([emptyDraftLine()]);
                 setIdemKey(`po-${crypto.randomUUID()}`);
@@ -349,7 +352,7 @@ export function PurchaseOrdersPage({
         />
       </Card>
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New Purchase Order">
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t('New PO')} size="lg">
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
@@ -361,9 +364,9 @@ export function PurchaseOrdersPage({
           {error && <Alert>{error}</Alert>}
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2">
-              <Field label="Vendor" required>
+              <Field label={t('Vendor')} required>
                 <Select required value={partyId} onChange={(e) => setPartyId(e.target.value)}>
-                  {parties.map((p) => (
+                  {selectableVendors.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
                     </option>
@@ -380,7 +383,13 @@ export function PurchaseOrdersPage({
               />
             </Field>
           </div>
-          <LineItemsEditor lines={lines} onChange={setLines} />
+          <LineItemsEditor
+            lines={lines}
+            onChange={setLines}
+            permissions={permissions}
+            currency={currency}
+            partyId={partyId}
+          />
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <Button onClick={() => setCreateOpen(false)}>{t('Cancel')}</Button>
             <Button type="submit" variant="primary" disabled={createPo.isPending}>
@@ -425,14 +434,97 @@ export function PurchaseOrdersPage({
       <Modal
         open={attachPo !== null}
         onClose={() => setAttachPo(null)}
-        title={`${t('Attachments')} · ${attachPo?.order_number ?? 'PO'}`}
+        title={`${t('Purchase Orders')} · ${attachPo?.order_number ?? 'Draft'}`}
+        size="xl"
       >
         {attachPo && (
-          <AttachmentsPanel
-            resourceType="purchase_order"
-            resourceId={attachPo.id}
-            canWrite={canWrite}
-          />
+          <div className="space-y-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+              <StatusBar
+                steps={[
+                  { id: 'draft', label: t('Draft') },
+                  { id: 'confirmed', label: t('Confirmed') },
+                  { id: 'received', label: t('Received') },
+                ]}
+                current={attachPo.status}
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                {canStock &&
+                  warehouses.length > 0 &&
+                  (attachPo.status === 'confirmed' || attachPo.status === 'received') && (
+                    <SmartButton
+                      icon={<IconBoxSeam size={16} />}
+                      value={t('Add to Stock')}
+                      label={t('Inventory')}
+                      onClick={() => {
+                        setError('');
+                        setHandoffWhId(warehouses[0].id);
+                        setHandoffPoId(attachPo.id);
+                        setAttachPo(null);
+                      }}
+                    />
+                  )}
+                {canBill &&
+                  (attachPo.status === 'confirmed' || attachPo.status === 'received') && (
+                    <SmartButton
+                      icon={<IconFileInvoice size={16} />}
+                      value={t('Create Bill')}
+                      label={t('Vendor Bills')}
+                      onClick={() => {
+                        createBill.mutate(attachPo.id);
+                        setAttachPo(null);
+                      }}
+                    />
+                  )}
+              </div>
+            </div>
+
+            <div className="flex justify-between text-xs text-ink-muted">
+              <span>
+                <strong className="text-ink">{t('Vendor')}:</strong>{' '}
+                {partyNames.get(attachPo.party_id) ?? attachPo.party_id}
+              </span>
+              <span className="font-semibold text-ink tabular-nums">
+                {t('Total')}: {formatMoney(attachPo.grand_total, attachPo.currency)}
+              </span>
+            </div>
+
+            <table className="w-full text-left border-collapse text-xs border border-border">
+              <thead>
+                <tr className="bg-surface-subtle border-b border-border text-ink-muted">
+                  <th className="px-2.5 py-2">{t('Code')}</th>
+                  <th className="px-2.5 py-2">Description</th>
+                  <th className="px-2.5 py-2 text-right">Qty</th>
+                  <th className="px-2.5 py-2 text-right">Price</th>
+                  <th className="px-2.5 py-2 text-right">{t('Total')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {(attachPo.lines ?? []).map((ln) => (
+                  <tr key={ln.id}>
+                    <td className="px-2.5 py-2 font-mono text-ink-muted">{ln.item_code ?? '—'}</td>
+                    <td className="px-2.5 py-2 text-ink">{ln.description}</td>
+                    <td className="px-2.5 py-2 text-right tabular-nums">
+                      {ln.quantity} {ln.unit}
+                    </td>
+                    <td className="px-2.5 py-2 text-right tabular-nums">
+                      {formatMoney(ln.unit_price, attachPo.currency)}
+                    </td>
+                    <td className="px-2.5 py-2 text-right tabular-nums font-medium">
+                      {formatMoney(ln.line_total, attachPo.currency)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <DocumentChatter
+              resourceType="purchase_order"
+              resourceId={attachPo.id}
+              permissions={permissions}
+              canWrite={canWrite}
+            />
+          </div>
         )}
       </Modal>
     </div>

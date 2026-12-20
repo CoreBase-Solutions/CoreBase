@@ -1,10 +1,20 @@
-import { IconMessagePlus, IconPaperclip, IconPlus, IconSearch } from '@tabler/icons-react';
+import {
+  IconArrowRight,
+  IconGripVertical,
+  IconLayoutKanban,
+  IconList,
+  IconMessagePlus,
+  IconPaperclip,
+  IconPlus,
+  IconSearch,
+} from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import type { DragEvent, FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import type { components } from '../../api/schema';
-import { AttachmentsPanel } from '../../components/AttachmentsPanel';
+import { DocumentChatter } from '../../components/DocumentChatter';
+import { StatusBar } from '../../components/StatusBar';
 import { formatMoney } from '../../components/money';
 import {
   Alert,
@@ -32,12 +42,15 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
   const qc = useQueryClient();
   const canWrite = permissions.includes('crm.deal.write');
 
+  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban');
   const [stageFilter, setStageFilter] = useState<'all' | DealStage>('all');
   const [search, setSearch] = useState('');
   const [offset, setOffset] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
   const [activityDeal, setActivityDeal] = useState<DealOut | null>(null);
   const [attachDeal, setAttachDeal] = useState<DealOut | null>(null);
+  const [draggingDealId, setDraggingDealId] = useState<string | null>(null);
+  const [dragOverStage, setDragOverStage] = useState<DealStage | null>(null);
   const [error, setError] = useState('');
 
   const [partyId, setPartyId] = useState('');
@@ -50,15 +63,15 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
   const [actSummary, setActSummary] = useState('');
 
   const dealsQ = useQuery({
-    queryKey: ['crm', 'deals', stageFilter, search, offset],
+    queryKey: ['crm', 'deals', viewMode, stageFilter, search, offset],
     queryFn: async () => {
       const { data, error: err } = await api.GET('/api/v1/crm/deals', {
         params: {
           query: {
-            stage: stageFilter === 'all' ? undefined : stageFilter,
+            stage: viewMode === 'kanban' || stageFilter === 'all' ? undefined : stageFilter,
             search: search.trim() || undefined,
-            limit: PAGE_SIZE,
-            offset,
+            limit: viewMode === 'kanban' ? 100 : PAGE_SIZE,
+            offset: viewMode === 'kanban' ? 0 : offset,
           },
         },
       });
@@ -166,24 +179,55 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-border">
-          <div className="inline-flex flex-wrap rounded-md border border-border overflow-hidden text-xs">
-            {(['all', ...STAGES] as const).map((st) => (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-md border border-border overflow-hidden text-xs">
               <button
-                key={st}
                 type="button"
-                onClick={() => {
-                  setStageFilter(st);
-                  setOffset(0);
-                }}
-                className={`px-3 h-8 font-medium capitalize cursor-pointer ${
-                  stageFilter === st
+                onClick={() => setViewMode('kanban')}
+                className={`inline-flex items-center gap-1.5 px-2.5 h-8 font-medium cursor-pointer ${
+                  viewMode === 'kanban'
                     ? 'bg-primary-soft text-primary'
                     : 'bg-surface text-ink-muted hover:text-ink'
                 }`}
               >
-                {st}
+                <IconLayoutKanban size={14} />
+                {t('Kanban')}
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`inline-flex items-center gap-1.5 px-2.5 h-8 font-medium cursor-pointer ${
+                  viewMode === 'list'
+                    ? 'bg-primary-soft text-primary'
+                    : 'bg-surface text-ink-muted hover:text-ink'
+                }`}
+              >
+                <IconList size={14} />
+                {t('List')}
+              </button>
+            </div>
+
+            {viewMode === 'list' && (
+              <div className="inline-flex flex-wrap rounded-md border border-border overflow-hidden text-xs">
+                {(['all', ...STAGES] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => {
+                      setStageFilter(st);
+                      setOffset(0);
+                    }}
+                    className={`px-3 h-8 font-medium capitalize cursor-pointer ${
+                      stageFilter === st
+                        ? 'bg-primary-soft text-primary'
+                        : 'bg-surface text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="relative w-full sm:w-64">
@@ -203,7 +247,151 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
           </div>
         </div>
 
-        {items.length === 0 && !dealsQ.isLoading ? (
+        {viewMode === 'kanban' ? (
+          <div className="p-4 grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-3 bg-canvas/50">
+            {STAGES.map((st, stageIdx) => {
+              const colDeals = items.filter((d) => d.stage === st);
+              const totalsByCur = new Map<string, number>();
+              for (const d of colDeals) {
+                totalsByCur.set(d.currency, (totalsByCur.get(d.currency) ?? 0) + (Number(d.amount) || 0));
+              }
+              const nextStage = stageIdx < 3 ? STAGES[stageIdx + 1] : null;
+              const isOver = dragOverStage === st;
+              return (
+                <div
+                  key={st}
+                  onDragOver={(e: DragEvent<HTMLDivElement>) => {
+                    if (!canWrite) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    setDragOverStage(st);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverStage === st) setDragOverStage(null);
+                  }}
+                  onDrop={(e: DragEvent<HTMLDivElement>) => {
+                    e.preventDefault();
+                    const dealId = e.dataTransfer.getData('text/plain') || draggingDealId;
+                    setDraggingDealId(null);
+                    setDragOverStage(null);
+                    if (!canWrite || !dealId) return;
+                    const found = items.find((item) => item.id === dealId);
+                    if (found && found.stage !== st) {
+                      moveStage.mutate({ deal: found, nextStage: st });
+                    }
+                  }}
+                  className={`rounded-lg border flex flex-col min-h-[240px] transition-all ${
+                    isOver
+                      ? 'border-primary bg-primary-soft/50 ring-2 ring-primary/30'
+                      : 'border-border bg-surface-subtle/60'
+                  }`}
+                >
+                  <div className="px-3 py-2.5 border-b border-border bg-surface rounded-t-lg">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-ink capitalize">
+                        {st}
+                      </span>
+                      <Badge tone={st === 'won' ? 'success' : st === 'lost' ? 'danger' : 'primary'}>
+                        {colDeals.length}
+                      </Badge>
+                    </div>
+                    {totalsByCur.size > 0 && (
+                      <div className="mt-1 text-[11px] font-medium tabular-nums text-ink-muted">
+                        {Array.from(totalsByCur.entries())
+                          .map(([cur, val]) => formatMoney(val.toFixed(2), cur))
+                          .join(' · ')}
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-2 space-y-2 flex-1">
+                    {colDeals.length === 0 ? (
+                      <div className="py-6 text-center text-[11px] text-ink-subtle">
+                        {isOver ? t('Drop here') : '—'}
+                      </div>
+                    ) : (
+                      colDeals.map((d) => (
+                        <div
+                          key={d.id}
+                          draggable={canWrite}
+                          onDragStart={(e: DragEvent<HTMLDivElement>) => {
+                            if (!canWrite) return;
+                            e.dataTransfer.setData('text/plain', d.id);
+                            e.dataTransfer.effectAllowed = 'move';
+                            setDraggingDealId(d.id);
+                          }}
+                          onDragEnd={() => {
+                            setDraggingDealId(null);
+                            setDragOverStage(null);
+                          }}
+                          className={`rounded-md border border-border bg-surface p-2.5 shadow-2xs space-y-2 transition-all ${
+                            draggingDealId === d.id ? 'opacity-40 scale-95 ring-2 ring-primary' : ''
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-1">
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-ink leading-snug">
+                                {d.title}
+                              </div>
+                              <div className="text-[11px] text-ink-muted mt-0.5 truncate">
+                                {partyNames.get(d.party_id) ?? d.party_id.slice(0, 8)}
+                              </div>
+                            </div>
+                            {canWrite && (
+                              <IconGripVertical
+                                size={14}
+                                className="text-ink-subtle shrink-0 cursor-grab active:cursor-grabbing"
+                              />
+                            )}
+                          </div>
+                          <div className="text-xs font-semibold tabular-nums text-primary">
+                            {formatMoney(d.amount, d.currency)}
+                          </div>
+                          <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-border">
+                            <div className="inline-flex gap-0.5">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setAttachDeal(d)}
+                                title={t('History')}
+                              >
+                                <IconPaperclip size={13} />
+                              </Button>
+                              {canWrite && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setError('');
+                                    setActKind('note');
+                                    setActSummary('');
+                                    setActivityDeal(d);
+                                  }}
+                                  title={t('Log activity')}
+                                >
+                                  <IconMessagePlus size={13} />
+                                </Button>
+                              )}
+                            </div>
+                            {canWrite && nextStage && (
+                              <button
+                                type="button"
+                                onClick={() => moveStage.mutate({ deal: d, nextStage })}
+                                className="inline-flex items-center gap-0.5 px-2 h-6 rounded text-[11px] font-medium bg-primary-soft text-primary hover:bg-primary hover:text-white transition-colors capitalize cursor-pointer"
+                              >
+                                {nextStage}
+                                <IconArrowRight size={11} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : items.length === 0 && !dealsQ.isLoading ? (
           <EmptyState title={t('No records found')} />
         ) : (
           <div className="overflow-x-auto">
@@ -294,14 +482,16 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
           </div>
         )}
 
-        <Pagination
-          total={total}
-          limit={PAGE_SIZE}
-          offset={offset}
-          onChange={setOffset}
-          prevLabel={t('Previous')}
-          nextLabel={t('Next')}
-        />
+        {viewMode === 'list' && (
+          <Pagination
+            total={total}
+            limit={PAGE_SIZE}
+            offset={offset}
+            onChange={setOffset}
+            prevLabel={t('Previous')}
+            nextLabel={t('Next')}
+          />
+        )}
       </Card>
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t('New Deal')}>
@@ -402,10 +592,28 @@ export function DealsPage({ permissions }: { permissions: string[] }) {
       <Modal
         open={attachDeal !== null}
         onClose={() => setAttachDeal(null)}
-        title={`${t('Attachments')} · ${attachDeal?.title ?? ''}`}
+        title={`${attachDeal?.title ?? ''}`}
+        size="lg"
       >
         {attachDeal && (
-          <AttachmentsPanel resourceType="deal" resourceId={attachDeal.id} canWrite={canWrite} />
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <StatusBar
+                steps={STAGES.slice(0, 4).map((s) => ({ id: s, label: s }))}
+                current={attachDeal.stage}
+                dangerStates={['lost']}
+              />
+              <span className="text-sm font-semibold tabular-nums text-primary">
+                {formatMoney(attachDeal.amount, attachDeal.currency)}
+              </span>
+            </div>
+            <DocumentChatter
+              resourceType="deal"
+              resourceId={attachDeal.id}
+              permissions={permissions}
+              canWrite={canWrite}
+            />
+          </div>
         )}
       </Modal>
     </div>

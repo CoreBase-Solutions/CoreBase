@@ -54,11 +54,11 @@ export function SettingsPage({ me }: { me: MeResponse }) {
         <CardHeader title={me.display_name} subtitle={me.email} />
         <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div>
-            <div className="text-xs text-ink-muted">User ID</div>
+            <div className="text-xs text-ink-muted">{t('User ID')}</div>
             <div className="font-mono text-xs text-ink mt-1">{me.user_id}</div>
           </div>
           <div>
-            <div className="text-xs text-ink-muted">Tenant ID</div>
+            <div className="text-xs text-ink-muted">{t('Tenant ID')}</div>
             <div className="font-mono text-xs text-ink mt-1">{me.tenant_id}</div>
           </div>
           <div>

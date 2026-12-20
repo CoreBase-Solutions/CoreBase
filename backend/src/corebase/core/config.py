@@ -38,6 +38,7 @@ class Settings(BaseSettings):
             "inventory",
             "purchase",
             "accounting",
+            "education",
         ]
     )
 

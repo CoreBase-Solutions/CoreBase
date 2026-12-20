@@ -6,6 +6,7 @@ import { api, extractErrorMessage } from '../../api/client';
 import type { components } from '../../api/schema';
 import { LineItemsEditor, emptyDraftLine } from '../../components/LineItemsEditor';
 import type { DraftLine } from '../../components/LineItemsEditor';
+import { StatusBar } from '../../components/StatusBar';
 import { formatMoney } from '../../components/money';
 import {
   Alert,
@@ -138,9 +139,13 @@ export function QuotationsPage({
   });
 
   const parties = partiesQ.data ?? [];
+  const customerParties = parties.filter((p) => p.is_customer);
+  const selectableCustomers = customerParties.length > 0 ? customerParties : parties;
   const partyById = new Map(parties.map((p) => [p.id, p]));
   const partyNames = new Map(parties.map((p) => [p.id, p.name]));
   const companyById = new Map((companiesQ.data ?? []).map((c) => [c.id, c]));
+  const activeCompany = activeCompanyId ? companyById.get(activeCompanyId) : undefined;
+  const defaultTaxRate = activeCompany?.tax_regime === 'simplified' ? '0' : '18';
   const items = quotesQ.data?.items ?? [];
   const total = quotesQ.data?.total ?? 0;
 
@@ -155,10 +160,10 @@ export function QuotationsPage({
               variant="primary"
               onClick={() => {
                 setError('');
-                setPartyId(parties[0]?.id ?? '');
+                setPartyId(selectableCustomers[0]?.id ?? '');
                 setCurrency('AZN');
                 setNotes('');
-                setLines([emptyDraftLine()]);
+                setLines([emptyDraftLine(defaultTaxRate)]);
                 setIdemKey(`qt-${crypto.randomUUID()}`);
                 setModalOpen(true);
               }}
@@ -271,7 +276,7 @@ export function QuotationsPage({
         />
       </Card>
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={t('New Quotation')}>
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={t('New Quotation')} size="lg">
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
@@ -283,9 +288,9 @@ export function QuotationsPage({
           {error && <Alert>{error}</Alert>}
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2">
-              <Field label="Customer" required>
+              <Field label={t('Customer')} required>
                 <Select required value={partyId} onChange={(e) => setPartyId(e.target.value)}>
-                  {parties.map((p) => (
+                  {selectableCustomers.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
                     </option>
@@ -303,7 +308,14 @@ export function QuotationsPage({
             </Field>
           </div>
 
-          <LineItemsEditor lines={lines} onChange={setLines} />
+          <LineItemsEditor
+            lines={lines}
+            onChange={setLines}
+            permissions={permissions}
+            currency={currency}
+            partyId={partyId}
+            defaultTaxRate={defaultTaxRate}
+          />
 
           <Field label="Notes">
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -322,12 +334,36 @@ export function QuotationsPage({
         open={viewQuote !== null}
         onClose={() => setViewQuote(null)}
         title={`QİYMƏT TƏKLİFİ / Quotation · ${viewQuote?.reference ?? ''}`}
+        size="lg"
       >
         {viewQuote && (() => {
           const seller = companyById.get(viewQuote.company_id);
           const buyer = partyById.get(viewQuote.party_id);
           return (
             <div className="space-y-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 no-print">
+                <StatusBar
+                  steps={[
+                    { id: 'open', label: t('Open') },
+                    { id: 'converted', label: t('Converted') },
+                  ]}
+                  current={viewQuote.status}
+                />
+                {canWrite && canOrder && viewQuote.status === 'open' && (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={convertToOrder.isPending}
+                    onClick={() => {
+                      convertToOrder.mutate(viewQuote.id);
+                      setViewQuote(null);
+                    }}
+                  >
+                    {t('Convert to Order')}
+                    <IconArrowRight size={14} />
+                  </Button>
+                )}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-ink-muted border-b border-border pb-3">
                 <div>
                   <div className="uppercase text-[10px] font-semibold tracking-wider text-ink-subtle mb-1">

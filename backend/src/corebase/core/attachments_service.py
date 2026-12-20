@@ -28,6 +28,8 @@ _RESOURCE_READ_PERM: dict[str, str] = {
     "purchase_order": "purchase.order.read",
     "purchase_bill": "purchase.bill.read",
     "journal_entry": "accounting.entry.read",
+    "student": "education.student.read",
+    "application": "education.abroad.read",
 }
 
 _RESOURCE_WRITE_PERM: dict[str, str] = {
@@ -39,6 +41,8 @@ _RESOURCE_WRITE_PERM: dict[str, str] = {
     "purchase_order": "purchase.order.write",
     "purchase_bill": "purchase.bill.write",
     "journal_entry": "accounting.entry.draft",
+    "student": "education.student.write",
+    "application": "education.abroad.write",
 }
 
 _SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._ -]+")

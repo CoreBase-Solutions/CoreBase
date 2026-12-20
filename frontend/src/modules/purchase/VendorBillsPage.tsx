@@ -208,7 +208,7 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
                             variant="primary"
                             onClick={() => {
                               setError('');
-                              setPayAmount(b.amount_due);
+                              setPayAmount(Number(b.amount_due).toFixed(2));
                               setPayIdemKey(`ppay-${crypto.randomUUID()}`);
                               setPayBill(b);
                             }}

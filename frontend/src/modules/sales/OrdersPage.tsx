@@ -10,7 +10,8 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import type { components } from '../../api/schema';
-import { AttachmentsPanel } from '../../components/AttachmentsPanel';
+import { DocumentChatter } from '../../components/DocumentChatter';
+import { SmartButton, StatusBar } from '../../components/StatusBar';
 import { formatMoney } from '../../components/money';
 import {
   Alert,
@@ -366,32 +367,67 @@ export function OrdersPage({
         open={actOrder !== null}
         onClose={() => setActOrder(null)}
         title={`TƏHVİL-TƏSLİM AKTI (${actShowPrices ? 'QİYMƏTLİ' : 'QİYMƏTSİZ'}) · ${actOrder?.order_number ?? 'Draft'}`}
+        size="xl"
       >
         {actOrder && (() => {
           const seller = companyById.get(actOrder.company_id);
           const buyer = partyById.get(actOrder.party_id);
           return (
             <div className="space-y-4 text-sm">
-              <div className="flex items-center justify-between no-print">
-                <div className="inline-flex rounded-md border border-border overflow-hidden text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setActShowPrices(true)}
-                    className={`px-3 h-7 font-medium cursor-pointer ${
-                      actShowPrices ? 'bg-primary-soft text-primary' : 'bg-surface text-ink-muted'
-                    }`}
-                  >
-                    Qiymətli (Valued)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActShowPrices(false)}
-                    className={`px-3 h-7 font-medium cursor-pointer ${
-                      !actShowPrices ? 'bg-primary-soft text-primary' : 'bg-surface text-ink-muted'
-                    }`}
-                  >
-                    Qiymətsiz (Unvalued)
-                  </button>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 no-print">
+                <StatusBar
+                  steps={[
+                    { id: 'draft', label: t('Draft') },
+                    { id: 'confirmed', label: t('Confirmed') },
+                    { id: 'delivered', label: t('Delivered') },
+                  ]}
+                  current={actOrder.status}
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex rounded-md border border-border overflow-hidden text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setActShowPrices(true)}
+                      className={`px-3 h-7 font-medium cursor-pointer ${
+                        actShowPrices ? 'bg-primary-soft text-primary' : 'bg-surface text-ink-muted'
+                      }`}
+                    >
+                      Qiymətli (Valued)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActShowPrices(false)}
+                      className={`px-3 h-7 font-medium cursor-pointer ${
+                        !actShowPrices ? 'bg-primary-soft text-primary' : 'bg-surface text-ink-muted'
+                      }`}
+                    >
+                      Qiymətsiz (Unvalued)
+                    </button>
+                  </div>
+                  {canShipStock && actOrder.status === 'confirmed' && warehouses.length > 0 && (
+                    <SmartButton
+                      icon={<IconPackageExport size={16} />}
+                      value={t('Ship')}
+                      label={t('Inventory')}
+                      onClick={() => {
+                        setError('');
+                        setShipWhId(warehouses[0]?.id ?? '');
+                        setShipOrderId(actOrder.id);
+                      }}
+                    />
+                  )}
+                  {canInvoice &&
+                    (actOrder.status === 'confirmed' || actOrder.status === 'delivered') && (
+                      <SmartButton
+                        icon={<IconFileInvoice size={16} />}
+                        value={t('Invoices')}
+                        label={t('Create Invoice')}
+                        onClick={() => {
+                          createInvoice.mutate(actOrder.id);
+                          setActOrder(null);
+                        }}
+                      />
+                    )}
                 </div>
               </div>
 
@@ -470,9 +506,10 @@ export function OrdersPage({
                 </div>
               </div>
 
-              <AttachmentsPanel
+              <DocumentChatter
                 resourceType="sales_order"
                 resourceId={actOrder.id}
+                permissions={permissions}
                 canWrite={canWrite}
               />
 

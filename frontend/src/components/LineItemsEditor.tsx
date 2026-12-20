@@ -1,4 +1,8 @@
 import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../api/client';
+import { useT } from '../i18n';
+import { formatMoney } from './money';
 import { Button, Input } from './ui';
 
 export interface DraftLine {
@@ -10,29 +14,109 @@ export interface DraftLine {
   tax_rate: string;
 }
 
-export function emptyDraftLine(): DraftLine {
+export function emptyDraftLine(defaultTaxRate = '18'): DraftLine {
   return {
     item_code: '',
     description: '',
     unit: 'EA',
     quantity: '1',
     unit_price: '0.00',
-    tax_rate: '18',
+    tax_rate: defaultTaxRate,
   };
 }
 
 interface LineItemsEditorProps {
   lines: DraftLine[];
   onChange: (next: DraftLine[]) => void;
+  permissions?: string[];
+  currency?: string;
+  partyId?: string;
+  defaultTaxRate?: string;
 }
 
-export function LineItemsEditor({ lines, onChange }: LineItemsEditorProps) {
+export function LineItemsEditor({
+  lines,
+  onChange,
+  permissions = [],
+  currency = 'AZN',
+  partyId,
+  defaultTaxRate = '18',
+}: LineItemsEditorProps) {
+  const { t } = useT();
+  const canProducts = permissions.includes('inventory.product.read');
+  const canPrices = permissions.includes('sales.price.read');
+
+  const productsQ = useQuery({
+    queryKey: ['inventory', 'products', 'picker'],
+    enabled: canProducts,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/inventory/products', {
+        params: { query: { limit: 100 } },
+      });
+      if (error) throw error;
+      return data.items;
+    },
+  });
+
+  const pricesQ = useQuery({
+    queryKey: ['sales', 'prices', 'picker'],
+    enabled: canPrices,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/v1/sales/prices', {
+        params: { query: { limit: 100 } },
+      });
+      if (error) throw error;
+      return data.items;
+    },
+  });
+
+  const products = productsQ.data ?? [];
+  const prices = pricesQ.data ?? [];
+
   function updateField(index: number, field: keyof DraftLine, value: string) {
     onChange(lines.map((ln, idx) => (idx === index ? { ...ln, [field]: value } : ln)));
   }
 
+  function applyProduct(index: number, sku: string) {
+    const prod = products.find((p) => p.sku === sku);
+    if (!prod) return;
+    const normCur = currency.trim().toUpperCase();
+    // Prefer customer-specific price in currency, then general price in currency
+    const priceMatch =
+      prices.find(
+        (pr) =>
+          pr.is_active &&
+          pr.item_code === prod.sku &&
+          pr.currency === normCur &&
+          partyId &&
+          pr.party_id === partyId,
+      ) ??
+      prices.find(
+        (pr) =>
+          pr.is_active &&
+          pr.item_code === prod.sku &&
+          pr.currency === normCur &&
+          !pr.party_id,
+      );
+
+    onChange(
+      lines.map((ln, idx) =>
+        idx === index
+          ? {
+              ...ln,
+              item_code: prod.sku,
+              description: prod.name,
+              unit: prod.unit,
+              unit_price: priceMatch ? Number(priceMatch.unit_price).toFixed(2) : ln.unit_price,
+              tax_rate: ln.tax_rate || defaultTaxRate,
+            }
+          : ln,
+      ),
+    );
+  }
+
   function addLine() {
-    onChange([...lines, emptyDraftLine()]);
+    onChange([...lines, emptyDraftLine(defaultTaxRate)]);
   }
 
   function removeLine(index: number) {
@@ -40,35 +124,66 @@ export function LineItemsEditor({ lines, onChange }: LineItemsEditorProps) {
     onChange(lines.filter((_, idx) => idx !== index));
   }
 
+  // Live preview totals (exact matching happens server-side with Decimal)
+  let subtotal = 0;
+  let taxTotal = 0;
+  for (const ln of lines) {
+    const qty = Number(ln.quantity) || 0;
+    const price = Number(ln.unit_price) || 0;
+    const rate = Number(ln.tax_rate) || 0;
+    const sub = qty * price;
+    subtotal += sub;
+    taxTotal += (sub * rate) / 100;
+  }
+  const grandTotal = subtotal + taxTotal;
+
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-ink">Line items</span>
+        <span className="text-xs font-medium text-ink">{t('Lines')}</span>
         <Button size="sm" onClick={addLine}>
           <IconPlus size={14} />
-          Add line
+          {t('Add line')}
         </Button>
       </div>
 
       <div className="border border-border rounded-md overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-surface-subtle border-b border-border text-[11px] uppercase text-ink-muted">
-              <th className="px-2 py-2 w-24">Code</th>
-              <th className="px-2 py-2">Description *</th>
+            <tr className="bg-surface-subtle border-b border-border text-[11px] uppercase text-ink-muted whitespace-nowrap">
+              {products.length > 0 && <th className="px-2 py-2 w-36">{t('Product')}</th>}
+              <th className="px-2 py-2 w-24">{t('Code')}</th>
+              <th className="px-2 py-2 min-w-[180px]">Description *</th>
               <th className="px-2 py-2 w-16">Unit</th>
               <th className="px-2 py-2 w-20">Qty *</th>
               <th className="px-2 py-2 w-24">Price *</th>
-              <th className="px-2 py-2 w-16">Tax %</th>
+              <th className="px-2 py-2 w-20">Tax %</th>
               <th className="px-2 py-2 w-9" />
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {lines.map((ln, idx) => (
               <tr key={idx}>
+                {products.length > 0 && (
+                  <td className="p-1.5">
+                    <select
+                      aria-label="Pick product"
+                      value={products.some((p) => p.sku === ln.item_code) ? ln.item_code : ''}
+                      onChange={(e) => applyProduct(idx, e.target.value)}
+                      className="w-full h-8 rounded-md border border-border-strong bg-surface px-1.5 text-xs text-ink"
+                    >
+                      <option value="">{t('Pick product…')}</option>
+                      {products.map((p) => (
+                        <option key={p.id} value={p.sku}>
+                          {p.sku} · {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                )}
                 <td className="p-1.5">
                   <Input
-                    className="h-8 text-xs px-2"
+                    className="h-8 text-xs px-2 font-mono"
                     placeholder="SKU"
                     value={ln.item_code}
                     onChange={(e) => updateField(idx, 'item_code', e.target.value)}
@@ -130,6 +245,21 @@ export function LineItemsEditor({ lines, onChange }: LineItemsEditorProps) {
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div className="flex justify-end pt-1">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs tabular-nums text-ink-muted">
+          <span>
+            {t('Subtotal')}: <strong className="text-ink">{formatMoney(subtotal.toFixed(2), currency)}</strong>
+          </span>
+          <span>
+            {t('Tax')}: <strong className="text-ink">{formatMoney(taxTotal.toFixed(2), currency)}</strong>
+          </span>
+          <span className="text-sm">
+            {t('Total')}:{' '}
+            <strong className="text-primary">{formatMoney(grandTotal.toFixed(2), currency)}</strong>
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -1726,6 +1726,356 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/education/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Students */
+        get: operations["list_students_api_v1_education_students_get"];
+        put?: never;
+        /** Create Student */
+        post: operations["create_student_api_v1_education_students_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/students/{student_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Student */
+        get: operations["get_student_api_v1_education_students__student_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Student */
+        patch: operations["update_student_api_v1_education_students__student_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/education/students/{student_id}/scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Student Score */
+        post: operations["add_student_score_api_v1_education_students__student_id__scores_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/students/{student_id}/scores/{score_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Student Score */
+        delete: operations["delete_student_score_api_v1_education_students__student_id__scores__score_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/students/{student_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Student Document */
+        post: operations["add_student_document_api_v1_education_students__student_id__documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/students/{student_id}/documents/{doc_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Verify Student Document */
+        patch: operations["verify_student_document_api_v1_education_students__student_id__documents__doc_id__verify_patch"];
+        trace?: never;
+    };
+    "/api/v1/education/students/{student_id}/documents/{doc_id}/attach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Attach File To Student Document */
+        patch: operations["attach_file_to_student_document_api_v1_education_students__student_id__documents__doc_id__attach_patch"];
+        trace?: never;
+    };
+    "/api/v1/education/students/{student_id}/documents/{doc_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Student Document */
+        delete: operations["delete_student_document_api_v1_education_students__student_id__documents__doc_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/students/{student_id}/documents/populate-checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Populate Standard Student Documents */
+        post: operations["populate_standard_student_documents_api_v1_education_students__student_id__documents_populate_checklist_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/universities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Universities */
+        get: operations["list_universities_api_v1_education_universities_get"];
+        put?: never;
+        /** Create University */
+        post: operations["create_university_api_v1_education_universities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/universities/seed-samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Seed Sample Universities */
+        post: operations["seed_sample_universities_api_v1_education_universities_seed_samples_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Programs */
+        get: operations["list_programs_api_v1_education_programs_get"];
+        put?: never;
+        /** Create Program */
+        post: operations["create_program_api_v1_education_programs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Applications */
+        get: operations["list_applications_api_v1_education_applications_get"];
+        put?: never;
+        /** Create Application */
+        post: operations["create_application_api_v1_education_applications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/applications/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Application */
+        get: operations["get_application_api_v1_education_applications__application_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Application */
+        patch: operations["update_application_api_v1_education_applications__application_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/education/applications/{application_id}/calculate-fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Calculate Application Fit */
+        post: operations["calculate_application_fit_api_v1_education_applications__application_id__calculate_fit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Courses */
+        get: operations["list_courses_api_v1_education_courses_get"];
+        put?: never;
+        /** Create Course */
+        post: operations["create_course_api_v1_education_courses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/cohorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cohorts */
+        get: operations["list_cohorts_api_v1_education_cohorts_get"];
+        put?: never;
+        /** Create Cohort */
+        post: operations["create_cohort_api_v1_education_cohorts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Enrollments */
+        get: operations["list_enrollments_api_v1_education_enrollments_get"];
+        put?: never;
+        /** Create Enrollment */
+        post: operations["create_enrollment_api_v1_education_enrollments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/cohorts/{cohort_id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Attendance */
+        get: operations["list_attendance_api_v1_education_cohorts__cohort_id__attendance_get"];
+        put?: never;
+        /** Record Attendance Batch */
+        post: operations["record_attendance_batch_api_v1_education_cohorts__cohort_id__attendance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/education.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Education Xlsx */
+        get: operations["export_education_xlsx_api_v1_exports_education_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/orders/{order_id}/create-invoice": {
         parameters: {
             query?: never;
@@ -1805,6 +2155,40 @@ export interface paths {
         put?: never;
         /** Bill To Journal Draft */
         post: operations["bill_to_journal_draft_api_v1_purchase_bills__bill_id__create_journal_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/enrollments/{enrollment_id}/create-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Invoice From Enrollment */
+        post: operations["create_invoice_from_enrollment_api_v1_education_enrollments__enrollment_id__create_invoice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/applications/{application_id}/create-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Invoice From Application */
+        post: operations["create_invoice_from_application_api_v1_education_applications__application_id__create_invoice_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1939,6 +2323,134 @@ export interface components {
              */
             created_at: string;
         };
+        /** ApplicationCreate */
+        ApplicationCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Program Id
+             * Format: uuid
+             */
+            program_id: string;
+            /** Intake */
+            intake?: string | null;
+            /** Deadline */
+            deadline?: string | null;
+            /**
+             * Service Fee
+             * @default 0
+             */
+            service_fee: string;
+            /**
+             * Commission Amount
+             * @default 0
+             */
+            commission_amount: string;
+            /**
+             * Currency
+             * @default AZN
+             */
+            currency: string;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ApplicationInvoiceRequest */
+        ApplicationInvoiceRequest: {
+            /**
+             * Bill Type
+             * @default service_fee
+             * @enum {string}
+             */
+            bill_type: "service_fee" | "commission";
+            /** Party Id */
+            party_id?: string | null;
+            /**
+             * Tax Rate
+             * @default 0
+             */
+            tax_rate: string;
+        };
+        /** ApplicationOut */
+        ApplicationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Program Id
+             * Format: uuid
+             */
+            program_id: string;
+            /** State */
+            state: string;
+            /** Intake */
+            intake: string | null;
+            /** Deadline */
+            deadline: string | null;
+            /** Manual Requirements Confirmed */
+            manual_requirements_confirmed: boolean;
+            /** Fit Percent */
+            fit_percent: string;
+            /** Fit Status */
+            fit_status: string;
+            /** Fit Detail */
+            fit_detail: string | null;
+            /** Service Fee */
+            service_fee: string;
+            /** Commission Amount */
+            commission_amount: string;
+            /** Currency */
+            currency: string;
+            /** Commission Status */
+            commission_status: string;
+            /** Invoice Id */
+            invoice_id: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ApplicationUpdate */
+        ApplicationUpdate: {
+            /** Version */
+            version: number;
+            /** State */
+            state?: ("shortlisted" | "preparing" | "submitted" | "conditional_offer" | "offer" | "visa" | "enrolled" | "rejected" | "withdrawn") | null;
+            /** Manual Requirements Confirmed */
+            manual_requirements_confirmed?: boolean | null;
+            /** Commission Status */
+            commission_status?: ("pending" | "eligible" | "invoiced" | "paid") | null;
+            /** Service Fee */
+            service_fee?: string | null;
+            /** Commission Amount */
+            commission_amount?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** ApprovalCreate */
         ApprovalCreate: {
             /**
@@ -2028,6 +2540,64 @@ export interface components {
             sha256: string;
             /** Uploaded By */
             uploaded_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AttendanceBatchRequest */
+        AttendanceBatchRequest: {
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+            /** Entries */
+            entries: components["schemas"]["AttendanceMarkItem"][];
+        };
+        /** AttendanceMarkItem */
+        AttendanceMarkItem: {
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Status
+             * @default present
+             * @enum {string}
+             */
+            status: "present" | "absent" | "late" | "excused";
+            /** Note */
+            note?: string | null;
+        };
+        /** AttendanceOut */
+        AttendanceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+            /** Status */
+            status: string;
+            /** Note */
+            note: string | null;
             /**
              * Created At
              * Format: date-time
@@ -2219,6 +2789,84 @@ export interface components {
             /** Account Type */
             account_type: string;
         };
+        /** CohortCreate */
+        CohortCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Instructor Name */
+            instructor_name?: string | null;
+            /** Room */
+            room?: string | null;
+            /** Schedule Text */
+            schedule_text?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /**
+             * Capacity
+             * @default 15
+             */
+            capacity: number;
+        };
+        /** CohortOut */
+        CohortOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Instructor Name */
+            instructor_name: string | null;
+            /** Room */
+            room: string | null;
+            /** Schedule Text */
+            schedule_text: string | null;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Capacity */
+            capacity: number;
+            /** Status */
+            status: string;
+            /**
+             * Enrolled Count
+             * @default 0
+             */
+            enrolled_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** CompanyCreate */
         CompanyCreate: {
             /** Code */
@@ -2309,6 +2957,82 @@ export interface components {
             swift?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** CourseCreate */
+        CourseCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category: "ielts" | "software" | "accounting" | "language" | "sat" | "other";
+            /**
+             * Duration Weeks
+             * @default 12
+             */
+            duration_weeks: number;
+            /**
+             * Tuition Fee
+             * @default 0
+             */
+            tuition_fee: string;
+            /**
+             * Currency
+             * @default AZN
+             */
+            currency: string;
+            /**
+             * Installments Count
+             * @default 1
+             */
+            installments_count: number;
+            /** Description */
+            description?: string | null;
+        };
+        /** CourseOut */
+        CourseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Duration Weeks */
+            duration_weeks: number;
+            /** Tuition Fee */
+            tuition_fee: string;
+            /** Currency */
+            currency: string;
+            /** Installments Count */
+            installments_count: number;
+            /** Description */
+            description: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** CurrencyAgingSummary */
         CurrencyAgingSummary: {
@@ -2423,6 +3147,80 @@ export interface components {
             expected_close_date?: string | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** EnrollmentCreate */
+        EnrollmentCreate: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Enrolled Date */
+            enrolled_date?: string | null;
+            /** Agreed Fee */
+            agreed_fee?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** EnrollmentInvoiceRequest */
+        EnrollmentInvoiceRequest: {
+            /** Installment Number */
+            installment_number?: number | null;
+            /** Amount */
+            amount?: string | null;
+            /**
+             * Tax Rate
+             * @default 0
+             */
+            tax_rate: string;
+        };
+        /** EnrollmentOut */
+        EnrollmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /**
+             * Enrolled Date
+             * Format: date
+             */
+            enrolled_date: string;
+            /** Agreed Fee */
+            agreed_fee: string;
+            /** Currency */
+            currency: string;
+            /** Status */
+            status: string;
+            /** Invoice Id */
+            invoice_id: string | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** FinancialStatementsOut */
         FinancialStatementsOut: {
@@ -3158,6 +3956,17 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** PaginatedResponse[ApplicationOut] */
+        PaginatedResponse_ApplicationOut_: {
+            /** Items */
+            items: components["schemas"]["ApplicationOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** PaginatedResponse[ApprovalOut] */
         PaginatedResponse_ApprovalOut_: {
             /** Items */
@@ -3327,6 +4136,17 @@ export interface components {
         PaginatedResponse_StockBalanceOut_: {
             /** Items */
             items: components["schemas"]["StockBalanceOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PaginatedResponse[StudentOut] */
+        PaginatedResponse_StudentOut_: {
+            /** Items */
+            items: components["schemas"]["StudentOut"][];
             /** Total */
             total: number;
             /** Limit */
@@ -3687,6 +4507,123 @@ export interface components {
             name?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** ProgramCreate */
+        ProgramCreate: {
+            /**
+             * University Id
+             * Format: uuid
+             */
+            university_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Degree Level
+             * @default bachelor
+             * @enum {string}
+             */
+            degree_level: "bachelor" | "master" | "foundation" | "language" | "other";
+            /**
+             * Study Language
+             * @default English
+             */
+            study_language: string;
+            /**
+             * Academic Year
+             * @default 2026/2027
+             */
+            academic_year: string;
+            /**
+             * Tuition Min
+             * @default 0
+             */
+            tuition_min: string;
+            /**
+             * Tuition Max
+             * @default 0
+             */
+            tuition_max: string;
+            /**
+             * Currency
+             * @default EUR
+             */
+            currency: string;
+            /**
+             * Living Month Min
+             * @default 0
+             */
+            living_month_min: string;
+            /**
+             * Living Month Max
+             * @default 0
+             */
+            living_month_max: string;
+            /** Admission Criteria */
+            admission_criteria?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Requirements */
+            requirements?: components["schemas"]["ProgramRequirementItem"][];
+        };
+        /** ProgramOut */
+        ProgramOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * University Id
+             * Format: uuid
+             */
+            university_id: string;
+            /** Name */
+            name: string;
+            /** Degree Level */
+            degree_level: string;
+            /** Study Language */
+            study_language: string;
+            /** Academic Year */
+            academic_year: string;
+            /** Tuition Min */
+            tuition_min: string;
+            /** Tuition Max */
+            tuition_max: string;
+            /** Currency */
+            currency: string;
+            /** Living Month Min */
+            living_month_min: string;
+            /** Living Month Max */
+            living_month_max: string;
+            /** Admission Criteria */
+            admission_criteria: string | null;
+            /** Source Url */
+            source_url: string | null;
+            /** Requirements Json */
+            requirements_json: {
+                [key: string]: unknown;
+            }[];
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ProgramRequirementItem */
+        ProgramRequirementItem: {
+            /**
+             * Exam Type
+             * @enum {string}
+             */
+            exam_type: "ielts" | "toefl" | "sat" | "yks_tyt" | "yks_say" | "yks_ea" | "til_i" | "gpa_100" | "dim" | "english_cefr" | "mock_ielts" | "other";
+            /** Minimum Score */
+            minimum_score: string;
+            /** Minimum Section Score */
+            minimum_section_score?: string | null;
+            /** Alternative Group */
+            alternative_group?: string | null;
         };
         /** PurchaseLineInput */
         PurchaseLineInput: {
@@ -4204,6 +5141,266 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["StockMoveLineInput"][];
         };
+        /** StudentCreate */
+        StudentCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /**
+             * Stage
+             * @default lead
+             * @enum {string}
+             */
+            stage: "lead" | "counselling" | "active" | "applied" | "admitted" | "visa" | "enrolled" | "graduated" | "withdrawn";
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /**
+             * Nationality
+             * @default AZ
+             */
+            nationality: string | null;
+            /** Current School */
+            current_school?: string | null;
+            /** Qualification */
+            qualification?: string | null;
+            /** Graduation Year */
+            graduation_year?: number | null;
+            /** Gpa */
+            gpa?: string | null;
+            /** Gpa Scale */
+            gpa_scale?: string | null;
+            /** Target Intake */
+            target_intake?: string | null;
+            /** Preferred Subject */
+            preferred_subject?: string | null;
+            /** Advisor Name */
+            advisor_name?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** StudentDocumentAttach */
+        StudentDocumentAttach: {
+            /** Attachment Id */
+            attachment_id: string | null;
+        };
+        /** StudentDocumentCreate */
+        StudentDocumentCreate: {
+            /**
+             * Document Type
+             * @enum {string}
+             */
+            document_type: "passport" | "transcript" | "diploma" | "exam" | "language" | "cv" | "motivation" | "recommendation" | "financial" | "visa" | "contract" | "other";
+            /** Title */
+            title: string;
+            /** Issue Date */
+            issue_date?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Attachment Id */
+            attachment_id?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** StudentDocumentOut */
+        StudentDocumentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Document Type */
+            document_type: string;
+            /** Title */
+            title: string;
+            /** Issue Date */
+            issue_date: string | null;
+            /** Expiry Date */
+            expiry_date: string | null;
+            /** Verified */
+            verified: boolean;
+            /** Verified By */
+            verified_by: string | null;
+            /** Verified At */
+            verified_at: string | null;
+            /** Attachment Id */
+            attachment_id: string | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** StudentDocumentVerify */
+        StudentDocumentVerify: {
+            /** Verified */
+            verified: boolean;
+        };
+        /** StudentOut */
+        StudentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Reference */
+            reference: string;
+            /** Stage */
+            stage: string;
+            /** Date Of Birth */
+            date_of_birth: string | null;
+            /** Nationality */
+            nationality: string | null;
+            /** Current School */
+            current_school: string | null;
+            /** Qualification */
+            qualification: string | null;
+            /** Graduation Year */
+            graduation_year: number | null;
+            /** Gpa */
+            gpa: string | null;
+            /** Gpa Scale */
+            gpa_scale: string | null;
+            /** Target Intake */
+            target_intake: string | null;
+            /** Preferred Subject */
+            preferred_subject: string | null;
+            /** Advisor Name */
+            advisor_name: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Scores */
+            scores?: components["schemas"]["StudentScoreOut"][];
+            /** Documents */
+            documents?: components["schemas"]["StudentDocumentOut"][];
+        };
+        /** StudentScoreCreate */
+        StudentScoreCreate: {
+            /**
+             * Exam Type
+             * @enum {string}
+             */
+            exam_type: "ielts" | "toefl" | "sat" | "yks_tyt" | "yks_say" | "yks_ea" | "til_i" | "gpa_100" | "dim" | "english_cefr" | "mock_ielts" | "other";
+            /** Score */
+            score: string;
+            /** Max Score */
+            max_score?: string | null;
+            /** Reading */
+            reading?: string | null;
+            /** Listening */
+            listening?: string | null;
+            /** Writing */
+            writing?: string | null;
+            /** Speaking */
+            speaking?: string | null;
+            /** Math */
+            math?: string | null;
+            /** Exam Date */
+            exam_date?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
+            /** Certificate Number */
+            certificate_number?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** StudentScoreOut */
+        StudentScoreOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Exam Type */
+            exam_type: string;
+            /** Score */
+            score: string | null;
+            /** Max Score */
+            max_score: string | null;
+            /** Reading */
+            reading: string | null;
+            /** Listening */
+            listening: string | null;
+            /** Writing */
+            writing: string | null;
+            /** Speaking */
+            speaking: string | null;
+            /** Math */
+            math: string | null;
+            /** Exam Date */
+            exam_date: string | null;
+            /** Valid Until */
+            valid_until: string | null;
+            /** Certificate Number */
+            certificate_number: string | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** StudentUpdate */
+        StudentUpdate: {
+            /** Version */
+            version: number;
+            /** Stage */
+            stage?: ("lead" | "counselling" | "active" | "applied" | "admitted" | "visa" | "enrolled" | "graduated" | "withdrawn") | null;
+            /** Current School */
+            current_school?: string | null;
+            /** Qualification */
+            qualification?: string | null;
+            /** Graduation Year */
+            graduation_year?: number | null;
+            /** Gpa */
+            gpa?: string | null;
+            /** Gpa Scale */
+            gpa_scale?: string | null;
+            /** Target Intake */
+            target_intake?: string | null;
+            /** Preferred Subject */
+            preferred_subject?: string | null;
+            /** Advisor Name */
+            advisor_name?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** SupplierPaymentCreate */
         SupplierPaymentCreate: {
             /**
@@ -4341,6 +5538,65 @@ export interface components {
             total_credit: string;
             /** Net Balance */
             net_balance: string;
+        };
+        /** UniversityCreate */
+        UniversityCreate: {
+            /** Name */
+            name: string;
+            /** Country */
+            country: string;
+            /** City */
+            city?: string | null;
+            /** Website */
+            website?: string | null;
+            /**
+             * Ranking System
+             * @default QS World University Rankings
+             */
+            ranking_system: string;
+            /**
+             * Ranking Year
+             * @default 2027
+             */
+            ranking_year: number | null;
+            /** Ranking Position */
+            ranking_position?: number | null;
+            /**
+             * Commission Rate Percent
+             * @default 0
+             */
+            commission_rate_percent: string;
+        };
+        /** UniversityOut */
+        UniversityOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Country */
+            country: string;
+            /** City */
+            city: string | null;
+            /** Website */
+            website: string | null;
+            /** Ranking System */
+            ranking_system: string;
+            /** Ranking Year */
+            ranking_year: number | null;
+            /** Ranking Position */
+            ranking_position: number | null;
+            /** Commission Rate Percent */
+            commission_rate_percent: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** UserCreate */
         UserCreate: {
@@ -5120,6 +6376,7 @@ export interface operations {
             query?: {
                 action?: string | null;
                 resource_type?: string | null;
+                resource_id?: string | null;
                 actor_id?: string | null;
                 limit?: number;
                 offset?: number;
@@ -8541,6 +9798,969 @@ export interface operations {
             };
         };
     };
+    list_students_api_v1_education_students_get: {
+        parameters: {
+            query?: {
+                stage?: string | null;
+                search?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_StudentOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_student_api_v1_education_students_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_student_api_v1_education_students__student_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_student_api_v1_education_students__student_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_student_score_api_v1_education_students__student_id__scores_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentScoreCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentScoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_student_score_api_v1_education_students__student_id__scores__score_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+                score_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_student_document_api_v1_education_students__student_id__documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentDocumentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_student_document_api_v1_education_students__student_id__documents__doc_id__verify_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentDocumentVerify"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_file_to_student_document_api_v1_education_students__student_id__documents__doc_id__attach_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudentDocumentAttach"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_student_document_api_v1_education_students__student_id__documents__doc_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    populate_standard_student_documents_api_v1_education_students__student_id__documents_populate_checklist_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentDocumentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_universities_api_v1_education_universities_get: {
+        parameters: {
+            query?: {
+                country?: string | null;
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniversityOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_university_api_v1_education_universities_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UniversityCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniversityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seed_sample_universities_api_v1_education_universities_seed_samples_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniversityOut"][];
+                };
+            };
+        };
+    };
+    list_programs_api_v1_education_programs_get: {
+        parameters: {
+            query?: {
+                university_id?: string | null;
+                degree_level?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_program_api_v1_education_programs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_applications_api_v1_education_applications_get: {
+        parameters: {
+            query?: {
+                state?: string | null;
+                student_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_ApplicationOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_application_api_v1_education_applications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_application_api_v1_education_applications__application_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_application_api_v1_education_applications__application_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calculate_application_fit_api_v1_education_applications__application_id__calculate_fit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_courses_api_v1_education_courses_get: {
+        parameters: {
+            query?: {
+                category?: string | null;
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_course_api_v1_education_courses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cohorts_api_v1_education_cohorts_get: {
+        parameters: {
+            query?: {
+                course_id?: string | null;
+                status?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CohortOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_cohort_api_v1_education_cohorts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CohortCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CohortOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_enrollments_api_v1_education_enrollments_get: {
+        parameters: {
+            query?: {
+                cohort_id?: string | null;
+                student_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_enrollment_api_v1_education_enrollments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrollmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_attendance_api_v1_education_cohorts__cohort_id__attendance_get: {
+        parameters: {
+            query?: {
+                session_date?: string | null;
+            };
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_attendance_batch_api_v1_education_cohorts__cohort_id__attendance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_education_xlsx_api_v1_exports_education_xlsx_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     create_invoice_from_sales_order_api_v1_sales_orders__order_id__create_invoice_post: {
         parameters: {
             query?: never;
@@ -8699,6 +10919,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JournalEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_invoice_from_enrollment_api_v1_education_enrollments__enrollment_id__create_invoice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EnrollmentInvoiceRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_invoice_from_application_api_v1_education_applications__application_id__create_invoice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApplicationInvoiceRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
                 };
             };
             /** @description Validation Error */

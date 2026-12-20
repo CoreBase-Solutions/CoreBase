@@ -12,9 +12,10 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import type { components } from '../../api/schema';
-import { AttachmentsPanel } from '../../components/AttachmentsPanel';
+import { DocumentChatter } from '../../components/DocumentChatter';
 import { LineItemsEditor, emptyDraftLine } from '../../components/LineItemsEditor';
 import type { DraftLine } from '../../components/LineItemsEditor';
+import { SmartButton, StatusBar } from '../../components/StatusBar';
 import { formatMoney } from '../../components/money';
 import {
   Alert,
@@ -249,9 +250,13 @@ export function InvoicesPage({
   });
 
   const parties = partiesQ.data ?? [];
+  const customerParties = parties.filter((p) => p.is_customer);
+  const selectableCustomers = customerParties.length > 0 ? customerParties : parties;
   const partyById = new Map(parties.map((p) => [p.id, p]));
   const partyNames = new Map(parties.map((p) => [p.id, p.name]));
   const companyById = new Map((companiesQ.data ?? []).map((c) => [c.id, c]));
+  const activeCompany = activeCompanyId ? companyById.get(activeCompanyId) : undefined;
+  const defaultTaxRate = activeCompany?.tax_regime === 'simplified' ? '0' : '18';
   const items = invoicesQ.data?.items ?? [];
   const total = invoicesQ.data?.total ?? 0;
   const summaries = summaryQ.data ?? [];
@@ -276,13 +281,13 @@ export function InvoicesPage({
                 variant="primary"
                 onClick={() => {
                   setError('');
-                  setPartyId(parties[0]?.id ?? '');
+                  setPartyId(selectableCustomers[0]?.id ?? '');
                   setCurrency('AZN');
                   setDueDate('');
                   setEqaimeNum('');
                   setContractNum('');
                   setContractDate('');
-                  setLines([emptyDraftLine()]);
+                  setLines([emptyDraftLine(defaultTaxRate)]);
                   setIdemKey(`inv-${crypto.randomUUID()}`);
                   setCreateOpen(true);
                 }}
@@ -468,7 +473,7 @@ export function InvoicesPage({
                                 variant="primary"
                                 onClick={() => {
                                   setError('');
-                                  setPayAmount(inv.amount_due);
+                                  setPayAmount(Number(inv.amount_due).toFixed(2));
                                   setPayRef('');
                                   setPayIdemKey(`pay-${crypto.randomUUID()}`);
                                   setPayInvoice(inv);
@@ -498,7 +503,7 @@ export function InvoicesPage({
         />
       </Card>
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t('New Invoice')}>
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t('New Invoice')} size="lg">
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
@@ -509,9 +514,9 @@ export function InvoicesPage({
         >
           {error && <Alert>{error}</Alert>}
           <div className="grid grid-cols-3 gap-3">
-            <Field label="Customer" required>
+            <Field label={t('Customer')} required>
               <Select required value={partyId} onChange={(e) => setPartyId(e.target.value)}>
-                {parties.map((p) => (
+                {selectableCustomers.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
                   </option>
@@ -553,7 +558,14 @@ export function InvoicesPage({
               />
             </Field>
           </div>
-          <LineItemsEditor lines={lines} onChange={setLines} />
+          <LineItemsEditor
+            lines={lines}
+            onChange={setLines}
+            permissions={permissions}
+            currency={currency}
+            partyId={partyId}
+            defaultTaxRate={defaultTaxRate}
+          />
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <Button onClick={() => setCreateOpen(false)}>{t('Cancel')}</Button>
             <Button type="submit" variant="primary" disabled={createInvoice.isPending}>
@@ -630,12 +642,46 @@ export function InvoicesPage({
             ? `Credit Note · ${viewInvoice.invoice_number ?? 'Draft'}`
             : `Qaimə-Faktura / Invoice · ${viewInvoice?.invoice_number ?? 'Draft'}`
         }
+        size="xl"
       >
         {viewInvoice && (() => {
           const seller = companyById.get(viewInvoice.company_id);
           const buyer = partyById.get(viewInvoice.party_id);
+          const paymentList = viewInvoice.payments ?? [];
           return (
           <div className="space-y-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 no-print">
+              <StatusBar
+                steps={[
+                  { id: 'draft', label: t('Draft') },
+                  { id: 'issued', label: t('Issued') },
+                  { id: 'partially_paid', label: t('Partially Paid') },
+                  { id: 'paid', label: t('Paid') },
+                ]}
+                current={viewInvoice.status}
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <SmartButton
+                  icon={<IconCash size={16} />}
+                  value={`${paymentList.length} · ${formatMoney(viewInvoice.amount_paid, viewInvoice.currency)}`}
+                  label={t('Payments')}
+                  onClick={
+                    canPay &&
+                    viewInvoice.doc_type === 'invoice' &&
+                    (viewInvoice.status === 'issued' || viewInvoice.status === 'partially_paid')
+                      ? () => {
+                          setError('');
+                          setPayAmount(Number(viewInvoice.amount_due).toFixed(2));
+                          setPayRef('');
+                          setPayIdemKey(`pay-${crypto.randomUUID()}`);
+                          setPayInvoice(viewInvoice);
+                          setViewInvoice(null);
+                        }
+                      : undefined
+                  }
+                />
+              </div>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-ink-muted border-b border-border pb-3">
               <div>
                 <div className="uppercase text-[10px] font-semibold tracking-wider text-ink-subtle mb-1">
@@ -755,9 +801,31 @@ export function InvoicesPage({
               </div>
             )}
 
-            <AttachmentsPanel
+            {paymentList.length > 0 && (
+              <div className="border-t border-border pt-3 space-y-1.5 no-print">
+                <div className="text-xs font-semibold text-ink">
+                  {t('Payments')} ({paymentList.length})
+                </div>
+                <div className="divide-y divide-border rounded-md border border-border text-xs">
+                  {paymentList.map((p) => (
+                    <div key={p.id} className="px-3 py-1.5 flex items-center justify-between gap-2">
+                      <span className="tabular-nums text-ink-muted">
+                        {p.payment_date} · {p.method.replace('_', ' ')}
+                        {p.reference ? ` · ${p.reference}` : ''}
+                      </span>
+                      <span className="font-medium tabular-nums text-success">
+                        {formatMoney(p.amount, p.currency)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <DocumentChatter
               resourceType="invoice"
               resourceId={viewInvoice.id}
+              permissions={permissions}
               canWrite={canWrite}
             />
 

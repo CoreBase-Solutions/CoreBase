@@ -213,6 +213,7 @@ async def list_audit_logs(
     *,
     action: str | None = None,
     resource_type: str | None = None,
+    resource_id: str | None = None,
     actor_id: UUID | None = None,
     limit: int = 50,
     offset: int = 0,
@@ -228,6 +229,8 @@ async def list_audit_logs(
         filters.append(AuditLog.action.ilike(f"%{escaped}%", escape="\\"))
     if resource_type and resource_type.strip():
         filters.append(AuditLog.resource_type == resource_type.strip())
+    if resource_id and resource_id.strip():
+        filters.append(AuditLog.resource_id == resource_id.strip())
     if actor_id is not None:
         filters.append(AuditLog.actor_id == actor_id)
 

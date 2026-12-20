@@ -20,10 +20,11 @@ from sqlalchemy import select
 from corebase.core.bootstrap import provision_tenant
 from corebase.core.config import clear_settings_cache
 from corebase.core.db import dispose_engines, get_session_factory, set_tenant_context
-from corebase.core.models import Role, RoleAssignment, Tenant, User
+from corebase.core.models import Role, RoleAssignment, Tenant, TenantModule, User
 from corebase.core.security import hash_password
 from corebase.modules.accounting import ACCOUNTING_PERMISSIONS
 from corebase.modules.crm import CRM_PERMISSIONS
+from corebase.modules.education import EDUCATION_PERMISSIONS
 from corebase.modules.inventory import INVENTORY_PERMISSIONS
 from corebase.modules.invoicing import INVOICING_PERMISSIONS
 from corebase.modules.purchase import PURCHASE_PERMISSIONS
@@ -151,6 +152,7 @@ async def _seed_demo_tenant() -> None:
                     "inventory": INVENTORY_PERMISSIONS,
                     "purchase": PURCHASE_PERMISSIONS,
                     "accounting": ACCOUNTING_PERMISSIONS,
+                    "education": EDUCATION_PERMISSIONS,
                 },
             )
             tenant_id = prov.tenant.id
@@ -159,6 +161,38 @@ async def _seed_demo_tenant() -> None:
             tenant_id = existing.id
 
         await set_tenant_context(session, tenant_id)
+        # Ensure newly added modules (e.g. education) are active & consented on existing dev tenants
+        existing_edu = await session.scalar(
+            select(TenantModule).where(TenantModule.module_key == "education")
+        )
+        edu_perms = sorted(set(EDUCATION_PERMISSIONS))
+        if existing_edu is None:
+            from corebase.core.models import RolePermission
+
+            session.add(
+                TenantModule(
+                    tenant_id=tenant_id,
+                    module_key="education",
+                    is_enabled=True,
+                    consented_permissions=edu_perms,
+                )
+            )
+            admin_role_edu = await session.scalar(select(Role).where(Role.name == "Tenant Admin"))
+            if admin_role_edu is not None:
+                for perm in edu_perms:
+                    session.add(
+                        RolePermission(
+                            tenant_id=tenant_id, role_id=admin_role_edu.id, permission_key=perm
+                        )
+                    )
+            await session.commit()
+            await set_tenant_context(session, tenant_id)
+        elif not existing_edu.consented_permissions:
+            existing_edu.is_enabled = True
+            existing_edu.consented_permissions = edu_perms
+            await session.commit()
+            await set_tenant_context(session, tenant_id)
+
         existing_rev = await session.scalar(
             select(User).where(User.email == "reviewer@corebase.local")
         )
