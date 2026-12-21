@@ -283,6 +283,7 @@ async def number_series_upsert(
         prefix=body.prefix,
         padding=body.padding,
         is_active=body.is_active,
+        reset_yearly=body.reset_yearly,
     )
     return NumberSeriesOut.model_validate(row)
 

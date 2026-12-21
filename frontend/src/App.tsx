@@ -38,6 +38,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { api } from './api/client';
 import { useCompanies } from './api/queries';
+import { CommandPalette } from './components/CommandPalette';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginPage } from './modules/auth/LoginPage';
 import { AppShell } from './theme/AppShell';
@@ -165,10 +166,38 @@ function parsePath(): { moduleId: string; tabId: string } {
   };
 }
 
+const ACTIVE_COMPANY_STORAGE_KEY = 'corebase.activeCompanyId';
+
+function readStoredCompanyId(): string | null {
+  try {
+    return localStorage.getItem(ACTIVE_COMPANY_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredCompanyId(companyId: string | null) {
+  try {
+    if (companyId) {
+      localStorage.setItem(ACTIVE_COMPANY_STORAGE_KEY, companyId);
+    } else {
+      localStorage.removeItem(ACTIVE_COMPANY_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors (e.g. private browsing restrictions)
+  }
+}
+
 export function App() {
   const qc = useQueryClient();
   const [route, setRoute] = useState(parsePath);
-  const [activeCompanyId, setActiveCompanyId] = useState<string | null>(null);
+  const [activeCompanyId, setActiveCompanyId] = useState<string | null>(readStoredCompanyId);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  function handleSelectCompany(companyId: string) {
+    setActiveCompanyId(companyId);
+    writeStoredCompanyId(companyId);
+  }
 
   useEffect(() => {
     const onPop = () => setRoute(parsePath());
@@ -405,6 +434,8 @@ export function App() {
       await api.POST('/api/v1/auth/logout');
     } finally {
       setActiveCompanyId(null);
+      writeStoredCompanyId(null);
+      setPaletteOpen(false);
       qc.clear();
       qc.setQueryData(['auth', 'me'], null);
     }
@@ -533,7 +564,18 @@ export function App() {
 
       // Settings
       case 'settings/account':
-        return <SettingsPage me={me!} />;
+        return (
+          <SettingsPage
+            me={me!}
+            onSignedOutAll={() => {
+              setActiveCompanyId(null);
+              writeStoredCompanyId(null);
+              setPaletteOpen(false);
+              qc.clear();
+              qc.setQueryData(['auth', 'me'], null);
+            }}
+          />
+        );
       case 'settings/team':
         return <TeamPage permissions={permissions} currentUserId={me!.user_id} />;
       case 'settings/audit':
@@ -552,30 +594,45 @@ export function App() {
         return <DataImportPage permissions={permissions} />;
       case 'workspace/overview':
       default:
-        return <OverviewPage permissions={permissions} onNavigate={navigate} />;
+        return (
+          <OverviewPage
+            permissions={permissions}
+            activeCompanyId={effectiveCompanyId}
+            onNavigate={navigate}
+          />
+        );
     }
   }
 
   return (
-    <AppShell
-      modules={modules}
-      activeModuleId={activeModule.id}
-      activeTabId={activeTab.id}
-      onNavigate={navigate}
-      companies={companies}
-      activeCompanyId={effectiveCompanyId}
-      onSelectCompany={setActiveCompanyId}
-      userDisplayName={me.display_name}
-      userEmail={me.email}
-      onLogout={() => void handleLogout()}
-    >
-      <ErrorBoundary key={`${activeModule.id}/${activeTab.id}`}>
-        <Suspense
-          fallback={<div className="py-16 text-center text-xs text-ink-muted">Loading…</div>}
-        >
-          {renderPage()}
-        </Suspense>
-      </ErrorBoundary>
-    </AppShell>
+    <>
+      <AppShell
+        modules={modules}
+        activeModuleId={activeModule.id}
+        activeTabId={activeTab.id}
+        onNavigate={navigate}
+        companies={companies}
+        activeCompanyId={effectiveCompanyId}
+        onSelectCompany={handleSelectCompany}
+        userDisplayName={me.display_name}
+        userEmail={me.email}
+        onLogout={() => void handleLogout()}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
+      >
+        <ErrorBoundary key={`${activeModule.id}/${activeTab.id}`}>
+          <Suspense
+            fallback={<div className="py-16 text-center text-xs text-ink-muted">Loading…</div>}
+          >
+            {renderPage()}
+          </Suspense>
+        </ErrorBoundary>
+      </AppShell>
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        modules={modules}
+        onNavigate={navigate}
+      />
+    </>
   );
 }

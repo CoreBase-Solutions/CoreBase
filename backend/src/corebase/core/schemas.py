@@ -35,6 +35,7 @@ class LoginRequest(StrictInput):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=256)
     tenant_slug: str | None = Field(default=None, min_length=2, max_length=64)
+    totp_code: str | None = Field(default=None, min_length=6, max_length=12)
 
 
 class MeResponse(StrictOutput):
@@ -44,6 +45,35 @@ class MeResponse(StrictOutput):
     display_name: str
     permissions: list[str]
     csrf_token: str | None = None
+    totp_enabled: bool = False
+
+
+class MfaSetupOut(StrictOutput):
+    secret: str
+    otpauth_uri: str
+
+
+class MfaCodeRequest(StrictInput):
+    code: str = Field(min_length=6, max_length=12)
+
+
+class SessionOut(StrictOutput):
+    id: UUID
+    ip_address: str | None
+    user_agent: str | None
+    expires_at: datetime
+    created_at: datetime
+    is_current: bool = False
+
+
+class PasswordResetInitRequest(StrictInput):
+    email: str = Field(min_length=3, max_length=254)
+    tenant_slug: str | None = Field(default=None, min_length=2, max_length=64)
+
+
+class PasswordResetConfirmRequest(StrictInput):
+    token: str = Field(min_length=16, max_length=256)
+    new_password: str = Field(min_length=8, max_length=256)
 
 
 TaxRegime = Literal["simplified", "vat", "profit"]
@@ -255,6 +285,7 @@ class NumberSeriesUpsert(StrictInput):
     prefix: str = Field(min_length=1, max_length=16)
     padding: int = Field(default=5, ge=1, le=12)
     is_active: bool = True
+    reset_yearly: bool = False
 
 
 class NumberSeriesOut(StrictOutput):
@@ -265,6 +296,8 @@ class NumberSeriesOut(StrictOutput):
     next_number: int
     padding: int
     is_active: bool
+    reset_yearly: bool = False
+    last_reset_year: int | None = None
 
 
 class ApprovalCreate(StrictInput):

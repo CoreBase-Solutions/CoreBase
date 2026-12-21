@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, extractErrorMessage } from '../../api/client';
 import { Alert, Button, Card, Field, Input } from '../../components/ui';
@@ -13,8 +13,10 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [tenantSlug, setTenantSlug] = useState('');
+  const [totpCode, setTotpCode] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const totpRef = useRef<HTMLInputElement | null>(null);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -26,10 +28,15 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
           email: email.trim(),
           password,
           tenant_slug: tenantSlug.trim() || null,
+          totp_code: totpCode.trim() || null,
         },
       });
       if (apiErr) {
-        setError(extractErrorMessage(apiErr, 'Invalid credentials.'));
+        const message = extractErrorMessage(apiErr, 'Invalid credentials.');
+        setError(message);
+        if (/totp|mfa|2fa|two-factor|authenticator/i.test(message)) {
+          totpRef.current?.focus();
+        }
         return;
       }
       onLoggedIn();
@@ -108,6 +115,20 @@ export function LoginPage({ onLoggedIn }: LoginPageProps) {
                 placeholder="acme"
                 value={tenantSlug}
                 onChange={(e) => setTenantSlug(e.target.value)}
+              />
+            </Field>
+
+            <Field label={t('Authenticator code (2FA, optional)')}>
+              <input
+                ref={totpRef}
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="000000"
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="w-full h-9 rounded-md border border-border-strong bg-surface px-3 text-sm font-mono tracking-widest tabular-nums text-ink placeholder:text-ink-subtle focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
               />
             </Field>
 

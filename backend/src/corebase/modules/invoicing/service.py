@@ -36,14 +36,18 @@ HUNDRED = Decimal("100")
 def _compute_line(
     item: InvoiceLineInput,
     currency: str = "AZN",
-) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal, Decimal]:
+) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal, Decimal, Decimal]:
     qty = parse_exact_decimal(item.quantity).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
     price = parse_exact_decimal(item.unit_price).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
+    disc = parse_exact_decimal(item.discount_percent).quantize(
+        Decimal("0.0001"), rounding=ROUND_HALF_UP
+    )
     rate = parse_exact_decimal(item.tax_rate).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
-    sub = quantize_currency(qty * price, currency)
+    gross = qty * price
+    sub = quantize_currency(gross * (HUNDRED - disc) / HUNDRED, currency)
     tax = quantize_currency(sub * rate / HUNDRED, currency)
     tot = quantize_currency(sub + tax, currency)
-    return qty, price, rate, sub, tax, tot
+    return qty, price, disc, rate, sub, tax, tot
 
 
 async def _load_details(
@@ -188,7 +192,7 @@ async def create_invoice(
     tax_total = Decimal("0")
     lines: list[InvoiceLine] = []
     for idx, line_in in enumerate(data.lines, start=1):
-        qty, price, rate, sub, tax, tot = _compute_line(line_in, inv.currency)
+        qty, price, disc, rate, sub, tax, tot = _compute_line(line_in, inv.currency)
         subtotal += sub
         tax_total += tax
         row = InvoiceLine(
@@ -201,6 +205,7 @@ async def create_invoice(
             unit=line_in.unit,
             quantity=qty,
             unit_price=price,
+            discount_percent=disc,
             tax_rate=rate,
             line_subtotal=sub,
             line_tax=tax,
@@ -258,7 +263,7 @@ async def update_invoice(
         subtotal = Decimal("0")
         tax_total = Decimal("0")
         for idx, line_in in enumerate(data.lines, start=1):
-            qty, price, rate, sub, tax, tot = _compute_line(line_in, inv.currency)
+            qty, price, disc, rate, sub, tax, tot = _compute_line(line_in, inv.currency)
             subtotal += sub
             tax_total += tax
             session.add(
@@ -272,6 +277,7 @@ async def update_invoice(
                     unit=line_in.unit,
                     quantity=qty,
                     unit_price=price,
+                    discount_percent=disc,
                     tax_rate=rate,
                     line_subtotal=sub,
                     line_tax=tax,

@@ -22,6 +22,7 @@ class InvoiceLineInput(StrictInput):
     unit: str = Field(default="EA", min_length=1, max_length=24)
     quantity: str
     unit_price: str
+    discount_percent: str = "0"
     tax_rate: str = "0"
 
     @field_validator("quantity")
@@ -40,12 +41,12 @@ class InvoiceLineInput(StrictInput):
             raise ValueError("Unit price cannot be negative.")
         return format(dec, "f")
 
-    @field_validator("tax_rate")
+    @field_validator("discount_percent", "tax_rate")
     @classmethod
     def _v_tax(cls, v: str) -> str:
         dec = parse_exact_decimal(v)
         if dec < 0 or dec > 100:
-            raise ValueError("Tax rate must be between 0 and 100.")
+            raise ValueError("Percentage must be between 0 and 100.")
         return format(dec, "f")
 
 
@@ -58,13 +59,20 @@ class InvoiceLineOut(StrictOutput):
     unit: str
     quantity: Decimal
     unit_price: Decimal
+    discount_percent: Decimal = Decimal("0")
     tax_rate: Decimal
     line_subtotal: Decimal
     line_tax: Decimal
     line_total: Decimal
 
     @field_serializer(
-        "quantity", "unit_price", "tax_rate", "line_subtotal", "line_tax", "line_total"
+        "quantity",
+        "unit_price",
+        "discount_percent",
+        "tax_rate",
+        "line_subtotal",
+        "line_tax",
+        "line_total",
     )
     def _ser_dec(self, v: Decimal) -> str:
         return format(v, "f")

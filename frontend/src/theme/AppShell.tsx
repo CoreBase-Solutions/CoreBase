@@ -4,6 +4,7 @@ import {
   IconLogout,
   IconMenu2,
   IconMoon,
+  IconSearch,
   IconSun,
   IconX,
 } from '@tabler/icons-react';
@@ -43,6 +44,7 @@ interface AppShellProps {
   userDisplayName: string;
   userEmail: string;
   onLogout: () => void;
+  onOpenCommandPalette?: () => void;
   children: ReactNode;
 }
 
@@ -57,6 +59,7 @@ export function AppShell({
   userDisplayName,
   userEmail,
   onLogout,
+  onOpenCommandPalette,
   children,
 }: AppShellProps) {
   const { locale, setLocale, t } = useT();
@@ -236,6 +239,22 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            {onOpenCommandPalette && (
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                title={t('Command Palette')}
+                aria-label={t('Command Palette')}
+                className="h-8 px-2.5 rounded-md border border-border bg-surface-subtle text-ink-muted hover:text-ink hover:border-border-strong inline-flex items-center gap-2 text-xs font-medium cursor-pointer transition-colors"
+              >
+                <IconSearch size={14} />
+                <span className="hidden lg:inline">{t('Search')}</span>
+                <kbd className="hidden sm:inline-flex items-center rounded border border-border bg-surface px-1 py-0.5 text-[10px] font-mono text-ink-subtle leading-none">
+                  Ctrl+K
+                </kbd>
+              </button>
+            )}
+
             {companies.length > 0 && (
               <div className="hidden sm:flex items-center gap-1.5 border border-border rounded-md px-2.5 h-8 bg-surface-subtle">
                 <IconBuilding size={15} className="text-ink-muted shrink-0" />

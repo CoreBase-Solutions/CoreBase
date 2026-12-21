@@ -8,7 +8,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.db import get_session_factory, set_tenant_context
@@ -63,7 +63,7 @@ async def process_tenant_outbox_batch(
                 select(OutboxEvent)
                 .where(
                     OutboxEvent.status == "pending",
-                    OutboxEvent.available_at <= now,
+                    OutboxEvent.available_at <= func.now(),
                 )
                 .order_by(OutboxEvent.created_at.asc())
                 .limit(batch_size)

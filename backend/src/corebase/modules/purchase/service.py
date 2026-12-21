@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
@@ -28,6 +28,7 @@ from corebase.modules.purchase.schemas import (
     PurchaseOrderCreate,
     PurchaseOrderUpdate,
     SupplierPaymentCreate,
+    VendorAgingRow,
     VendorBillCreate,
     VendorBillUpdate,
 )
@@ -39,14 +40,17 @@ HUNDRED = Decimal("100")
 def _compute_line(
     item: PurchaseLineInput,
     currency: str = "AZN",
-) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal, Decimal]:
+) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal, Decimal, Decimal]:
     qty = parse_exact_decimal(item.quantity).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
     price = parse_exact_decimal(item.unit_price).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
+    disc = parse_exact_decimal(item.discount_percent).quantize(
+        Decimal("0.0001"), rounding=ROUND_HALF_UP
+    )
     rate = parse_exact_decimal(item.tax_rate).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
-    sub = quantize_currency(qty * price, currency)
+    sub = quantize_currency(qty * price * (HUNDRED - disc) / HUNDRED, currency)
     tax = quantize_currency(sub * rate / HUNDRED, currency)
     tot = quantize_currency(sub + tax, currency)
-    return qty, price, rate, sub, tax, tot
+    return qty, price, disc, rate, sub, tax, tot
 
 
 async def _load_po_lines(session: AsyncSession, order_id: UUID) -> list[PurchaseOrderLine]:
@@ -155,7 +159,7 @@ async def create_order(
     tax_total = Decimal("0")
     lines: list[PurchaseOrderLine] = []
     for idx, ln in enumerate(data.lines, start=1):
-        qty, price, rate, sub, tax, tot = _compute_line(ln, order.currency)
+        qty, price, disc, rate, sub, tax, tot = _compute_line(ln, order.currency)
         subtotal += sub
         tax_total += tax
         row = PurchaseOrderLine(
@@ -168,6 +172,7 @@ async def create_order(
             unit=ln.unit,
             quantity=qty,
             unit_price=price,
+            discount_percent=disc,
             tax_rate=rate,
             line_subtotal=sub,
             line_tax=tax,
@@ -216,7 +221,7 @@ async def update_order(
         subtotal = Decimal("0")
         tax_total = Decimal("0")
         for idx, ln in enumerate(data.lines, start=1):
-            qty, price, rate, sub, tax, tot = _compute_line(ln, order.currency)
+            qty, price, disc, rate, sub, tax, tot = _compute_line(ln, order.currency)
             subtotal += sub
             tax_total += tax
             session.add(
@@ -230,6 +235,7 @@ async def update_order(
                     unit=ln.unit,
                     quantity=qty,
                     unit_price=price,
+                    discount_percent=disc,
                     tax_rate=rate,
                     line_subtotal=sub,
                     line_tax=tax,
@@ -487,7 +493,7 @@ async def create_bill(
     tax_total = Decimal("0")
     lines: list[PurchaseBillLine] = []
     for idx, ln in enumerate(data.lines, start=1):
-        qty, price, rate, sub, tax, tot = _compute_line(ln, bill.currency)
+        qty, price, disc, rate, sub, tax, tot = _compute_line(ln, bill.currency)
         subtotal += sub
         tax_total += tax
         row = PurchaseBillLine(
@@ -500,6 +506,7 @@ async def create_bill(
             unit=ln.unit,
             quantity=qty,
             unit_price=price,
+            discount_percent=disc,
             tax_rate=rate,
             line_subtotal=sub,
             line_tax=tax,
@@ -550,6 +557,7 @@ async def create_bill_from_order(
                 unit=ln.unit,
                 quantity=format(ln.quantity, "f"),
                 unit_price=format(ln.unit_price, "f"),
+                discount_percent=format(ln.discount_percent, "f"),
                 tax_rate=format(ln.tax_rate, "f"),
             )
             for ln in po_lines
@@ -593,7 +601,7 @@ async def update_bill(
         subtotal = Decimal("0")
         tax_total = Decimal("0")
         for idx, ln in enumerate(data.lines, start=1):
-            qty, price, rate, sub, tax, tot = _compute_line(ln, bill.currency)
+            qty, price, disc, rate, sub, tax, tot = _compute_line(ln, bill.currency)
             subtotal += sub
             tax_total += tax
             session.add(
@@ -607,6 +615,7 @@ async def update_bill(
                     unit=ln.unit,
                     quantity=qty,
                     unit_price=price,
+                    discount_percent=disc,
                     tax_rate=rate,
                     line_subtotal=sub,
                     line_tax=tax,
@@ -823,3 +832,75 @@ async def record_supplier_payment(
     )
     await session.commit()
     return bill, payment
+
+
+async def payables_aging(
+    session: AsyncSession,
+    actor: Actor,
+    *,
+    company_id: UUID | None = None,
+    as_of: date | None = None,
+) -> list[VendorAgingRow]:
+    """Historical Accounts Payable (AP) aging buckets as of ``as_of``."""
+    allowed_companies = await PolicyService.allowed_company_ids(
+        session, actor, "purchase.bill.read", company_id=company_id
+    )
+    today = as_of or datetime.now(UTC).date()
+    zero = Decimal("0").quantize(MONEY_SCALE)
+
+    filters: list[ColumnElement[bool]] = [
+        PurchaseBill.status.in_(("posted", "partially_paid", "paid")),
+        PurchaseBill.bill_date.is_not(None),
+        PurchaseBill.bill_date <= today,
+    ]
+    if allowed_companies is not None:
+        filters.append(PurchaseBill.company_id.in_(allowed_companies))
+
+    bills = list((await session.scalars(select(PurchaseBill).where(*filters))).all())
+    if not bills:
+        return []
+    bill_ids = [b.id for b in bills]
+    pay_rows = (
+        await session.execute(
+            select(PurchasePayment.bill_id, func.coalesce(func.sum(PurchasePayment.amount), 0))
+            .where(
+                PurchasePayment.bill_id.in_(bill_ids),
+                PurchasePayment.payment_date <= today,
+            )
+            .group_by(PurchasePayment.bill_id)
+        )
+    ).all()
+    paid_as_of = {bid: Decimal(str(tot)).quantize(MONEY_SCALE) for bid, tot in pay_rows}
+
+    buckets: dict[tuple[UUID, str], list[Decimal]] = {}
+    for bill in bills:
+        paid = paid_as_of.get(bill.id, zero)
+        due = max(zero, quantize_currency(bill.grand_total - paid, bill.currency))
+        if due <= zero:
+            continue
+        key = (bill.party_id, bill.currency)
+        b = buckets.setdefault(key, [zero, zero, zero, zero])
+        days_over = (today - bill.due_date).days if bill.due_date is not None else 0
+        if days_over <= 0:
+            b[0] = quantize_currency(b[0] + due, bill.currency)
+        elif days_over <= 30:
+            b[1] = quantize_currency(b[1] + due, bill.currency)
+        elif days_over <= 60:
+            b[2] = quantize_currency(b[2] + due, bill.currency)
+        else:
+            b[3] = quantize_currency(b[3] + due, bill.currency)
+
+    out = [
+        VendorAgingRow(
+            party_id=pid,
+            currency=cur,
+            current_due=vals[0],
+            days_1_30=vals[1],
+            days_31_60=vals[2],
+            days_61_plus=vals[3],
+            total_due=quantize_currency(sum(vals, zero), cur),
+        )
+        for (pid, cur), vals in buckets.items()
+    ]
+    out.sort(key=lambda r: (r.currency, -r.total_due, str(r.party_id)))
+    return out

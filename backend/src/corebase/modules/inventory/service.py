@@ -38,6 +38,7 @@ from corebase.modules.inventory.schemas import (
     StockBalanceOut,
     StockCountRequest,
     StockMoveRequest,
+    StockReservationRequest,
     StockTransferRequest,
     WarehouseCreate,
 )
@@ -410,10 +411,11 @@ async def _apply_outbound_costing(
 ) -> tuple[Decimal, Decimal, Decimal]:
     """Compute COGS / outbound value using FIFO or AVCO and update StockBalance."""
     new_qty = (bal.quantity_on_hand - qty).quantize(MONEY_SCALE)
-    if new_qty < 0:
+    if new_qty < bal.reserved_quantity:
+        available = (bal.quantity_on_hand - bal.reserved_quantity).quantize(MONEY_SCALE)
         raise ConflictError(
-            f"Insufficient stock for product {product.id}: available "
-            f"{format(bal.quantity_on_hand, 'f')}, requested {format(qty, 'f')}."
+            f"Insufficient available stock for product {product.id}: available "
+            f"{format(available, 'f')}, requested {format(qty, 'f')}."
         )
 
     if new_qty == ZERO:
@@ -993,6 +995,63 @@ async def record_stock_count(
     return doc, entries
 
 
+async def adjust_stock_reservation(
+    session: AsyncSession, actor: Actor, data: StockReservationRequest
+) -> StockBalanceOut:
+    """Reserve (positive delta) or release (negative delta) stock for Available-To-Promise."""
+    wh = await session.get(Warehouse, data.warehouse_id)
+    if wh is None or not wh.is_active:
+        raise NotFoundError("Active warehouse not found.")
+    await PolicyService.require(session, actor, "inventory.stock.write", company_id=wh.company_id)
+    prod = await session.get(Product, data.product_id)
+    if prod is None or not prod.is_active:
+        raise NotFoundError("Active product not found.")
+
+    bal = await _lock_balance(
+        session, tenant_id=actor.tenant_id, warehouse_id=wh.id, product_id=prod.id
+    )
+    delta = parse_exact_decimal(data.quantity_delta).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
+    new_reserved = (bal.reserved_quantity + delta).quantize(MONEY_SCALE)
+    if new_reserved < ZERO:
+        raise ConflictError("Cannot release more stock than currently reserved.")
+    if new_reserved > bal.quantity_on_hand:
+        raise ConflictError(
+            f"Insufficient unreserved stock: on hand {format(bal.quantity_on_hand, 'f')}, "
+            f"requested reservation total {format(new_reserved, 'f')}."
+        )
+    bal.reserved_quantity = new_reserved
+    bal.updated_at = datetime.now(UTC)
+
+    AuditService.record(
+        session,
+        tenant_id=actor.tenant_id,
+        actor_id=actor.user_id,
+        action="inventory.stock.reservation_adjusted",
+        resource_type="stock_balance",
+        resource_id=f"{wh.id}:{prod.id}",
+        payload={
+            "delta": format(delta, "f"),
+            "reserved_quantity": format(new_reserved, "f"),
+            "reason": data.reason,
+        },
+    )
+    await session.commit()
+    return StockBalanceOut(
+        warehouse_id=bal.warehouse_id,
+        product_id=bal.product_id,
+        sku=prod.sku,
+        product_name=prod.name,
+        unit=prod.unit,
+        valuation_method=prod.valuation_method,
+        quantity_on_hand=bal.quantity_on_hand,
+        reserved_quantity=bal.reserved_quantity,
+        available_to_promise=(bal.quantity_on_hand - bal.reserved_quantity).quantize(MONEY_SCALE),
+        avg_unit_cost=bal.avg_unit_cost,
+        total_value=bal.total_value,
+        movement_count=bal.movement_count,
+    )
+
+
 async def upsert_reorder_point(
     session: AsyncSession, actor: Actor, data: ReorderPointUpsert
 ) -> ReorderPoint:
@@ -1098,6 +1157,10 @@ async def list_balances(
             unit=prod.unit,
             valuation_method=prod.valuation_method,
             quantity_on_hand=bal.quantity_on_hand,
+            reserved_quantity=bal.reserved_quantity,
+            available_to_promise=(bal.quantity_on_hand - bal.reserved_quantity).quantize(
+                MONEY_SCALE
+            ),
             avg_unit_cost=bal.avg_unit_cost,
             total_value=bal.total_value,
             movement_count=bal.movement_count,

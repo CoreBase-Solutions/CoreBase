@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -27,6 +28,7 @@ from corebase.modules.purchase.schemas import (
     PurchaseOrderUpdate,
     SupplierPaymentCreate,
     SupplierPaymentOut,
+    VendorAgingRow,
     VendorBillCreate,
     VendorBillOut,
     VendorBillUpdate,
@@ -241,3 +243,13 @@ async def bills_record_payment(
 ) -> SupplierPaymentOut:
     _, payment = await service.record_supplier_payment(session, actor, bill_id, body)
     return SupplierPaymentOut.model_validate(payment)
+
+
+@purchase_router.get("/aging", response_model=list[VendorAgingRow])
+async def purchase_ap_aging(
+    company_id: UUID | None = None,
+    as_of: date | None = None,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> list[VendorAgingRow]:
+    return await service.payables_aging(session, actor, company_id=company_id, as_of=as_of)

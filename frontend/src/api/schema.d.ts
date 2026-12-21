@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prometheus Metrics */
+        get: operations["prometheus_metrics_api_v1_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -83,6 +100,142 @@ export interface paths {
         get: operations["auth_me_api_v1_auth_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Auth Mfa Setup */
+        post: operations["auth_mfa_setup_api_v1_auth_mfa_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Auth Mfa Enable */
+        post: operations["auth_mfa_enable_api_v1_auth_mfa_enable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Auth Mfa Disable */
+        post: operations["auth_mfa_disable_api_v1_auth_mfa_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Auth Sessions List */
+        get: operations["auth_sessions_list_api_v1_auth_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Auth Sessions Revoke */
+        delete: operations["auth_sessions_revoke_api_v1_auth_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Auth Logout All */
+        post: operations["auth_logout_all_api_v1_auth_logout_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Auth Password Reset Request */
+        post: operations["auth_password_reset_request_api_v1_auth_password_reset_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Auth Password Reset Confirm */
+        post: operations["auth_password_reset_confirm_api_v1_auth_password_reset_confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -668,6 +821,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/prices/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prices Lookup */
+        get: operations["prices_lookup_api_v1_sales_prices_lookup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/prices": {
         parameters: {
             query?: never;
@@ -1015,6 +1185,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invoicing/invoices/{invoice_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invoices Download Pdf
+         * @description Server-side printable A4 PDF for an invoice or credit note.
+         */
+        get: operations["invoices_download_pdf_api_v1_invoicing_invoices__invoice_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exports/invoices.xlsx": {
         parameters: {
             query?: never;
@@ -1276,6 +1466,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stock Reserve */
+        post: operations["stock_reserve_api_v1_inventory_reservations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/reorder-points": {
         parameters: {
             query?: never;
@@ -1529,6 +1736,23 @@ export interface paths {
         put?: never;
         /** Bills Record Payment */
         post: operations["bills_record_payment_api_v1_purchase_bills__bill_id__payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Purchase Ap Aging */
+        get: operations["purchase_ap_aging_api_v1_purchase_aging_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2290,6 +2514,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/education/enrollments/{enrollment_id}/create-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Invoice From Enrollment */
+        post: operations["create_invoice_from_enrollment_api_v1_education_enrollments__enrollment_id__create_invoice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/applications/{application_id}/create-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Invoice From Application */
+        post: operations["create_invoice_from_application_api_v1_education_applications__application_id__create_invoice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/deals/{deal_id}/create-quotation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Quotation From Deal */
+        post: operations["create_quotation_from_deal_api_v1_crm_deals__deal_id__create_quotation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/orders/{order_id}/create-invoice": {
         parameters: {
             query?: never;
@@ -2369,40 +2644,6 @@ export interface paths {
         put?: never;
         /** Bill To Journal Draft */
         post: operations["bill_to_journal_draft_api_v1_purchase_bills__bill_id__create_journal_draft_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/education/enrollments/{enrollment_id}/create-invoice": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Invoice From Enrollment */
-        post: operations["create_invoice_from_enrollment_api_v1_education_enrollments__enrollment_id__create_invoice_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/education/applications/{application_id}/create-invoice": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Invoice From Application */
-        post: operations["create_invoice_from_application_api_v1_education_applications__application_id__create_invoice_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3563,6 +3804,19 @@ export interface components {
              */
             created_at: string;
         };
+        /** DealToQuotationRequest */
+        DealToQuotationRequest: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Tax Rate
+             * @default 0
+             */
+            tax_rate: string;
+        };
         /** DealUpdate */
         DealUpdate: {
             /** Version */
@@ -3974,6 +4228,11 @@ export interface components {
             /** Unit Price */
             unit_price: string;
             /**
+             * Discount Percent
+             * @default 0
+             */
+            discount_percent: string;
+            /**
              * Tax Rate
              * @default 0
              */
@@ -4000,6 +4259,8 @@ export interface components {
             quantity: string;
             /** Unit Price */
             unit_price: string;
+            /** Discount Percent */
+            discount_percent?: string;
             /** Tax Rate */
             tax_rate: string;
             /** Line Subtotal */
@@ -4372,6 +4633,8 @@ export interface components {
             password: string;
             /** Tenant Slug */
             tenant_slug?: string | null;
+            /** Totp Code */
+            totp_code?: string | null;
         };
         /** MeResponse */
         MeResponse: {
@@ -4393,6 +4656,23 @@ export interface components {
             permissions: string[];
             /** Csrf Token */
             csrf_token?: string | null;
+            /**
+             * Totp Enabled
+             * @default false
+             */
+            totp_enabled: boolean;
+        };
+        /** MfaCodeRequest */
+        MfaCodeRequest: {
+            /** Code */
+            code: string;
+        };
+        /** MfaSetupOut */
+        MfaSetupOut: {
+            /** Secret */
+            secret: string;
+            /** Otpauth Uri */
+            otpauth_uri: string;
         };
         /** NumberSeriesOut */
         NumberSeriesOut: {
@@ -4416,6 +4696,13 @@ export interface components {
             padding: number;
             /** Is Active */
             is_active: boolean;
+            /**
+             * Reset Yearly
+             * @default false
+             */
+            reset_yearly: boolean;
+            /** Last Reset Year */
+            last_reset_year?: number | null;
         };
         /** NumberSeriesUpsert */
         NumberSeriesUpsert: {
@@ -4438,6 +4725,11 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+            /**
+             * Reset Yearly
+             * @default false
+             */
+            reset_yearly: boolean;
         };
         /** OrderCreate */
         OrderCreate: {
@@ -4881,6 +5173,20 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** PasswordResetConfirmRequest */
+        PasswordResetConfirmRequest: {
+            /** Token */
+            token: string;
+            /** New Password */
+            new_password: string;
+        };
+        /** PasswordResetInitRequest */
+        PasswordResetInitRequest: {
+            /** Email */
+            email: string;
+            /** Tenant Slug */
+            tenant_slug?: string | null;
+        };
         /** PasswordResetRequest */
         PasswordResetRequest: {
             /** New Password */
@@ -5308,6 +5614,11 @@ export interface components {
             /** Unit Price */
             unit_price: string;
             /**
+             * Discount Percent
+             * @default 0
+             */
+            discount_percent: string;
+            /**
              * Tax Rate
              * @default 0
              */
@@ -5334,6 +5645,8 @@ export interface components {
             quantity: string;
             /** Unit Price */
             unit_price: string;
+            /** Discount Percent */
+            discount_percent?: string;
             /** Tax Rate */
             tax_rate: string;
             /** Line Subtotal */
@@ -5626,6 +5939,11 @@ export interface components {
             /** Unit Price */
             unit_price: string;
             /**
+             * Discount Percent
+             * @default 0
+             */
+            discount_percent: string;
+            /**
              * Tax Rate
              * @default 0
              */
@@ -5652,6 +5970,8 @@ export interface components {
             quantity: string;
             /** Unit Price */
             unit_price: string;
+            /** Discount Percent */
+            discount_percent?: string;
             /** Tax Rate */
             tax_rate: string;
             /** Line Subtotal */
@@ -5660,6 +5980,33 @@ export interface components {
             line_tax: string;
             /** Line Total */
             line_total: string;
+        };
+        /** SessionOut */
+        SessionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ip Address */
+            ip_address: string | null;
+            /** User Agent */
+            user_agent: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Is Current
+             * @default false
+             */
+            is_current: boolean;
         };
         /** SimplifiedTaxSummaryRow */
         SimplifiedTaxSummaryRow: {
@@ -5713,6 +6060,10 @@ export interface components {
             valuation_method: string;
             /** Quantity On Hand */
             quantity_on_hand: string | null;
+            /** Reserved Quantity */
+            reserved_quantity?: string | null;
+            /** Available To Promise */
+            available_to_promise?: string | null;
             /** Avg Unit Cost */
             avg_unit_cost?: string | null;
             /** Total Value */
@@ -5807,6 +6158,23 @@ export interface components {
             idempotency_key?: string | null;
             /** Lines */
             lines: components["schemas"]["StockMoveLineInput"][];
+        };
+        /** StockReservationRequest */
+        StockReservationRequest: {
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Quantity Delta */
+            quantity_delta: string;
+            /** Reason */
+            reason?: string | null;
         };
         /** StockTransferRequest */
         StockTransferRequest: {
@@ -6345,6 +6713,26 @@ export interface components {
             /** Purchase Taxable Base */
             purchase_taxable_base: string;
         };
+        /** VendorAgingRow */
+        VendorAgingRow: {
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Currency */
+            currency: string;
+            /** Current Due */
+            current_due: string;
+            /** Days 1 30 */
+            days_1_30: string;
+            /** Days 31 60 */
+            days_31_60: string;
+            /** Days 61 Plus */
+            days_61_plus: string;
+            /** Total Due */
+            total_due: string;
+        };
         /** VendorBillCreate */
         VendorBillCreate: {
             /**
@@ -6540,6 +6928,26 @@ export interface operations {
             };
         };
     };
+    prometheus_metrics_api_v1_metrics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
     auth_login_api_v1_auth_login_post: {
         parameters: {
             query?: never;
@@ -6607,6 +7015,221 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    auth_mfa_setup_api_v1_auth_mfa_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaSetupOut"];
+                };
+            };
+        };
+    };
+    auth_mfa_enable_api_v1_auth_mfa_enable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth_mfa_disable_api_v1_auth_mfa_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth_sessions_list_api_v1_auth_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"][];
+                };
+            };
+        };
+    };
+    auth_sessions_revoke_api_v1_auth_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth_logout_all_api_v1_auth_logout_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_password_reset_request_api_v1_auth_password_reset_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetInitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth_password_reset_confirm_api_v1_auth_password_reset_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -8027,6 +8650,39 @@ export interface operations {
             };
         };
     };
+    prices_lookup_api_v1_sales_prices_lookup_get: {
+        parameters: {
+            query: {
+                party_id: string;
+                item_code: string;
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     prices_list_api_v1_sales_prices_get: {
         parameters: {
             query?: {
@@ -8915,6 +9571,37 @@ export interface operations {
             };
         };
     };
+    invoices_download_pdf_api_v1_invoicing_invoices__invoice_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_invoices_xlsx_api_v1_exports_invoices_xlsx_get: {
         parameters: {
             query?: {
@@ -9487,6 +10174,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StockDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stock_reserve_api_v1_inventory_reservations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockReservationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBalanceOut"];
                 };
             };
             /** @description Validation Error */
@@ -10112,6 +10832,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierPaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    purchase_ap_aging_api_v1_purchase_aging_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorAgingRow"][];
                 };
             };
             /** @description Validation Error */
@@ -12114,6 +12866,111 @@ export interface operations {
             };
         };
     };
+    create_invoice_from_enrollment_api_v1_education_enrollments__enrollment_id__create_invoice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EnrollmentInvoiceRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_invoice_from_application_api_v1_education_applications__application_id__create_invoice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApplicationInvoiceRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_quotation_from_deal_api_v1_crm_deals__deal_id__create_quotation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealToQuotationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_invoice_from_sales_order_api_v1_sales_orders__order_id__create_invoice_post: {
         parameters: {
             query?: never;
@@ -12272,76 +13129,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JournalEntryOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_invoice_from_enrollment_api_v1_education_enrollments__enrollment_id__create_invoice_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                enrollment_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["EnrollmentInvoiceRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InvoiceOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_invoice_from_application_api_v1_education_applications__application_id__create_invoice_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                application_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ApplicationInvoiceRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InvoiceOut"];
                 };
             };
             /** @description Validation Error */

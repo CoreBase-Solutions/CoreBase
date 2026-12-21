@@ -3,6 +3,7 @@ import {
   IconCash,
   IconCheck,
   IconFileSpreadsheet,
+  IconFileTypePdf,
   IconPlus,
   IconPrinter,
   IconReceiptRefund,
@@ -128,6 +129,7 @@ export function InvoicesPage({
             unit: ln.unit.trim() || 'EA',
             quantity: ln.quantity.trim(),
             unit_price: ln.unit_price.trim(),
+            discount_percent: '0',
             tax_rate: ln.tax_rate.trim() || '0',
           })),
         },
@@ -420,9 +422,19 @@ export function InvoicesPage({
                               setEditContract(inv.contract_number ?? '');
                               setViewInvoice(inv);
                             }}
+                            title={t('Print')}
                           >
                             <IconPrinter size={14} />
                           </Button>
+                          <a
+                            href={`/api/v1/invoicing/invoices/${encodeURIComponent(inv.id)}/pdf`}
+                            download
+                            title={t('Download PDF')}
+                            aria-label={t('Download PDF')}
+                            className="inline-flex items-center justify-center h-8 px-2.5 rounded-md border border-transparent text-xs font-medium text-ink-muted hover:bg-surface-subtle hover:text-ink transition-colors"
+                          >
+                            <IconFileTypePdf size={14} />
+                          </a>
                           {canWrite && inv.status === 'draft' && (
                             <>
                               <Button
@@ -828,6 +840,14 @@ export function InvoicesPage({
 
             <div className="flex justify-end gap-2 pt-3 border-t border-border no-print">
               <Button onClick={() => setViewInvoice(null)}>{t('Cancel')}</Button>
+              <a
+                href={`/api/v1/invoicing/invoices/${encodeURIComponent(viewInvoice.id)}/pdf`}
+                download
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-md border border-border bg-surface text-sm font-medium text-ink hover:bg-surface-subtle transition-colors shadow-2xs"
+              >
+                <IconFileTypePdf size={15} />
+                {t('Download PDF')}
+              </a>
               <Button variant="primary" onClick={() => window.print()}>
                 <IconPrinter size={15} />
                 {t('Print')}

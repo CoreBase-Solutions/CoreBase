@@ -5,10 +5,12 @@ from __future__ import annotations
 from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.db import get_db
+from corebase.core.models import Company, Party
+from corebase.core.pdf import render_document_pdf
 from corebase.core.policy import Actor
 from corebase.core.router import get_current_actor
 from corebase.core.schemas import PaginatedResponse
@@ -191,3 +193,76 @@ async def invoices_credit_note(
 ) -> InvoiceOut:
     cn, lines = await service.issue_credit_note(session, actor, invoice_id, body)
     return _invoice_out(cn, lines, [])
+
+
+@invoicing_router.get("/invoices/{invoice_id}/pdf")
+async def invoices_download_pdf(
+    invoice_id: UUID,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> Response:
+    """Server-side printable A4 PDF for an invoice or credit note."""
+    inv, lines, _payments = await service.get_invoice(session, actor, invoice_id)
+    company = await session.get(Company, inv.company_id)
+    party = await session.get(Party, inv.party_id)
+    doc_label = "CREDIT NOTE" if inv.doc_type == "credit_note" else "INVOICE"
+    number = inv.invoice_number or f"DRAFT-{str(inv.id)[:8]}"
+    meta = [
+        ("Document", f"{doc_label} {number}"),
+        ("Status", inv.status.upper()),
+        (
+            "Seller",
+            f"{company.name if company else ''} (VOEN: {company.tax_id or '-'})"
+            if company
+            else "-",
+        ),
+        (
+            "Customer",
+            f"{party.name if party else '-'} (VOEN: {party.tax_id or '-'})" if party else "-",
+        ),
+        ("Issue Date", inv.issue_date.isoformat() if inv.issue_date else "Draft"),
+        ("Due Date", inv.due_date.isoformat() if inv.due_date else "-"),
+    ]
+    if inv.eqaime_number:
+        meta.append(("E-Qaime No.", inv.eqaime_number))
+    if company and company.iban:
+        meta.append(("Bank / IBAN", f"{company.bank_name or ''} {company.iban}".strip()))
+
+    pdf_bytes = render_document_pdf(
+        title=f"{doc_label} {number}",
+        subtitle=company.name if company else "CoreBase ERP",
+        meta_pairs=meta,
+        columns=[
+            ("Description", 215),
+            ("Qty", 55),
+            ("Unit Price", 85),
+            ("Tax %", 55),
+            ("Total", 95),
+        ],
+        rows=[
+            [
+                ln.description,
+                f"{ln.quantity:.2f}",
+                f"{ln.unit_price:.2f}",
+                f"{ln.tax_rate:.1f}%",
+                f"{ln.line_total:.2f} {inv.currency}",
+            ]
+            for ln in lines
+        ],
+        totals=[
+            ("Subtotal", f"{inv.subtotal:.2f} {inv.currency}"),
+            ("Tax", f"{inv.tax_total:.2f} {inv.currency}"),
+            ("Grand Total", f"{inv.grand_total:.2f} {inv.currency}"),
+            ("Amount Paid", f"{inv.amount_paid:.2f} {inv.currency}"),
+            ("Balance Due", f"{inv.amount_due:.2f} {inv.currency}"),
+        ],
+    )
+    safe_name = number.replace("/", "-")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="{safe_name}.pdf"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

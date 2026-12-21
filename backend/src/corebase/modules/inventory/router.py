@@ -26,6 +26,7 @@ from corebase.modules.inventory.schemas import (
     StockCountRequest,
     StockDocumentOut,
     StockMoveRequest,
+    StockReservationRequest,
     StockTransferRequest,
     WarehouseCreate,
     WarehouseOut,
@@ -250,6 +251,15 @@ async def stock_count(
 ) -> StockDocumentOut:
     doc, entries = await service.record_stock_count(session, actor, body)
     return _doc_out(doc, entries)
+
+
+@inventory_router.post("/reservations", response_model=StockBalanceOut)
+async def stock_reserve(
+    body: StockReservationRequest,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> StockBalanceOut:
+    return await service.adjust_stock_reservation(session, actor, body)
 
 
 @inventory_router.put("/reorder-points", status_code=status.HTTP_204_NO_CONTENT)

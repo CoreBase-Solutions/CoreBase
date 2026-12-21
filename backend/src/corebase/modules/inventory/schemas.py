@@ -159,6 +159,21 @@ class StockCountRequest(StrictInput):
         return _non_neg_qty(v)
 
 
+class StockReservationRequest(StrictInput):
+    warehouse_id: UUID
+    product_id: UUID
+    quantity_delta: str
+    reason: str | None = Field(default=None, max_length=300)
+
+    @field_validator("quantity_delta")
+    @classmethod
+    def _v_delta(cls, v: str) -> str:
+        dec = parse_exact_decimal(v)
+        if dec == 0:
+            raise ValueError("Reservation quantity_delta must be non-zero.")
+        return format(dec, "f")
+
+
 class ReorderPointUpsert(StrictInput):
     warehouse_id: UUID
     product_id: UUID
@@ -210,13 +225,22 @@ class StockBalanceOut(StrictOutput):
     unit: str
     valuation_method: str = "avco"
     quantity_on_hand: Decimal
+    reserved_quantity: Decimal = Decimal("0")
+    available_to_promise: Decimal = Decimal("0")
     avg_unit_cost: Decimal = Decimal("0")
     total_value: Decimal = Decimal("0")
     movement_count: int
     min_quantity: Decimal | None = None
     below_reorder: bool = False
 
-    @field_serializer("quantity_on_hand", "avg_unit_cost", "total_value", "min_quantity")
+    @field_serializer(
+        "quantity_on_hand",
+        "reserved_quantity",
+        "available_to_promise",
+        "avg_unit_cost",
+        "total_value",
+        "min_quantity",
+    )
     def _ser_qty(self, v: Decimal | None) -> str | None:
         return format(v, "f") if v is not None else None
 

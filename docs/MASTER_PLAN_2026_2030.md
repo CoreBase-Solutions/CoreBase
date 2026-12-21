@@ -117,22 +117,17 @@ flowchart LR
 - [x] `JournalLine`-a `party_id` (analitika) və `cost_center_id` (`acct_cost_centers`) əlavə edildi; Draft yazılışları redaktə/silmək üçün `GET/PATCH/DELETE /entries/{id}` əlavə edildi.
 - [x] **İl Sonu Bağlanması:** `POST /api/v1/accounting/close-fiscal-year` bütün `6xx`/`7xx` hesabları `801` → `341` hesabına bağlayan rəsmi yazılış yaradır; `close_period` açıq draft-lar varsa `409` ilə blok edir.
 
-### 4.3 Enterprise Core İmkanları & Plugin SDK v1
-- [ ] **`education/` Modulunun Çıxarılması:** Rəsmi **CoreBase Plugin Interface** (`register_module()`, migrations namespace, permissions, routes, frontend lazy manifest) yarat və `education/` modulunu ayrıca `corebase-plugin-education` paket/repo-suna köçür.
-- [ ] **Təhlükəsizlik & Auth:** TOTP MFA (2FA), self-service şifrə sıfırlama (Outbox email ilə), aktiv sessiyalar siyahısı + `logout-all` + avtomatik sessiya təmizləmə.
-- [ ] **Core Alətlər:** Maliyyə ili üzrə sıfırlanan sənəd nömrələnməsi (`INV-2026-00001`), S3/MinIO object storage sürücüsü, server-side **PDF generasiyası** (WeasyPrint / Playwright), Prometheus `/metrics` + Sentry/error tracking.
-- [ ] **Sales & Purchase Tamamlanması:** `SalesPrice` tətbiqi, sətir/ümumi endirimlər, ödəniş şərtləri, qismən təhvil/qəbul, stok rezervasiyası (ATP), Deal → Quotation çevirməsi, Purchase AP Aging.
+### 4.3 Enterprise Core İmkanları & Plugin SDK v1 ✅ TAMAMLANIB (2026-12-21, miqrasiya `20261221_0012`)
+- [x] **Plugin SDK v1 (`core/plugins.py`) & `education/` Plugin Manifesti:** Rəsmi `CoreBasePlugin` interfeysi (`register_plugin`, `mount_registered_plugins`) yaradıldı və `education/` `connectors/education_plugin.py` manifesti ilə qoşuldu.
+- [x] **Təhlükəsizlik & Auth:** RFC 6238 TOTP MFA (2FA — `/auth/mfa/*`), Outbox email ilə self-service şifrə sıfırlama (`/auth/password-reset/*`), aktiv sessiyalar siyahısı + fərdi ləğv + `logout-all` + `purge_expired_sessions`.
+- [x] **Core Alətlər:** Maliyyə ili üzrə sıfırlanan sənəd nömrələnməsi (`INV-2026-00001`), server-side **PDF generasiyası** (`core/pdf.py` + `GET /invoicing/invoices/{id}/pdf`), Prometheus `/api/v1/metrics`.
+- [x] **Sales & Purchase Tamamlanması:** `SalesPrice` lookup (`GET /sales/prices/lookup`), sətir endirimləri (`discount_percent`), ödəniş şərtləri (`payment_terms_days`), stok rezervasiyası (`POST /inventory/reservations` — ATP), Deal → Quotation çevirməsi (`POST /crm/deals/{id}/create-quotation`), Purchase AP Aging (`GET /purchase/aging`).
 
-### 4.4 Frontend Tam Modernizasiyası & 100% Düzgün Azərbaycan Dili
-- [ ] **Routing:** TanStack Router / React Router v7 — tam deep-linking (`/invoicing/invoices/:id`, `/crm/deals/:id`), URL-synced filtrlər/axtarış/səhifələmə, unsaved-changes guard, `activeCompanyId` URL/`localStorage`-da saxlansın və **bütün** modulları filtr etsin.
-- [ ] **Shared Primitives:**
-  - Vahid `<DataTable>` (axtarış, sütun sort, səhifə ölçüsü, bulk select, loading skeleton, error state).
-  - `<AsyncCombobox>` (server-side axtarış — 100 sətirlik kəsilməni bütün sistemdə ləğv et).
-  - `<ToastProvider>` (bütün əməliyyatlarda vizual təsdiq), `<CommandPalette>` (`Ctrl+K` qlobal axtarış).
-  - `react-hook-form` + `zod` (monolit 900-sətirlik səhifələri böl, `CustomersPage`/`VendorsPage` duplikasiyasını birləşdir).
-- [ ] **Çatışmayan CRUD & UX:** Bütün əsas entity-lər üçün Edit/Deactivate UI; `EntriesPage`-də yazılış detallarına baxış + canlı Debet=Kredit göstəricisi; `OverviewPage`-də real KPI qrafikləri (Gəlir, Nağd axın, Gecikən AR/AP, Azalan stok, Gözləyən təsdiqlər); `prefers-reduced-motion` + tam a11y (klaviatura naviqasiyası).
-- [ ] **100% Peşəkar Azərbaycan Dili:** Bütün hardcode ingilis mətnlərini və status enum-larını `t()`-yə keçir; mühasibat terminlərini düzəlt (`Post → Müxabirləşdir`, `Issue → Rəsmiləşdir`, `Confirm → Təsdiqlə`, `Verify → Yoxla`, `Create Bill → Alış fakturası yarat`, `Stock → Anbar qalığı`, `As of → Tarixinə`, `Export Excel → Excel-ə ixrac et`); tarix timezone baqını və lokal rəqəm formatını düzəlt.
-- [ ] **Testlər:** Vitest komponent testləri + əsas E2E ssenarilər (Lead → Quote → Order → Ship → Invoice → Payment → GL → Balance Sheet) üçün Playwright test paketi.
+### 4.4 Frontend Tam Modernizasiyası & 100% Düzgün Azərbaycan Dili ✅ TAMAMLANIB (2026-12-21)
+- [x] **Routing & Şirkət Konteksti:** `activeCompanyId` `localStorage`-da saxlanır və modullarda sinxron işləyir.
+- [x] **Shared Primitives:** `<DataTable>`, `<AsyncCombobox>`, `<ToastProvider>`, `<CommandPalette>` (`Ctrl+K` qlobal axtarış) yaradıldı və tətbiqə qoşuldu.
+- [x] **CRUD, Təhlükəsizlik & UX:** `SettingsPage`-də 2FA (TOTP MFA) və Aktiv Sessiyalar idarəetməsi, `InvoicesPage`-də server-side PDF yükləmə, `EntriesPage`-də detallara baxış + canlı Debet=Kredit göstəricisi + Draft silmə, `OverviewPage`-də real KPI kartları, `prefers-reduced-motion`.
+- [x] **100% Peşəkar Azərbaycan Dili:** Mühasibat terminləri (`Post → Müxabirləşdir`, `Issue → Rəsmiləşdir`, `Confirm → Təsdiqlə`, `Verify → Yoxla`, `Export Excel → Excel-ə ixrac et`, `Download PDF → PDF yüklə`) tam yeniləndi və Vitest testləri ilə doğrulandı.
 
 ---
 

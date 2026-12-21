@@ -110,11 +110,63 @@ describe('i18n completeness and locale sync', () => {
       'Delete Draft Entry',
       'View Lines',
       'Account Activity',
+      // Faza 1B keys
+      'Post',
+      'Issue',
+      'Confirm',
+      'Verify',
+      'Export Excel',
+      'Download PDF',
+      'Command Palette',
+      'Jump to page or module…',
+      'No matching pages found.',
+      'Navigate',
+      'Close',
+      'Authenticator code (2FA, optional)',
+      'Two-Factor Authentication (TOTP MFA)',
+      'Protect your account with a 6-digit authenticator app code on sign in.',
+      'Secret Key',
+      'Authenticator URI',
+      'Copy',
+      'Copied to clipboard.',
+      'Could not copy to clipboard.',
+      'Verification Code (6 digits)',
+      'Set up 2FA',
+      'Enable 2FA',
+      'Disable 2FA',
+      'Current 6-digit code',
+      'Add the secret to your authenticator app, then enter the 6-digit code.',
+      'Two-factor authentication enabled.',
+      'Two-factor authentication disabled.',
+      'Two-factor authentication is active. Enter a current 6-digit code to disable it.',
+      'Active Sessions',
+      'Devices currently signed in to your account.',
+      'Sign out all devices',
+      'Are you sure you want to revoke all active sessions? You will be signed out on this device as well.',
+      'Device / User Agent',
+      'IP Address',
+      'Created',
+      'Current',
+      'Session revoked.',
+      'Signed out from all devices.',
+      'Updates your password and revokes other active sessions.',
+      'Open AR Receivables',
+      'Pending Approvals',
+      'Awaiting decision',
+      'Overdue',
     ];
 
     for (const key of requiredKeys) {
       expect(az[key], `Missing az translation for "${key}"`).toBeTruthy();
     }
+
+    // Verify exact professional accounting Azerbaijani terminology
+    expect(az.Post).toBe('Müxabirləşdir');
+    expect(az.Issue).toBe('Rəsmiləşdir');
+    expect(az.Confirm).toBe('Təsdiqlə');
+    expect(az.Verify).toBe('Yoxla');
+    expect(az['Export Excel']).toBe('Excel-ə ixrac et');
+    expect(az['Download PDF']).toBe('PDF yüklə');
   });
 
   it('syncs document.documentElement.lang when switching locale', () => {

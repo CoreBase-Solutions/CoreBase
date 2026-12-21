@@ -47,6 +47,27 @@
         }
       }
     },
+    "/api/v1/metrics": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Prometheus Metrics",
+        "operationId": "prometheus_metrics_api_v1_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -116,6 +137,249 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/setup": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Auth Mfa Setup",
+        "operationId": "auth_mfa_setup_api_v1_auth_mfa_setup_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaSetupOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/enable": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Auth Mfa Enable",
+        "operationId": "auth_mfa_enable_api_v1_auth_mfa_enable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/disable": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Auth Mfa Disable",
+        "operationId": "auth_mfa_disable_api_v1_auth_mfa_disable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Auth Sessions List",
+        "operationId": "auth_sessions_list_api_v1_auth_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "type": "array",
+                  "title": "Response Auth Sessions List Api V1 Auth Sessions Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sessions/{session_id}": {
+      "delete": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Auth Sessions Revoke",
+        "operationId": "auth_sessions_revoke_api_v1_auth_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout-all": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Auth Logout All",
+        "operationId": "auth_logout_all_api_v1_auth_logout_all_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-reset/request": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Auth Password Reset Request",
+        "operationId": "auth_password_reset_request_api_v1_auth_password_reset_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetInitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Auth Password Reset Request Api V1 Auth Password Reset Request Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-reset/confirm": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Auth Password Reset Confirm",
+        "operationId": "auth_password_reset_confirm_api_v1_auth_password_reset_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -2415,6 +2679,80 @@
         }
       }
     },
+    "/api/v1/sales/prices/lookup": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Prices Lookup",
+        "operationId": "prices_lookup_api_v1_sales_prices_lookup_get",
+        "parameters": [
+          {
+            "name": "party_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Party Id"
+            }
+          },
+          {
+            "name": "item_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Item Code"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 3,
+              "default": "AZN",
+              "title": "Currency"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PriceOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Prices Lookup Api V1 Sales Prices Lookup Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/prices": {
       "get": {
         "tags": [
@@ -3941,6 +4279,48 @@
         }
       }
     },
+    "/api/v1/invoicing/invoices/{invoice_id}/pdf": {
+      "get": {
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "Invoices Download Pdf",
+        "description": "Server-side printable A4 PDF for an invoice or credit note.",
+        "operationId": "invoices_download_pdf_api_v1_invoicing_invoices__invoice_id__pdf_get",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/exports/invoices.xlsx": {
       "get": {
         "tags": [
@@ -4981,6 +5361,47 @@
         }
       }
     },
+    "/api/v1/inventory/reservations": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Stock Reserve",
+        "operationId": "stock_reserve_api_v1_inventory_reservations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockReservationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockBalanceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/reorder-points": {
       "put": {
         "tags": [
@@ -5958,6 +6379,77 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupplierPaymentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase/aging": {
+      "get": {
+        "tags": [
+          "purchase"
+        ],
+        "summary": "Purchase Ap Aging",
+        "operationId": "purchase_ap_aging_api_v1_purchase_aging_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VendorAgingRow"
+                  },
+                  "title": "Response Purchase Ap Aging Api V1 Purchase Aging Get"
                 }
               }
             }
@@ -9452,6 +9944,179 @@
         }
       }
     },
+    "/api/v1/education/enrollments/{enrollment_id}/create-invoice": {
+      "post": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Create Invoice From Enrollment",
+        "operationId": "create_invoice_from_enrollment_api_v1_education_enrollments__enrollment_id__create_invoice_post",
+        "parameters": [
+          {
+            "name": "enrollment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Enrollment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/EnrollmentInvoiceRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/education/applications/{application_id}/create-invoice": {
+      "post": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Create Invoice From Application",
+        "operationId": "create_invoice_from_application_api_v1_education_applications__application_id__create_invoice_post",
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ApplicationInvoiceRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/crm/deals/{deal_id}/create-quotation": {
+      "post": {
+        "tags": [
+          "connectors"
+        ],
+        "summary": "Create Quotation From Deal",
+        "operationId": "create_quotation_from_deal_api_v1_crm_deals__deal_id__create_quotation_post",
+        "parameters": [
+          {
+            "name": "deal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Deal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DealToQuotationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/orders/{order_id}/create-invoice": {
       "post": {
         "tags": [
@@ -9690,126 +10355,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/JournalEntryOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/education/enrollments/{enrollment_id}/create-invoice": {
-      "post": {
-        "tags": [
-          "connectors"
-        ],
-        "summary": "Create Invoice From Enrollment",
-        "operationId": "create_invoice_from_enrollment_api_v1_education_enrollments__enrollment_id__create_invoice_post",
-        "parameters": [
-          {
-            "name": "enrollment_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Enrollment Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/EnrollmentInvoiceRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Body"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvoiceOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/education/applications/{application_id}/create-invoice": {
-      "post": {
-        "tags": [
-          "connectors"
-        ],
-        "summary": "Create Invoice From Application",
-        "operationId": "create_invoice_from_application_api_v1_education_applications__application_id__create_invoice_post",
-        "parameters": [
-          {
-            "name": "application_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Application Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/ApplicationInvoiceRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Body"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvoiceOut"
                 }
               }
             }
@@ -12938,6 +13483,26 @@
         ],
         "title": "DealOut"
       },
+      "DealToQuotationRequest": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "tax_rate": {
+            "type": "string",
+            "title": "Tax Rate",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id"
+        ],
+        "title": "DealToQuotationRequest"
+      },
       "DealUpdate": {
         "properties": {
           "version": {
@@ -13981,6 +14546,11 @@
             "type": "string",
             "title": "Unit Price"
           },
+          "discount_percent": {
+            "type": "string",
+            "title": "Discount Percent",
+            "default": "0"
+          },
           "tax_rate": {
             "type": "string",
             "title": "Tax Rate",
@@ -14045,6 +14615,10 @@
           "unit_price": {
             "type": "string",
             "title": "Unit Price"
+          },
+          "discount_percent": {
+            "type": "string",
+            "title": "Discount Percent"
           },
           "tax_rate": {
             "type": "string",
@@ -15108,6 +15682,19 @@
               }
             ],
             "title": "Tenant Slug"
+          },
+          "totp_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 12,
+                "minLength": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Totp Code"
           }
         },
         "additionalProperties": false,
@@ -15155,6 +15742,11 @@
               }
             ],
             "title": "Csrf Token"
+          },
+          "totp_enabled": {
+            "type": "boolean",
+            "title": "Totp Enabled",
+            "default": false
           }
         },
         "type": "object",
@@ -15166,6 +15758,40 @@
           "permissions"
         ],
         "title": "MeResponse"
+      },
+      "MfaCodeRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 12,
+            "minLength": 6,
+            "title": "Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "MfaCodeRequest"
+      },
+      "MfaSetupOut": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          },
+          "otpauth_uri": {
+            "type": "string",
+            "title": "Otpauth Uri"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret",
+          "otpauth_uri"
+        ],
+        "title": "MfaSetupOut"
       },
       "NumberSeriesOut": {
         "properties": {
@@ -15198,6 +15824,22 @@
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
+          },
+          "reset_yearly": {
+            "type": "boolean",
+            "title": "Reset Yearly",
+            "default": false
+          },
+          "last_reset_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Reset Year"
           }
         },
         "type": "object",
@@ -15242,6 +15884,11 @@
             "type": "boolean",
             "title": "Is Active",
             "default": true
+          },
+          "reset_yearly": {
+            "type": "boolean",
+            "title": "Reset Yearly",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -16665,6 +17312,58 @@
         ],
         "title": "PasswordChangeRequest"
       },
+      "PasswordResetConfirmRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 16,
+            "title": "Token"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 8,
+            "title": "New Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "token",
+          "new_password"
+        ],
+        "title": "PasswordResetConfirmRequest"
+      },
+      "PasswordResetInitRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "tenant_slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Slug"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "PasswordResetInitRequest"
+      },
       "PasswordResetRequest": {
         "properties": {
           "new_password": {
@@ -17791,6 +18490,11 @@
             "type": "string",
             "title": "Unit Price"
           },
+          "discount_percent": {
+            "type": "string",
+            "title": "Discount Percent",
+            "default": "0"
+          },
           "tax_rate": {
             "type": "string",
             "title": "Tax Rate",
@@ -17855,6 +18559,10 @@
           "unit_price": {
             "type": "string",
             "title": "Unit Price"
+          },
+          "discount_percent": {
+            "type": "string",
+            "title": "Discount Percent"
           },
           "tax_rate": {
             "type": "string",
@@ -18635,6 +19343,11 @@
             "type": "string",
             "title": "Unit Price"
           },
+          "discount_percent": {
+            "type": "string",
+            "title": "Discount Percent",
+            "default": "0"
+          },
           "tax_rate": {
             "type": "string",
             "title": "Tax Rate",
@@ -18700,6 +19413,10 @@
             "type": "string",
             "title": "Unit Price"
           },
+          "discount_percent": {
+            "type": "string",
+            "title": "Discount Percent"
+          },
           "tax_rate": {
             "type": "string",
             "title": "Tax Rate"
@@ -18732,6 +19449,61 @@
           "line_total"
         ],
         "title": "SalesLineOut"
+      },
+      "SessionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "ip_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Address"
+          },
+          "user_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Agent"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ip_address",
+          "user_agent",
+          "expires_at",
+          "created_at"
+        ],
+        "title": "SessionOut"
       },
       "SimplifiedTaxSummaryRow": {
         "properties": {
@@ -18834,6 +19606,28 @@
               }
             ],
             "title": "Quantity On Hand"
+          },
+          "reserved_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Quantity"
+          },
+          "available_to_promise": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available To Promise"
           },
           "avg_unit_cost": {
             "anyOf": [
@@ -19123,6 +19917,44 @@
           "lines"
         ],
         "title": "StockMoveRequest"
+      },
+      "StockReservationRequest": {
+        "properties": {
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "quantity_delta": {
+            "type": "string",
+            "title": "Quantity Delta"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "warehouse_id",
+          "product_id",
+          "quantity_delta"
+        ],
+        "title": "StockReservationRequest"
       },
       "StockTransferRequest": {
         "properties": {
@@ -20897,6 +21729,50 @@
           "purchase_taxable_base"
         ],
         "title": "VatSummaryRow"
+      },
+      "VendorAgingRow": {
+        "properties": {
+          "party_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Party Id"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "current_due": {
+            "type": "string",
+            "title": "Current Due"
+          },
+          "days_1_30": {
+            "type": "string",
+            "title": "Days 1 30"
+          },
+          "days_31_60": {
+            "type": "string",
+            "title": "Days 31 60"
+          },
+          "days_61_plus": {
+            "type": "string",
+            "title": "Days 61 Plus"
+          },
+          "total_due": {
+            "type": "string",
+            "title": "Total Due"
+          }
+        },
+        "type": "object",
+        "required": [
+          "party_id",
+          "currency",
+          "current_due",
+          "days_1_30",
+          "days_31_60",
+          "days_61_plus",
+          "total_due"
+        ],
+        "title": "VendorAgingRow"
       },
       "VendorBillCreate": {
         "properties": {

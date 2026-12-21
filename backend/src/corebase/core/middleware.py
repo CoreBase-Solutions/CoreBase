@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 
 from corebase.core.config import get_settings
 from corebase.core.licensing import current_license
+from corebase.core.metrics import record_http_request
 
 logger = logging.getLogger("corebase.http")
 
@@ -111,7 +112,9 @@ def register_middlewares(app: FastAPI) -> None:
                 )
 
         response = await call_next(request)
-        duration_ms = round((time.monotonic() - start) * 1000, 2)
+        elapsed_s = time.monotonic() - start
+        duration_ms = round(elapsed_s * 1000, 2)
+        record_http_request(request.method, response.status_code, elapsed_s)
 
         response.headers["X-Request-ID"] = req_id
         response.headers["X-Content-Type-Options"] = "nosniff"

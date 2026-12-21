@@ -45,6 +45,20 @@ def _order_out(o: SalesOrder, lines: list[SalesOrderLine]) -> OrderOut:
     return out
 
 
+@sales_router.get("/prices/lookup", response_model=PriceOut | None)
+async def prices_lookup(
+    party_id: UUID,
+    item_code: str = Query(min_length=1, max_length=64),
+    currency: str = Query(default="AZN", min_length=3, max_length=3),
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> PriceOut | None:
+    row = await service.lookup_price(
+        session, actor, party_id=party_id, item_code=item_code, currency=currency
+    )
+    return PriceOut.model_validate(row) if row is not None else None
+
+
 @sales_router.get("/prices", response_model=PaginatedResponse[PriceOut])
 async def prices_list(
     party_id: UUID | None = None,

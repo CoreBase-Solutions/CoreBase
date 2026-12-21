@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { setUnauthorizedHandler } from './api/client';
 import { App } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ToastProvider } from './components/ToastProvider';
 import { I18nProvider } from './i18n';
 import { ThemeProvider } from './theme/ThemeProvider';
 
@@ -38,7 +39,9 @@ createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
           <I18nProvider>
-            <App />
+            <ToastProvider>
+              <App />
+            </ToastProvider>
           </I18nProvider>
         </ThemeProvider>
       </QueryClientProvider>

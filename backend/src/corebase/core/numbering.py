@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -61,6 +62,15 @@ async def allocate_number(
     if not series.is_active:
         raise ConflictError(f"Number series '{normalized_type}' is disabled for this company.")
 
+    current_year = datetime.now(UTC).year
+    if series.reset_yearly:
+        if series.last_reset_year != current_year:
+            series.next_number = 1
+            series.last_reset_year = current_year
+        seq = series.next_number
+        series.next_number = seq + 1
+        return f"{series.prefix}-{current_year}-{seq:0{series.padding}d}"
+
     seq = series.next_number
     series.next_number = seq + 1
     return f"{series.prefix}-{seq:0{series.padding}d}"
@@ -88,6 +98,7 @@ async def upsert_number_series(
     prefix: str,
     padding: int,
     is_active: bool,
+    reset_yearly: bool = False,
 ) -> NumberSeries:
     await PolicyService.require(session, actor, "core.company.write", company_id=company_id)
     company = await session.get(Company, company_id)
@@ -113,6 +124,7 @@ async def upsert_number_series(
             prefix=normalized_prefix,
             padding=padding,
             is_active=is_active,
+            reset_yearly=reset_yearly,
         )
         session.add(series)
         await session.flush()
@@ -120,6 +132,7 @@ async def upsert_number_series(
         series.prefix = normalized_prefix
         series.padding = padding
         series.is_active = is_active
+        series.reset_yearly = reset_yearly
 
     AuditService.record(
         session,

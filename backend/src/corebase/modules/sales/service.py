@@ -39,14 +39,36 @@ HUNDRED = Decimal("100")
 def _compute_line(
     item: SalesLineInput,
     currency: str = "AZN",
-) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal, Decimal]:
+) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal, Decimal, Decimal]:
     qty = parse_exact_decimal(item.quantity).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
     price = parse_exact_decimal(item.unit_price).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
+    disc = parse_exact_decimal(item.discount_percent).quantize(
+        Decimal("0.0001"), rounding=ROUND_HALF_UP
+    )
     tax_rate = parse_exact_decimal(item.tax_rate).quantize(MONEY_SCALE, rounding=ROUND_HALF_UP)
-    line_sub = quantize_currency(qty * price, currency)
+    line_sub = quantize_currency(qty * price * (HUNDRED - disc) / HUNDRED, currency)
     line_tax = quantize_currency(line_sub * tax_rate / HUNDRED, currency)
     line_total = quantize_currency(line_sub + line_tax, currency)
-    return qty, price, tax_rate, line_sub, line_tax, line_total
+    return qty, price, disc, tax_rate, line_sub, line_tax, line_total
+
+
+async def lookup_price(
+    session: AsyncSession,
+    actor: Actor,
+    *,
+    party_id: UUID,
+    item_code: str,
+    currency: str = "AZN",
+) -> SalesPrice | None:
+    await PolicyService.require(session, actor, "sales.price.read")
+    return await session.scalar(
+        select(SalesPrice).where(
+            SalesPrice.party_id == party_id,
+            SalesPrice.item_code == item_code.strip().upper(),
+            SalesPrice.currency == currency.strip().upper(),
+            SalesPrice.is_active.is_(True),
+        )
+    )
 
 
 async def list_prices(
@@ -250,7 +272,7 @@ async def create_quotation(
     tax_total = Decimal("0")
     lines: list[SalesQuotationLine] = []
     for idx, line_in in enumerate(data.lines, start=1):
-        qty, price, rate, l_sub, l_tax, l_tot = _compute_line(line_in, quote.currency)
+        qty, price, disc, rate, l_sub, l_tax, l_tot = _compute_line(line_in, quote.currency)
         subtotal += l_sub
         tax_total += l_tax
         row = SalesQuotationLine(
@@ -263,6 +285,7 @@ async def create_quotation(
             unit=line_in.unit,
             quantity=qty,
             unit_price=price,
+            discount_percent=disc,
             tax_rate=rate,
             line_subtotal=l_sub,
             line_tax=l_tax,
@@ -322,7 +345,7 @@ async def update_quotation(
         subtotal = Decimal("0")
         tax_total = Decimal("0")
         for idx, line_in in enumerate(data.lines, start=1):
-            qty, price, rate, l_sub, l_tax, l_tot = _compute_line(line_in, quote.currency)
+            qty, price, disc, rate, l_sub, l_tax, l_tot = _compute_line(line_in, quote.currency)
             subtotal += l_sub
             tax_total += l_tax
             session.add(
@@ -336,6 +359,7 @@ async def update_quotation(
                     unit=line_in.unit,
                     quantity=qty,
                     unit_price=price,
+                    discount_percent=disc,
                     tax_rate=rate,
                     line_subtotal=l_sub,
                     line_tax=l_tax,
@@ -410,6 +434,7 @@ async def convert_quotation_to_order(
             unit=ql.unit,
             quantity=ql.quantity,
             unit_price=ql.unit_price,
+            discount_percent=ql.discount_percent,
             tax_rate=ql.tax_rate,
             line_subtotal=ql.line_subtotal,
             line_tax=ql.line_tax,
@@ -540,7 +565,7 @@ async def create_order(
     tax_total = Decimal("0")
     lines: list[SalesOrderLine] = []
     for idx, line_in in enumerate(data.lines, start=1):
-        qty, price, rate, l_sub, l_tax, l_tot = _compute_line(line_in, order.currency)
+        qty, price, disc, rate, l_sub, l_tax, l_tot = _compute_line(line_in, order.currency)
         subtotal += l_sub
         tax_total += l_tax
         row = SalesOrderLine(
@@ -553,6 +578,7 @@ async def create_order(
             unit=line_in.unit,
             quantity=qty,
             unit_price=price,
+            discount_percent=disc,
             tax_rate=rate,
             line_subtotal=l_sub,
             line_tax=l_tax,
@@ -600,7 +626,7 @@ async def update_order(
         subtotal = Decimal("0")
         tax_total = Decimal("0")
         for idx, line_in in enumerate(data.lines, start=1):
-            qty, price, rate, l_sub, l_tax, l_tot = _compute_line(line_in, order.currency)
+            qty, price, disc, rate, l_sub, l_tax, l_tot = _compute_line(line_in, order.currency)
             subtotal += l_sub
             tax_total += l_tax
             session.add(
@@ -614,6 +640,7 @@ async def update_order(
                     unit=line_in.unit,
                     quantity=qty,
                     unit_price=price,
+                    discount_percent=disc,
                     tax_rate=rate,
                     line_subtotal=l_sub,
                     line_tax=l_tax,

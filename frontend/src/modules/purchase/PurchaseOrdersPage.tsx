@@ -109,6 +109,7 @@ export function PurchaseOrdersPage({
             unit: ln.unit.trim() || 'EA',
             quantity: ln.quantity.trim(),
             unit_price: ln.unit_price.trim(),
+            discount_percent: '0',
             tax_rate: ln.tax_rate.trim() || '0',
           })),
         },

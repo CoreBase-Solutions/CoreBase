@@ -84,12 +84,17 @@ def _mount_business_modules(app: FastAPI) -> None:
         app.include_router(accounting_exports_router)
         register_auto_gl_hooks()
 
-    if "education" in enabled:
-        from corebase.connectors.education_invoicing import education_exports_router
-        from corebase.modules.education.router import education_router
+    # Vertical modules mount via Plugin SDK v1
+    from corebase.connectors.education_plugin import register_education_plugin
+    from corebase.core.plugins import mount_registered_plugins
 
-        app.include_router(education_router)
-        app.include_router(education_exports_router)
+    register_education_plugin()
+    mount_registered_plugins(app, enabled)
+
+    if {"crm", "sales"}.issubset(enabled):
+        from corebase.connectors.crm_sales import crm_sales_router
+
+        app.include_router(crm_sales_router)
 
     if {"sales", "invoicing"}.issubset(enabled):
         from corebase.connectors.sales_invoicing import sales_invoicing_router
@@ -115,11 +120,6 @@ def _mount_business_modules(app: FastAPI) -> None:
         from corebase.connectors.accounting_drafts import purchase_accounting_router
 
         app.include_router(purchase_accounting_router)
-
-    if {"education", "invoicing"}.issubset(enabled):
-        from corebase.connectors.education_invoicing import education_invoicing_router
-
-        app.include_router(education_invoicing_router)
 
 
 def _mount_spa(app: FastAPI) -> None:

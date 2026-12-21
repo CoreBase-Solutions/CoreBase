@@ -60,6 +60,7 @@ class PurchaseOrder(Base):
     order_number: Mapped[str | None] = mapped_column(String(48), nullable=True)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="AZN")
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="draft")
+    payment_terms_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     delivery_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     subtotal: Mapped[Decimal] = mapped_column(Numeric(20, 6), nullable=False, default=Decimal("0"))
@@ -100,6 +101,9 @@ class PurchaseOrderLine(Base):
     unit: Mapped[str] = mapped_column(String(24), nullable=False, default="EA")
     quantity: Mapped[Decimal] = mapped_column(Numeric(20, 6), nullable=False)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(20, 6), nullable=False)
+    discount_percent: Mapped[Decimal] = mapped_column(
+        Numeric(10, 4), nullable=False, default=Decimal("0")
+    )
     tax_rate: Mapped[Decimal] = mapped_column(Numeric(20, 6), nullable=False, default=Decimal("0"))
     line_subtotal: Mapped[Decimal] = mapped_column(Numeric(20, 6), nullable=False)
     line_tax: Mapped[Decimal] = mapped_column(Numeric(20, 6), nullable=False)
@@ -191,6 +195,9 @@ class PurchaseBillLine(Base):
     unit: Mapped[str] = mapped_column(String(24), nullable=False, default="EA")
     quantity: Mapped[Decimal] = mapped_column(Numeric(20, 6), nullable=False)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(20, 6), nullable=False)
+    discount_percent: Mapped[Decimal] = mapped_column(
+        Numeric(10, 4), nullable=False, default=Decimal("0")
+    )
     tax_rate: Mapped[Decimal] = mapped_column(Numeric(20, 6), nullable=False, default=Decimal("0"))
     line_subtotal: Mapped[Decimal] = mapped_column(Numeric(20, 6), nullable=False)
     line_tax: Mapped[Decimal] = mapped_column(Numeric(20, 6), nullable=False)
