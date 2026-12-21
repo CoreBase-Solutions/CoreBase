@@ -1,0 +1,17 @@
+{
+  "name": "CoreBase Enterprise ERP",
+  "short_name": "CoreBase",
+  "description": "Modular multi-tenant ERP with Azerbaijan 2026–2028 tax, payroll, POS, WMS & accounting.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

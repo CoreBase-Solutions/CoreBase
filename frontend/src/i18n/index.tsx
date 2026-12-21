@@ -1508,6 +1508,8 @@ export const az: Record<string, string> = {
   'No invoices yet': 'Hələ faktura yoxdur',
   'Create your first draft invoice to issue VAT documents, download PDFs, and export DVX e-Qaimə XML.':
     'ƏDV sənədləri rəsmiləşdirmək, PDF yükləmək və DVX e-Qaimə XML ixrac etmək üçün ilk fakturanızı yaradın.',
+  'You are currently offline. Cached screens remain available until connection returns.':
+    'Hazırda oflaynsınız. Bağlantı bərpa olunana qədər keşlənmiş ekranlar aktiv qalır.',
 };
 
 export function formatDateForLocale(

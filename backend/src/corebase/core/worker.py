@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+import httpx
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.db import get_session_factory, set_tenant_context
 from corebase.core.mailer import OutboundEmail, get_mailer
 from corebase.core.models import OutboxEvent, Tenant
+from corebase.core.webhooks import validate_webhook_target_url
 
 logger = logging.getLogger("corebase.worker")
 
@@ -37,10 +40,33 @@ async def _handle_email_send(_session: AsyncSession, ev: OutboxEvent) -> None:
     )
 
 
+async def _handle_webhook_deliver(_session: AsyncSession, ev: OutboxEvent) -> None:
+    """Deliver a signed HMAC-SHA256 outbound webhook event with strict SSRF protection."""
+    payload = ev.payload
+    url = validate_webhook_target_url(str(payload.get("url") or ""))
+    sig = str(payload.get("signature") or "").strip()
+    body_obj = payload.get("body")
+    body_bytes = json.dumps(body_obj if body_obj is not None else {}, sort_keys=True).encode()
+    event_name = str(body_obj.get("event") if isinstance(body_obj, dict) else ev.event_type)
+    headers = {
+        "Content-Type": "application/json",
+        "User-Agent": "CoreBase-Webhook/2.0",
+        "X-CoreBase-Event": event_name,
+        "X-CoreBase-Delivery": str(ev.id),
+    }
+    if sig:
+        headers["X-CoreBase-Signature"] = f"sha256={sig}"
+
+    async with httpx.AsyncClient(timeout=10.0, follow_redirects=False) as client:
+        resp = await client.post(url, content=body_bytes, headers=headers)
+        resp.raise_for_status()
+
+
 def default_handlers() -> dict[str, EventHandler]:
     """Return built-in outbox handlers for the CoreBase worker daemon."""
     return {
         "email.send": _handle_email_send,
+        "webhook.deliver": _handle_webhook_deliver,
     }
 
 

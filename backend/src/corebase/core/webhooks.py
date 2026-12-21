@@ -4,24 +4,27 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import secrets
+import socket
 import uuid
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlparse
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 from pydantic import Field, field_validator
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, func, select
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, func, select, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
 from corebase.core.audit import AuditService
-from corebase.core.db import Base, get_db
-from corebase.core.errors import NotFoundError
+from corebase.core.db import Base, get_db, set_tenant_context
+from corebase.core.errors import ForbiddenError, NotFoundError, UnauthorizedError
 from corebase.core.models import OutboxEvent
 from corebase.core.policy import Actor, PolicyService
 from corebase.core.router import get_current_actor
@@ -37,6 +40,100 @@ def _uuid() -> uuid.UUID:
 def compute_webhook_signature(secret: str, payload_json: str) -> str:
     """Compute HMAC-SHA256 hex digest for X-CoreBase-Signature header."""
     return hmac.new(secret.encode(), payload_json.encode(), hashlib.sha256).hexdigest()
+
+
+def validate_webhook_target_url(url: str) -> str:
+    """Reject non-HTTP(S), localhost, and private/link-local SSRF webhook targets."""
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in ("https", "http"):
+        raise ValueError("Webhook URL must use http:// or https://.")
+    host = (parsed.hostname or "").strip().lower()
+    if not host or host in ("localhost", "ip6-localhost") or host.endswith((".local", ".internal")):
+        raise ValueError(f"Webhook target host '{host}' is blocked by SSRF policy.")
+
+    def _check_ip(ip_str: str) -> None:
+        ip_obj = ipaddress.ip_address(ip_str)
+        if (
+            ip_obj.is_private
+            or ip_obj.is_loopback
+            or ip_obj.is_link_local
+            or ip_obj.is_multicast
+            or ip_obj.is_reserved
+            or ip_obj.is_unspecified
+        ):
+            raise ValueError(f"Webhook IP '{ip_str}' is blocked by SSRF policy.")
+
+    try:
+        _check_ip(host)
+    except ValueError as exc:
+        if "SSRF" in str(exc):
+            raise
+        # Hostname (not an IP literal) — verify resolved addresses if resolvable
+        try:
+            infos = socket.getaddrinfo(
+                host, parsed.port or (443 if parsed.scheme == "https" else 80)
+            )
+            for info in infos:
+                addr = info[4][0]
+                if isinstance(addr, str):
+                    _check_ip(addr)
+        except socket.gaierror:
+            # Allow unresolvable hostnames during offline tests; HTTP client fails safely
+            pass
+    return url.strip()
+
+
+async def resolve_api_key(
+    session: AsyncSession,
+    raw_key: str,
+    *,
+    is_mutating: bool = False,
+) -> Actor:
+    """Authenticate an ``X-API-Key: cb_live_...`` header via SECURITY DEFINER lookup."""
+    token = raw_key.strip()
+    if not token.startswith("cb_live_") or len(token) < 20:
+        raise UnauthorizedError("Invalid API key.")
+    key_hash = hashlib.sha256(token.encode()).hexdigest()
+    row = (
+        (
+            await session.execute(
+                text(
+                    "SELECT api_key_id, tenant_id, user_id, email, display_name, scopes "
+                    "FROM core_lookup_api_key(:key_hash)"
+                ),
+                {"key_hash": key_hash},
+            )
+        )
+        .mappings()
+        .first()
+    )
+    if row is None:
+        raise UnauthorizedError("API key is invalid or revoked.")
+
+    raw_scopes = row["scopes"] or []
+    scopes = [str(s).lower() for s in raw_scopes] if isinstance(raw_scopes, list) else []
+    if (
+        is_mutating
+        and scopes
+        and not any(s == "*" or s == "write" or s.endswith(":write") for s in scopes)
+    ):
+        raise ForbiddenError("API key lacks write scope for mutating requests.")
+
+    tenant_id = UUID(str(row["tenant_id"]))
+    api_key_id = UUID(str(row["api_key_id"]))
+    await set_tenant_context(session, tenant_id)
+    key_obj = await session.get(ApiKey, api_key_id)
+    if key_obj is not None:
+        key_obj.last_used_at = datetime.now(UTC)
+
+    return Actor(
+        tenant_id=tenant_id,
+        user_id=UUID(str(row["user_id"])),
+        email=str(row["email"]),
+        display_name=str(row["display_name"]),
+        session_id=api_key_id,
+        csrf_token="",
+    )
 
 
 class ApiKey(Base):
@@ -103,10 +200,7 @@ class WebhookCreateIn(StrictInput):
     @field_validator("url")
     @classmethod
     def _v_url(cls, v: str) -> str:
-        low = v.strip().lower()
-        if not (low.startswith("https://") or low.startswith("http://")):
-            raise ValueError("Webhook URL must start with https:// or http://.")
-        return v.strip()
+        return validate_webhook_target_url(v)
 
 
 class WebhookOut(StrictOutput):

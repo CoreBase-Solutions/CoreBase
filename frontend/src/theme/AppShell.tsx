@@ -8,6 +8,7 @@ import {
   IconMoon,
   IconSearch,
   IconSun,
+  IconWifiOff,
   IconX,
 } from '@tabler/icons-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -89,6 +90,20 @@ export function AppShell({
   const { preference, setPreference } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(readSidebarCollapsed);
+  const [isOffline, setIsOffline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false,
+  );
+
+  useEffect(() => {
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -447,6 +462,19 @@ export function AppShell({
             </button>
           </div>
         </header>
+
+        {/* Offline status bar for POS / Warehouse mobile & PWA users */}
+        {isOffline && (
+          <div
+            role="status"
+            className="shrink-0 bg-warning-soft border-b border-warning/30 text-warning px-5 lg:px-8 py-2 text-xs font-medium flex items-center gap-2 no-print"
+          >
+            <IconWifiOff size={15} className="shrink-0" />
+            <span>
+              {t('You are currently offline. Cached screens remain available until connection returns.')}
+            </span>
+          </div>
+        )}
 
         {/* In-page Module Sub-Tab Bar (moved inside the module workspace) */}
         {activeModule.tabs.length > 1 && (

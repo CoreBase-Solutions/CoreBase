@@ -49,6 +49,16 @@ async def get_current_actor(
 ) -> Actor:
     settings = get_settings()
     raw_token = request.cookies.get(settings.session_cookie_name, "")
+    if not raw_token:
+        api_key = request.headers.get("X-API-Key", "").strip()
+        if api_key:
+            from corebase.core.webhooks import resolve_api_key
+
+            return await resolve_api_key(
+                session,
+                api_key,
+                is_mutating=(request.method in MUTATING_METHODS),
+            )
     actor = await auth_service.resolve_session(session, raw_token)
     if request.method in MUTATING_METHODS:
         header_csrf = request.headers.get("X-CSRF-Token", "")
