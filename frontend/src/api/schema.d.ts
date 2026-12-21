@@ -2343,6 +2343,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/localization/AZ/payroll-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Az Payroll Preview
+         * @description Instant effective-dated AZ 2026/2027/2028 payroll tax & net salary calculator.
+         */
+        post: operations["az_payroll_preview_api_v1_localization_AZ_payroll_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/AZ/production-calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Az Production Calendar */
+        get: operations["az_production_calendar_api_v1_localization_AZ_production_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cash/registers": {
         parameters: {
             query?: never;
@@ -2545,6 +2582,252 @@ export interface paths {
         put?: never;
         /** Advance Settle */
         post: operations["advance_settle_api_v1_expenses_advances__advance_id__settle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Departments List */
+        get: operations["departments_list_api_v1_hr_departments_get"];
+        put?: never;
+        /** Departments Create */
+        post: operations["departments_create_api_v1_hr_departments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Positions List */
+        get: operations["positions_list_api_v1_hr_positions_get"];
+        put?: never;
+        /** Positions Create */
+        post: operations["positions_create_api_v1_hr_positions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employees List */
+        get: operations["employees_list_api_v1_hr_employees_get"];
+        put?: never;
+        /** Employees Create */
+        post: operations["employees_create_api_v1_hr_employees_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/employees/{employee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Employees Update */
+        patch: operations["employees_update_api_v1_hr_employees__employee_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/hr/timesheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Timesheets List */
+        get: operations["timesheets_list_api_v1_hr_timesheets_get"];
+        /** Timesheets Upsert */
+        put: operations["timesheets_upsert_api_v1_hr_timesheets_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payroll Runs List */
+        get: operations["payroll_runs_list_api_v1_hr_payroll_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll-runs/calculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calculate Payroll Run
+         * @description Calculate (or recalculate draft) monthly payroll using effective-dated AZ 2026-2028 rules.
+         */
+        post: operations["calculate_payroll_run_api_v1_hr_payroll_runs_calculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll-runs/{run_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Payroll Run
+         * @description Approve a draft payroll run and trigger Auto-GL payroll accrual (721 -> 533/521/522).
+         */
+        post: operations["approve_payroll_run_api_v1_hr_payroll_runs__run_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll-runs/{run_id}/unified-declaration.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Unified Declaration Xlsx
+         * @description Export Azerbaijan Vahid Beyanname (Income Tax + DSMF + ITS + ISI) working workbook.
+         */
+        get: operations["export_unified_declaration_xlsx_api_v1_hr_payroll_runs__run_id__unified_declaration_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll-runs/{run_id}/bank-registry.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Bank Salary Registry Csv
+         * @description Export bulk salary payment registry CSV for Kapital / PASHA / ABB Bank-Client.
+         */
+        get: operations["export_bank_salary_registry_csv_api_v1_hr_payroll_runs__run_id__bank_registry_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll-lines/{line_id}/payslip.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Employee Payslip Pdf
+         * @description Render official individual employee Payslip (Hesablasma Vereqesi) PDF.
+         */
+        get: operations["export_employee_payslip_pdf_api_v1_hr_payroll_lines__line_id__payslip_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/employees/{employee_id}/emas-payload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Employee Emas Payload
+         * @description Return EMAS (e-Sosial) ready employment contract notification JSON.
+         */
+        get: operations["get_employee_emas_payload_api_v1_hr_employees__employee_id__emas_payload_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/employees/{employee_id}/order.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Employee Order Pdf
+         * @description Render official Azerbaijan HR Employment Order (Hire / Transfer / Termination) PDF.
+         */
+        get: operations["get_employee_order_pdf_api_v1_hr_employees__employee_id__order_pdf_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4626,6 +4909,207 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** DepartmentCreate */
+        DepartmentCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** DepartmentOut */
+        DepartmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** EmployeeCreate */
+        EmployeeCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Department Id */
+            department_id?: string | null;
+            /** Position Id */
+            position_id?: string | null;
+            /** Employee Code */
+            employee_code: string;
+            /** Full Name */
+            full_name: string;
+            /** Fin Code */
+            fin_code?: string | null;
+            /** Id Card Number */
+            id_card_number?: string | null;
+            /** Ssn Number */
+            ssn_number?: string | null;
+            /** Bank Iban */
+            bank_iban?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Address */
+            address?: string | null;
+            /**
+             * Sector
+             * @default private_non_oil
+             * @enum {string}
+             */
+            sector: "private_non_oil" | "state_oil";
+            /**
+             * Tax Exemption Azn
+             * @default 0
+             */
+            tax_exemption_azn: string;
+            /**
+             * Fte
+             * @default 1.00
+             */
+            fte: string;
+            /**
+             * Gross Salary
+             * @default 0
+             */
+            gross_salary: string;
+            /**
+             * Currency
+             * @default AZN
+             */
+            currency: string;
+            /**
+             * Contract Type
+             * @default indefinite
+             * @enum {string}
+             */
+            contract_type: "indefinite" | "fixed_term";
+            /**
+             * Work Place Type
+             * @default primary
+             * @enum {string}
+             */
+            work_place_type: "primary" | "secondary";
+            /**
+             * Hire Date
+             * Format: date
+             */
+            hire_date: string;
+        };
+        /** EmployeeOut */
+        EmployeeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Department Id */
+            department_id: string | null;
+            /** Position Id */
+            position_id: string | null;
+            /** Employee Code */
+            employee_code: string;
+            /** Full Name */
+            full_name: string;
+            /** Fin Code */
+            fin_code: string | null;
+            /** Id Card Number */
+            id_card_number: string | null;
+            /** Ssn Number */
+            ssn_number: string | null;
+            /** Bank Iban */
+            bank_iban: string | null;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Address */
+            address: string | null;
+            /** Sector */
+            sector: string;
+            /** Tax Exemption Azn */
+            tax_exemption_azn: string;
+            /** Fte */
+            fte: string;
+            /** Gross Salary */
+            gross_salary: string;
+            /** Currency */
+            currency: string;
+            /** Contract Type */
+            contract_type: string;
+            /** Work Place Type */
+            work_place_type: string;
+            /**
+             * Hire Date
+             * Format: date
+             */
+            hire_date: string;
+            /** Termination Date */
+            termination_date: string | null;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** EmployeeUpdate */
+        EmployeeUpdate: {
+            /** Version */
+            version: number;
+            /** Department Id */
+            department_id?: string | null;
+            /** Position Id */
+            position_id?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Fin Code */
+            fin_code?: string | null;
+            /** Bank Iban */
+            bank_iban?: string | null;
+            /** Sector */
+            sector?: ("private_non_oil" | "state_oil") | null;
+            /** Tax Exemption Azn */
+            tax_exemption_azn?: string | null;
+            /** Fte */
+            fte?: string | null;
+            /** Gross Salary */
+            gross_salary?: string | null;
+            /** Status */
+            status?: ("active" | "on_leave" | "terminated") | null;
+            /** Termination Date */
+            termination_date?: string | null;
+        };
         /** EnrollmentCreate */
         EnrollmentCreate: {
             /**
@@ -5930,6 +6414,17 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** PaginatedResponse[EmployeeOut] */
+        PaginatedResponse_EmployeeOut_: {
+            /** Items */
+            items: components["schemas"]["EmployeeOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** PaginatedResponse[ExpenseAdvanceOut] */
         PaginatedResponse_ExpenseAdvanceOut_: {
             /** Items */
@@ -6332,6 +6827,211 @@ export interface components {
              */
             created_at: string;
         };
+        /** PayrollLineOut */
+        PayrollLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Employee Id
+             * Format: uuid
+             */
+            employee_id: string;
+            /** Employee Name */
+            employee_name: string;
+            /** Fin Code */
+            fin_code: string | null;
+            /** Sector */
+            sector: string;
+            /** Base Gross */
+            base_gross: string;
+            /** Prorated Gross */
+            prorated_gross: string;
+            /** Bonus Amount */
+            bonus_amount: string;
+            /** Vacation Pay */
+            vacation_pay: string;
+            /** Sick Pay Employer */
+            sick_pay_employer: string;
+            /** Gross Total */
+            gross_total: string;
+            /** Income Tax */
+            income_tax: string;
+            /** Dsmf Employee */
+            dsmf_employee: string;
+            /** Dsmf Employer */
+            dsmf_employer: string;
+            /** Its Employee */
+            its_employee: string;
+            /** Its Employer */
+            its_employer: string;
+            /** Isi Employee */
+            isi_employee: string;
+            /** Isi Employer */
+            isi_employer: string;
+            /** Other Deductions */
+            other_deductions: string;
+            /** Net Salary */
+            net_salary: string;
+            /** Employer Total Cost */
+            employer_total_cost: string;
+            /** Applied Tax Year */
+            applied_tax_year: number;
+            /** Tax Rule Snapshot */
+            tax_rule_snapshot?: {
+                [key: string]: unknown;
+            };
+        };
+        /** PayrollPreviewIn */
+        PayrollPreviewIn: {
+            /** Gross Salary */
+            gross_salary: string;
+            /**
+             * Tax Year
+             * @default 2026
+             */
+            tax_year: number;
+            /**
+             * Sector
+             * @default private_non_oil
+             * @enum {string}
+             */
+            sector: "private_non_oil" | "state_oil";
+            /**
+             * Is Primary Workplace
+             * @default true
+             */
+            is_primary_workplace: boolean;
+            /**
+             * Tax Exemption Azn
+             * @default 0
+             */
+            tax_exemption_azn: string;
+            /**
+             * Other Deductions
+             * @default 0
+             */
+            other_deductions: string;
+        };
+        /** PayrollPreviewOut */
+        PayrollPreviewOut: {
+            /** Tax Year */
+            tax_year: number;
+            /** Sector */
+            sector: string;
+            /** Gross Total */
+            gross_total: string;
+            /** Income Tax */
+            income_tax: string;
+            /** Dsmf Employee */
+            dsmf_employee: string;
+            /** Dsmf Employer */
+            dsmf_employer: string;
+            /** Its Employee */
+            its_employee: string;
+            /** Its Employer */
+            its_employer: string;
+            /** Isi Employee */
+            isi_employee: string;
+            /** Isi Employer */
+            isi_employer: string;
+            /** Other Deductions */
+            other_deductions: string;
+            /** Net Salary */
+            net_salary: string;
+            /** Employer Total Cost */
+            employer_total_cost: string;
+            /** Rule Snapshot */
+            rule_snapshot: {
+                [key: string]: unknown;
+            };
+        };
+        /** PayrollRunCalculateIn */
+        PayrollRunCalculateIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Pay Date
+             * Format: date
+             */
+            pay_date: string;
+        };
+        /** PayrollRunOut */
+        PayrollRunOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Run Number */
+            run_number: string;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Pay Date
+             * Format: date
+             */
+            pay_date: string;
+            /** Currency */
+            currency: string;
+            /** Status */
+            status: string;
+            /** Total Gross */
+            total_gross: string;
+            /** Total Income Tax */
+            total_income_tax: string;
+            /** Total Dsmf Emp */
+            total_dsmf_emp: string;
+            /** Total Dsmf Er */
+            total_dsmf_er: string;
+            /** Total Its Emp */
+            total_its_emp: string;
+            /** Total Its Er */
+            total_its_er: string;
+            /** Total Isi Emp */
+            total_isi_emp: string;
+            /** Total Isi Er */
+            total_isi_er: string;
+            /** Total Net */
+            total_net: string;
+            /** Total Employer Cost */
+            total_employer_cost: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /** Approved By */
+            approved_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Lines */
+            lines?: components["schemas"]["PayrollLineOut"][];
+        };
         /** PermissionOut */
         PermissionOut: {
             /** Key */
@@ -6340,6 +7040,67 @@ export interface components {
             module: string;
             /** Description */
             description: string;
+        };
+        /** PositionCreate */
+        PositionCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Department Id */
+            department_id?: string | null;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /**
+             * Fte Units
+             * @default 1.00
+             */
+            fte_units: string;
+            /**
+             * Base Salary
+             * @default 0
+             */
+            base_salary: string;
+            /**
+             * Currency
+             * @default AZN
+             */
+            currency: string;
+        };
+        /** PositionOut */
+        PositionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Department Id */
+            department_id: string | null;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Fte Units */
+            fte_units: string;
+            /** Base Salary */
+            base_salary: string;
+            /** Currency */
+            currency: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** PriceCreate */
         PriceCreate: {
@@ -6520,6 +7281,17 @@ export interface components {
             inventory_account_id?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** ProductionCalendarOut */
+        ProductionCalendarOut: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Working Days */
+            working_days: number;
+            /** Holidays */
+            holidays: string[];
         };
         /** ProfitTaxIn */
         ProfitTaxIn: {
@@ -7723,6 +8495,117 @@ export interface components {
             is_enabled: boolean;
             /** Consented Permissions */
             consented_permissions?: string[];
+        };
+        /** TimesheetOut */
+        TimesheetOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Employee Id
+             * Format: uuid
+             */
+            employee_id: string;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Work Days Norm */
+            work_days_norm: number;
+            /** Worked Days */
+            worked_days: number;
+            /** Overtime Hours */
+            overtime_hours: string;
+            /** Vacation Days */
+            vacation_days: number;
+            /** Sick Days Employer */
+            sick_days_employer: number;
+            /** Sick Days Dsmf */
+            sick_days_dsmf: number;
+            /** Unpaid Leave Days */
+            unpaid_leave_days: number;
+            /** Bonus Amount */
+            bonus_amount: string;
+            /** Deduction Amount */
+            deduction_amount: string;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** TimesheetUpsert */
+        TimesheetUpsert: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Employee Id
+             * Format: uuid
+             */
+            employee_id: string;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /**
+             * Work Days Norm
+             * @default 22
+             */
+            work_days_norm: number;
+            /**
+             * Worked Days
+             * @default 22
+             */
+            worked_days: number;
+            /**
+             * Overtime Hours
+             * @default 0
+             */
+            overtime_hours: string;
+            /**
+             * Vacation Days
+             * @default 0
+             */
+            vacation_days: number;
+            /**
+             * Sick Days Employer
+             * @default 0
+             */
+            sick_days_employer: number;
+            /**
+             * Sick Days Dsmf
+             * @default 0
+             */
+            sick_days_dsmf: number;
+            /**
+             * Unpaid Leave Days
+             * @default 0
+             */
+            unpaid_leave_days: number;
+            /**
+             * Bonus Amount
+             * @default 0
+             */
+            bonus_amount: string;
+            /**
+             * Deduction Amount
+             * @default 0
+             */
+            deduction_amount: string;
+            /** Notes */
+            notes?: string | null;
         };
         /** TrialBalanceOut */
         TrialBalanceOut: {
@@ -13486,6 +14369,71 @@ export interface operations {
             };
         };
     };
+    az_payroll_preview_api_v1_localization_AZ_payroll_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    az_production_calendar_api_v1_localization_AZ_production_calendar_get: {
+        parameters: {
+            query: {
+                year: number;
+                month: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductionCalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     registers_list_api_v1_cash_registers_get: {
         parameters: {
             query?: {
@@ -13997,6 +14945,556 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExpenseAdvanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    departments_list_api_v1_hr_departments_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    departments_create_api_v1_hr_departments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    positions_list_api_v1_hr_positions_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    positions_create_api_v1_hr_positions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PositionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PositionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    employees_list_api_v1_hr_employees_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_EmployeeOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    employees_create_api_v1_hr_employees_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    employees_update_api_v1_hr_employees__employee_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    timesheets_list_api_v1_hr_timesheets_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                year?: number | null;
+                month?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    timesheets_upsert_api_v1_hr_timesheets_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimesheetUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payroll_runs_list_api_v1_hr_payroll_runs_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calculate_payroll_run_api_v1_hr_payroll_runs_calculate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunCalculateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_payroll_run_api_v1_hr_payroll_runs__run_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_unified_declaration_xlsx_api_v1_hr_payroll_runs__run_id__unified_declaration_xlsx_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_bank_salary_registry_csv_api_v1_hr_payroll_runs__run_id__bank_registry_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_employee_payslip_pdf_api_v1_hr_payroll_lines__line_id__payslip_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_employee_emas_payload_api_v1_hr_employees__employee_id__emas_payload_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_employee_order_pdf_api_v1_hr_employees__employee_id__order_pdf_get: {
+        parameters: {
+            query?: {
+                order_kind?: string;
+            };
+            header?: never;
+            path: {
+                employee_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

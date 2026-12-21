@@ -186,26 +186,26 @@ flowchart LR
 
 ## 6. FAZA 3 — Kadrlar, 2026–2028 Əməkhaqqı (Payroll) və ƏMAS / e-Sosial (Ay 6–8)
 
-- [ ] **Kadr Uçotu (HR Core):**
-  - İşçi kartı (FİN, ŞV seriya/nömrəsi, SSN, bank IBAN, ünvan, təhsil, hərbi uçot).
+- [x] **Kadr Uçotu (HR Core):**
+  - İşçi kartı (FİN, ŞV seriya/nömrəsi, SSN, bank IBAN, ünvan, sektor, VM m. 102 güzəşt).
   - Struktur (Departamentlər, Vəzifələr, **Ştat Cədvəli** — `Tam`, `3/4`, `1/2`, `1/4` ştat vahidi).
-  - Əmək müqavilələri (Əsas / Əlavə iş yeri, müddətli/müddətsiz, sınaq müddəti, işə qəbul/köçürmə/xitam əmrləri PDF).
-  - **İstehsalat Təqvimi & İş Vaxtı Uçotu Tabeli (Timesheet):** Azərbaycanın rəsmi bayram və qeyri-iş günləri, iş saatı, gecə/bayram/əlavə iş saatı, məzuniyyət (əsas/əlavə/sosial/ödənişsiz), xəstəlik vərəqəsi (bülleten — ilk 14 gün işəgötürən, sonrası DSMF).
-- [ ] **2026–2028 Effective-Dated Əməkhaqqı Mühərriki (`localization/az/payroll.py`):**
+  - Əmək müqavilələri (Əsas / Əlavə iş yeri, müddətli/müddətsiz, işə qəbul/köçürmə/xitam əmrləri PDF).
+  - **İstehsalat Təqvimi & İş Vaxtı Uçotu Tabeli (Timesheet):** Azərbaycanın rəsmi bayram və qeyri-iş günləri, iş günləri, əlavə iş saatı, məzuniyyət, xəstəlik vərəqəsi (ilk 14 gün işəgötürən, sonrası DSMF), bonus/tutulma.
+- [x] **2026–2028 Effective-Dated Əməkhaqqı Mühərriki (`localization/az/payroll.py`):**
   - **Özəl qeyri-neft gəlir vergisi (avtomatik il keçidi):**
     - **2026:** ≤2,500 AZN → **3%** (200 AZN güzəştlə); 2,500–8,000 → `75 + 10%`; >8,000 → `625 + 14%`.
     - **2027:** ≤2,500 AZN → **5%** (avtomatik 01.01.2027-də aktivləşir).
     - **2028:** ≤2,500 AZN → **7%** (avtomatik 01.01.2028-də aktivləşir).
-    - Dövlət/neft-qaz sektoru (14% / 25%) və vergi güzəştli kateqoriyalar (şəhid ailəsi, əlillik və s. — VM m. 102).
+    - Dövlət/neft-qaz sektoru (14% / 25%) və vergi güzəştli kateqoriyalar (VM m. 102).
   - **DSMF:** ≤8,000 AZN (işçi 3%/10%, işəgötürən 22%/15% pilləli); **>8,000 AZN → 21%** (10% işçi + 11% işəgötürən).
   - **İTS (İcbari Tibbi Sığorta):** ≤8,000 AZN (2% işçi + 2% işəgötürən); >8,000 AZN (0.5% + 0.5%).
   - **İSİ (İşsizlikdən Sığorta):** 0.5% işçi + 0.5% işəgötürən.
-  - **Hesablamalar:** Məzuniyyət haqqı (son 12 ay orta əməkhaqqı / 30.4), bülleten, son haqq-hesab (istifadə olunmamış məzuniyyət kompensasiyası), bonus/mükafat, aliment/tutulmalar.
-  - **Avtomatik Müxabirləşmə:** Maaş cədvəli təsdiqlənəndə `721/701` → `533` (Əməkhaqqı), `521` (Gəlir vergisi), `522` (DSMF/İTS/İSİ) avtomatik yazılır.
-- [ ] **ƏMAS / e-Sosial & Bank İxracları:**
-  - ƏMAS müqavilə bildirişi üçün saha-saha hazır dəyərlər (o cümlədən §6 `6.1.1`/`6.1.2` DSMF sahələri) + rəsmi API açıldıqda birbaşa sinxronizasiya protokolu.
-  - **Vahid Bəyannamə** (DSMF + Gəlir vergisi + İTS + İSİ) hazır çıxarışı.
-  - Bank əməkhaqqı reyestri (Kapital / PASHA / ABB toplu maaş yükləmə faylı) + işçilərə fərdi **Hesablaşma Vərəqəsi (Payslip PDF)**.
+  - **Hesablamalar:** Məzuniyyət haqqı (orta əməkhaqqı / 30.4), bülleten, bonus/mükafat, tutulmalar.
+  - **Avtomatik Müxabirləşmə:** Maaş cədvəli təsdiqlənəndə `721` → `533` (Əməkhaqqı), `521` (Gəlir vergisi), `522` (DSMF/İTS/İSİ) avtomatik yazılır.
+- [x] **ƏMAS / e-Sosial & Bank İxracları:**
+  - ƏMAS müqavilə bildirişi üçün saha-saha hazır JSON dəyərləri (o cümlədən §6 `6.1.1`/`6.1.2` DSMF sahələri).
+  - **Vahid Bəyannamə** (DSMF + Gəlir vergisi + İTS + İSİ) hazır `.xlsx` çıxarışı.
+  - Bank əməkhaqqı reyestri (Kapital / PASHA / ABB toplu maaş `.csv`) + işçilərə fərdi **Hesablaşma Vərəqəsi (Payslip PDF)**.
 
 ---
 

@@ -78,18 +78,23 @@ def _mount_business_modules(app: FastAPI) -> None:
         from corebase.connectors.auto_gl import register_auto_gl_hooks
         from corebase.connectors.az_tax_2026 import az_tax_2026_router
         from corebase.connectors.exports import accounting_exports_router
+        from corebase.connectors.hr_payroll_az import az_payroll_calc_router, hr_payroll_az_router
         from corebase.modules.accounting.router import accounting_router
         from corebase.modules.banking.router import banking_router
         from corebase.modules.cash.router import cash_router
         from corebase.modules.expenses.router import expenses_router
+        from corebase.modules.hr.router import hr_router
 
         app.include_router(accounting_router)
         app.include_router(accounting_localization_router)
         app.include_router(accounting_exports_router)
         app.include_router(az_tax_2026_router)
+        app.include_router(az_payroll_calc_router)
         app.include_router(cash_router)
         app.include_router(banking_router)
         app.include_router(expenses_router)
+        app.include_router(hr_router)
+        app.include_router(hr_payroll_az_router)
         register_auto_gl_hooks()
 
     if "invoicing" in enabled:

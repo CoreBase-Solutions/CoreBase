@@ -8803,6 +8803,99 @@
         }
       }
     },
+    "/api/v1/localization/AZ/payroll-preview": {
+      "post": {
+        "tags": [
+          "localization"
+        ],
+        "summary": "Az Payroll Preview",
+        "description": "Instant effective-dated AZ 2026/2027/2028 payroll tax & net salary calculator.",
+        "operationId": "az_payroll_preview_api_v1_localization_AZ_payroll_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/localization/AZ/production-calendar": {
+      "get": {
+        "tags": [
+          "localization"
+        ],
+        "summary": "Az Production Calendar",
+        "operationId": "az_production_calendar_api_v1_localization_AZ_production_calendar_get",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Year"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionCalendarOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/cash/registers": {
       "get": {
         "tags": [
@@ -9673,6 +9766,862 @@
                 "schema": {
                   "$ref": "#/components/schemas/ExpenseAdvanceOut"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/departments": {
+      "get": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Departments List",
+        "operationId": "departments_list_api_v1_hr_departments_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DepartmentOut"
+                  },
+                  "title": "Response Departments List Api V1 Hr Departments Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Departments Create",
+        "operationId": "departments_create_api_v1_hr_departments_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartmentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/positions": {
+      "get": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Positions List",
+        "operationId": "positions_list_api_v1_hr_positions_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PositionOut"
+                  },
+                  "title": "Response Positions List Api V1 Hr Positions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Positions Create",
+        "operationId": "positions_create_api_v1_hr_positions_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PositionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/employees": {
+      "get": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Employees List",
+        "operationId": "employees_list_api_v1_hr_employees_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_EmployeeOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Employees Create",
+        "operationId": "employees_create_api_v1_hr_employees_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/employees/{employee_id}": {
+      "patch": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Employees Update",
+        "operationId": "employees_update_api_v1_hr_employees__employee_id__patch",
+        "parameters": [
+          {
+            "name": "employee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Employee Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployeeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/timesheets": {
+      "get": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Timesheets List",
+        "operationId": "timesheets_list_api_v1_hr_timesheets_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TimesheetOut"
+                  },
+                  "title": "Response Timesheets List Api V1 Hr Timesheets Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Timesheets Upsert",
+        "operationId": "timesheets_upsert_api_v1_hr_timesheets_put",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimesheetUpsert"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/payroll-runs": {
+      "get": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Payroll Runs List",
+        "operationId": "payroll_runs_list_api_v1_hr_payroll_runs_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PayrollRunOut"
+                  },
+                  "title": "Response Payroll Runs List Api V1 Hr Payroll Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/payroll-runs/calculate": {
+      "post": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Calculate Payroll Run",
+        "description": "Calculate (or recalculate draft) monthly payroll using effective-dated AZ 2026-2028 rules.",
+        "operationId": "calculate_payroll_run_api_v1_hr_payroll_runs_calculate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollRunCalculateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/payroll-runs/{run_id}/approve": {
+      "post": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Approve Payroll Run",
+        "description": "Approve a draft payroll run and trigger Auto-GL payroll accrual (721 -> 533/521/522).",
+        "operationId": "approve_payroll_run_api_v1_hr_payroll_runs__run_id__approve_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollRunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/payroll-runs/{run_id}/unified-declaration.xlsx": {
+      "get": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Export Unified Declaration Xlsx",
+        "description": "Export Azerbaijan Vahid Beyanname (Income Tax + DSMF + ITS + ISI) working workbook.",
+        "operationId": "export_unified_declaration_xlsx_api_v1_hr_payroll_runs__run_id__unified_declaration_xlsx_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/payroll-runs/{run_id}/bank-registry.csv": {
+      "get": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Export Bank Salary Registry Csv",
+        "description": "Export bulk salary payment registry CSV for Kapital / PASHA / ABB Bank-Client.",
+        "operationId": "export_bank_salary_registry_csv_api_v1_hr_payroll_runs__run_id__bank_registry_csv_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/payroll-lines/{line_id}/payslip.pdf": {
+      "get": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Export Employee Payslip Pdf",
+        "description": "Render official individual employee Payslip (Hesablasma Vereqesi) PDF.",
+        "operationId": "export_employee_payslip_pdf_api_v1_hr_payroll_lines__line_id__payslip_pdf_get",
+        "parameters": [
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Line Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/employees/{employee_id}/emas-payload": {
+      "get": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Get Employee Emas Payload",
+        "description": "Return EMAS (e-Sosial) ready employment contract notification JSON.",
+        "operationId": "get_employee_emas_payload_api_v1_hr_employees__employee_id__emas_payload_get",
+        "parameters": [
+          {
+            "name": "employee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Employee Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Employee Emas Payload Api V1 Hr Employees  Employee Id  Emas Payload Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/employees/{employee_id}/order.pdf": {
+      "get": {
+        "tags": [
+          "hr"
+        ],
+        "summary": "Get Employee Order Pdf",
+        "description": "Render official Azerbaijan HR Employment Order (Hire / Transfer / Termination) PDF.",
+        "operationId": "get_employee_order_pdf_api_v1_hr_employees__employee_id__order_pdf_get",
+        "parameters": [
+          {
+            "name": "employee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Employee Id"
+            }
+          },
+          {
+            "name": "order_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "hire",
+              "title": "Order Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           },
@@ -16069,6 +17018,630 @@
         ],
         "title": "DealUpdate"
       },
+      "DepartmentCreate": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "code",
+          "name"
+        ],
+        "title": "DepartmentCreate"
+      },
+      "DepartmentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "code",
+          "name",
+          "is_active",
+          "created_at"
+        ],
+        "title": "DepartmentOut"
+      },
+      "EmployeeCreate": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "position_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Id"
+          },
+          "employee_code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Employee Code"
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Full Name"
+          },
+          "fin_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fin Code"
+          },
+          "id_card_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
+          },
+          "ssn_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ssn Number"
+          },
+          "bank_iban": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Iban"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "sector": {
+            "type": "string",
+            "enum": [
+              "private_non_oil",
+              "state_oil"
+            ],
+            "title": "Sector",
+            "default": "private_non_oil"
+          },
+          "tax_exemption_azn": {
+            "type": "string",
+            "title": "Tax Exemption Azn",
+            "default": "0"
+          },
+          "fte": {
+            "type": "string",
+            "title": "Fte",
+            "default": "1.00"
+          },
+          "gross_salary": {
+            "type": "string",
+            "title": "Gross Salary",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "AZN"
+          },
+          "contract_type": {
+            "type": "string",
+            "enum": [
+              "indefinite",
+              "fixed_term"
+            ],
+            "title": "Contract Type",
+            "default": "indefinite"
+          },
+          "work_place_type": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary"
+            ],
+            "title": "Work Place Type",
+            "default": "primary"
+          },
+          "hire_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Hire Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "employee_code",
+          "full_name",
+          "hire_date"
+        ],
+        "title": "EmployeeCreate"
+      },
+      "EmployeeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "position_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Id"
+          },
+          "employee_code": {
+            "type": "string",
+            "title": "Employee Code"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "fin_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fin Code"
+          },
+          "id_card_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
+          },
+          "ssn_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ssn Number"
+          },
+          "bank_iban": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Iban"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "tax_exemption_azn": {
+            "type": "string",
+            "title": "Tax Exemption Azn"
+          },
+          "fte": {
+            "type": "string",
+            "title": "Fte"
+          },
+          "gross_salary": {
+            "type": "string",
+            "title": "Gross Salary"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "contract_type": {
+            "type": "string",
+            "title": "Contract Type"
+          },
+          "work_place_type": {
+            "type": "string",
+            "title": "Work Place Type"
+          },
+          "hire_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Hire Date"
+          },
+          "termination_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termination Date"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "department_id",
+          "position_id",
+          "employee_code",
+          "full_name",
+          "fin_code",
+          "id_card_number",
+          "ssn_number",
+          "bank_iban",
+          "email",
+          "phone",
+          "address",
+          "sector",
+          "tax_exemption_azn",
+          "fte",
+          "gross_salary",
+          "currency",
+          "contract_type",
+          "work_place_type",
+          "hire_date",
+          "termination_date",
+          "status",
+          "version",
+          "created_at"
+        ],
+        "title": "EmployeeOut"
+      },
+      "EmployeeUpdate": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "position_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Id"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "fin_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fin Code"
+          },
+          "bank_iban": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Iban"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "private_non_oil",
+                  "state_oil"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "tax_exemption_azn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Exemption Azn"
+          },
+          "fte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fte"
+          },
+          "gross_salary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Salary"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "on_leave",
+                  "terminated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "termination_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termination Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "EmployeeUpdate"
+      },
       "EnrollmentCreate": {
         "properties": {
           "cohort_id": {
@@ -19415,6 +20988,37 @@
         ],
         "title": "PaginatedResponse[DealOut]"
       },
+      "PaginatedResponse_EmployeeOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EmployeeOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "PaginatedResponse[EmployeeOut]"
+      },
       "PaginatedResponse_ExpenseAdvanceOut_": {
         "properties": {
           "items": {
@@ -20662,6 +22266,436 @@
         ],
         "title": "PaymentOut"
       },
+      "PayrollLineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "employee_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Employee Id"
+          },
+          "employee_name": {
+            "type": "string",
+            "title": "Employee Name"
+          },
+          "fin_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fin Code"
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "base_gross": {
+            "type": "string",
+            "title": "Base Gross"
+          },
+          "prorated_gross": {
+            "type": "string",
+            "title": "Prorated Gross"
+          },
+          "bonus_amount": {
+            "type": "string",
+            "title": "Bonus Amount"
+          },
+          "vacation_pay": {
+            "type": "string",
+            "title": "Vacation Pay"
+          },
+          "sick_pay_employer": {
+            "type": "string",
+            "title": "Sick Pay Employer"
+          },
+          "gross_total": {
+            "type": "string",
+            "title": "Gross Total"
+          },
+          "income_tax": {
+            "type": "string",
+            "title": "Income Tax"
+          },
+          "dsmf_employee": {
+            "type": "string",
+            "title": "Dsmf Employee"
+          },
+          "dsmf_employer": {
+            "type": "string",
+            "title": "Dsmf Employer"
+          },
+          "its_employee": {
+            "type": "string",
+            "title": "Its Employee"
+          },
+          "its_employer": {
+            "type": "string",
+            "title": "Its Employer"
+          },
+          "isi_employee": {
+            "type": "string",
+            "title": "Isi Employee"
+          },
+          "isi_employer": {
+            "type": "string",
+            "title": "Isi Employer"
+          },
+          "other_deductions": {
+            "type": "string",
+            "title": "Other Deductions"
+          },
+          "net_salary": {
+            "type": "string",
+            "title": "Net Salary"
+          },
+          "employer_total_cost": {
+            "type": "string",
+            "title": "Employer Total Cost"
+          },
+          "applied_tax_year": {
+            "type": "integer",
+            "title": "Applied Tax Year"
+          },
+          "tax_rule_snapshot": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Tax Rule Snapshot"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "run_id",
+          "employee_id",
+          "employee_name",
+          "fin_code",
+          "sector",
+          "base_gross",
+          "prorated_gross",
+          "bonus_amount",
+          "vacation_pay",
+          "sick_pay_employer",
+          "gross_total",
+          "income_tax",
+          "dsmf_employee",
+          "dsmf_employer",
+          "its_employee",
+          "its_employer",
+          "isi_employee",
+          "isi_employer",
+          "other_deductions",
+          "net_salary",
+          "employer_total_cost",
+          "applied_tax_year"
+        ],
+        "title": "PayrollLineOut"
+      },
+      "PayrollPreviewIn": {
+        "properties": {
+          "gross_salary": {
+            "type": "string",
+            "title": "Gross Salary"
+          },
+          "tax_year": {
+            "type": "integer",
+            "maximum": 2035.0,
+            "minimum": 2026.0,
+            "title": "Tax Year",
+            "default": 2026
+          },
+          "sector": {
+            "type": "string",
+            "enum": [
+              "private_non_oil",
+              "state_oil"
+            ],
+            "title": "Sector",
+            "default": "private_non_oil"
+          },
+          "is_primary_workplace": {
+            "type": "boolean",
+            "title": "Is Primary Workplace",
+            "default": true
+          },
+          "tax_exemption_azn": {
+            "type": "string",
+            "title": "Tax Exemption Azn",
+            "default": "0"
+          },
+          "other_deductions": {
+            "type": "string",
+            "title": "Other Deductions",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "gross_salary"
+        ],
+        "title": "PayrollPreviewIn"
+      },
+      "PayrollPreviewOut": {
+        "properties": {
+          "tax_year": {
+            "type": "integer",
+            "title": "Tax Year"
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "gross_total": {
+            "type": "string",
+            "title": "Gross Total"
+          },
+          "income_tax": {
+            "type": "string",
+            "title": "Income Tax"
+          },
+          "dsmf_employee": {
+            "type": "string",
+            "title": "Dsmf Employee"
+          },
+          "dsmf_employer": {
+            "type": "string",
+            "title": "Dsmf Employer"
+          },
+          "its_employee": {
+            "type": "string",
+            "title": "Its Employee"
+          },
+          "its_employer": {
+            "type": "string",
+            "title": "Its Employer"
+          },
+          "isi_employee": {
+            "type": "string",
+            "title": "Isi Employee"
+          },
+          "isi_employer": {
+            "type": "string",
+            "title": "Isi Employer"
+          },
+          "other_deductions": {
+            "type": "string",
+            "title": "Other Deductions"
+          },
+          "net_salary": {
+            "type": "string",
+            "title": "Net Salary"
+          },
+          "employer_total_cost": {
+            "type": "string",
+            "title": "Employer Total Cost"
+          },
+          "rule_snapshot": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Rule Snapshot"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tax_year",
+          "sector",
+          "gross_total",
+          "income_tax",
+          "dsmf_employee",
+          "dsmf_employer",
+          "its_employee",
+          "its_employer",
+          "isi_employee",
+          "isi_employer",
+          "other_deductions",
+          "net_salary",
+          "employer_total_cost",
+          "rule_snapshot"
+        ],
+        "title": "PayrollPreviewOut"
+      },
+      "PayrollRunCalculateIn": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "year": {
+            "type": "integer",
+            "maximum": 2035.0,
+            "minimum": 2026.0,
+            "title": "Year"
+          },
+          "month": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Month"
+          },
+          "pay_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Pay Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "year",
+          "month",
+          "pay_date"
+        ],
+        "title": "PayrollRunCalculateIn"
+      },
+      "PayrollRunOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "run_number": {
+            "type": "string",
+            "title": "Run Number"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "pay_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Pay Date"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "total_gross": {
+            "type": "string",
+            "title": "Total Gross"
+          },
+          "total_income_tax": {
+            "type": "string",
+            "title": "Total Income Tax"
+          },
+          "total_dsmf_emp": {
+            "type": "string",
+            "title": "Total Dsmf Emp"
+          },
+          "total_dsmf_er": {
+            "type": "string",
+            "title": "Total Dsmf Er"
+          },
+          "total_its_emp": {
+            "type": "string",
+            "title": "Total Its Emp"
+          },
+          "total_its_er": {
+            "type": "string",
+            "title": "Total Its Er"
+          },
+          "total_isi_emp": {
+            "type": "string",
+            "title": "Total Isi Emp"
+          },
+          "total_isi_er": {
+            "type": "string",
+            "title": "Total Isi Er"
+          },
+          "total_net": {
+            "type": "string",
+            "title": "Total Net"
+          },
+          "total_employer_cost": {
+            "type": "string",
+            "title": "Total Employer Cost"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Created By"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PayrollLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "run_number",
+          "year",
+          "month",
+          "pay_date",
+          "currency",
+          "status",
+          "total_gross",
+          "total_income_tax",
+          "total_dsmf_emp",
+          "total_dsmf_er",
+          "total_its_emp",
+          "total_its_er",
+          "total_isi_emp",
+          "total_isi_er",
+          "total_net",
+          "total_employer_cost",
+          "created_by",
+          "approved_by",
+          "created_at"
+        ],
+        "title": "PayrollRunOut"
+      },
       "PermissionOut": {
         "properties": {
           "key": {
@@ -20684,6 +22718,133 @@
           "description"
         ],
         "title": "PermissionOut"
+      },
+      "PositionCreate": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "fte_units": {
+            "type": "string",
+            "title": "Fte Units",
+            "default": "1.00"
+          },
+          "base_salary": {
+            "type": "string",
+            "title": "Base Salary",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "AZN"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "code",
+          "title"
+        ],
+        "title": "PositionCreate"
+      },
+      "PositionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "department_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "fte_units": {
+            "type": "string",
+            "title": "Fte Units"
+          },
+          "base_salary": {
+            "type": "string",
+            "title": "Base Salary"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "department_id",
+          "code",
+          "title",
+          "fte_units",
+          "base_salary",
+          "currency",
+          "is_active",
+          "created_at"
+        ],
+        "title": "PositionOut"
       },
       "PriceCreate": {
         "properties": {
@@ -21234,6 +23395,37 @@
           "version"
         ],
         "title": "ProductUpdate"
+      },
+      "ProductionCalendarOut": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "working_days": {
+            "type": "integer",
+            "title": "Working Days"
+          },
+          "holidays": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Holidays"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "month",
+          "working_days",
+          "holidays"
+        ],
+        "title": "ProductionCalendarOut"
       },
       "ProfitTaxIn": {
         "properties": {
@@ -24662,6 +26854,209 @@
           "is_enabled"
         ],
         "title": "TenantModuleUpdate"
+      },
+      "TimesheetOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "employee_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Employee Id"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "work_days_norm": {
+            "type": "integer",
+            "title": "Work Days Norm"
+          },
+          "worked_days": {
+            "type": "integer",
+            "title": "Worked Days"
+          },
+          "overtime_hours": {
+            "type": "string",
+            "title": "Overtime Hours"
+          },
+          "vacation_days": {
+            "type": "integer",
+            "title": "Vacation Days"
+          },
+          "sick_days_employer": {
+            "type": "integer",
+            "title": "Sick Days Employer"
+          },
+          "sick_days_dsmf": {
+            "type": "integer",
+            "title": "Sick Days Dsmf"
+          },
+          "unpaid_leave_days": {
+            "type": "integer",
+            "title": "Unpaid Leave Days"
+          },
+          "bonus_amount": {
+            "type": "string",
+            "title": "Bonus Amount"
+          },
+          "deduction_amount": {
+            "type": "string",
+            "title": "Deduction Amount"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "employee_id",
+          "year",
+          "month",
+          "work_days_norm",
+          "worked_days",
+          "overtime_hours",
+          "vacation_days",
+          "sick_days_employer",
+          "sick_days_dsmf",
+          "unpaid_leave_days",
+          "bonus_amount",
+          "deduction_amount",
+          "notes",
+          "created_at"
+        ],
+        "title": "TimesheetOut"
+      },
+      "TimesheetUpsert": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "employee_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Employee Id"
+          },
+          "year": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 2020.0,
+            "title": "Year"
+          },
+          "month": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Month"
+          },
+          "work_days_norm": {
+            "type": "integer",
+            "maximum": 31.0,
+            "minimum": 1.0,
+            "title": "Work Days Norm",
+            "default": 22
+          },
+          "worked_days": {
+            "type": "integer",
+            "maximum": 31.0,
+            "minimum": 0.0,
+            "title": "Worked Days",
+            "default": 22
+          },
+          "overtime_hours": {
+            "type": "string",
+            "title": "Overtime Hours",
+            "default": "0"
+          },
+          "vacation_days": {
+            "type": "integer",
+            "maximum": 31.0,
+            "minimum": 0.0,
+            "title": "Vacation Days",
+            "default": 0
+          },
+          "sick_days_employer": {
+            "type": "integer",
+            "maximum": 14.0,
+            "minimum": 0.0,
+            "title": "Sick Days Employer",
+            "default": 0
+          },
+          "sick_days_dsmf": {
+            "type": "integer",
+            "maximum": 31.0,
+            "minimum": 0.0,
+            "title": "Sick Days Dsmf",
+            "default": 0
+          },
+          "unpaid_leave_days": {
+            "type": "integer",
+            "maximum": 31.0,
+            "minimum": 0.0,
+            "title": "Unpaid Leave Days",
+            "default": 0
+          },
+          "bonus_amount": {
+            "type": "string",
+            "title": "Bonus Amount",
+            "default": "0"
+          },
+          "deduction_amount": {
+            "type": "string",
+            "title": "Deduction Amount",
+            "default": "0"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "employee_id",
+          "year",
+          "month"
+        ],
+        "title": "TimesheetUpsert"
       },
       "TrialBalanceOut": {
         "properties": {

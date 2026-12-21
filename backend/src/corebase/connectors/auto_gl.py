@@ -26,6 +26,7 @@ from corebase.core.numbering import allocate_number
 from corebase.core.policy import Actor
 from corebase.modules.accounting.closing_service import resolve_fx_rate
 from corebase.modules.accounting.models import (
+    Account,
     CompanyAccountingDefaults,
     FiscalPeriod,
     JournalEntry,
@@ -561,6 +562,64 @@ async def _on_stock_moved(session: AsyncSession, actor: Actor, payload: dict[str
     )
 
 
+async def _on_payroll_approved(
+    session: AsyncSession, actor: Actor, payload: dict[str, Any]
+) -> None:
+    """Auto-GL for approved Payroll Run: Dr 721 Expense -> Cr 533 Salary, 521 Tax, 522 Social."""
+    company_id: UUID = payload["company_id"]
+    total_er_cost: Decimal = payload["total_employer_cost"]
+    if total_er_cost <= ZERO:
+        return
+    loaded = await _load_active_defaults(session, company_id)
+    if loaded is None:
+        return
+    company, defaults = loaded
+
+    accts = {
+        a.code: a.id
+        for a in (
+            await session.scalars(select(Account).where(Account.company_id == company_id))
+        ).all()
+    }
+    exp_id = accts.get("721") or defaults.expense_account_id
+    sal_id = accts.get("533") or defaults.ap_account_id
+    tax_id = accts.get("521") or defaults.output_vat_account_id or sal_id
+    soc_id = accts.get("522") or tax_id
+    if exp_id is None or sal_id is None or tax_id is None or soc_id is None:
+        return
+
+    run_num: str = payload["run_number"]
+    pay_date: date = payload["pay_date"]
+    currency: str = payload["currency"]
+    net_plus_other: Decimal = payload["total_net_plus_other"]
+    inc_tax: Decimal = payload["total_income_tax"]
+    social: Decimal = payload["total_social"]
+
+    lines: list[tuple[UUID, UUID | None, str, Decimal, Decimal]] = [
+        (exp_id, None, f"Payroll & social expense {run_num}", total_er_cost, ZERO),
+    ]
+    if net_plus_other > ZERO:
+        lines.append((sal_id, None, f"Net salary payable {run_num}", ZERO, net_plus_other))
+    if inc_tax > ZERO:
+        lines.append((tax_id, None, f"Payroll income tax payable {run_num}", ZERO, inc_tax))
+    if social > ZERO:
+        lines.append((soc_id, None, f"DSMF/ITS/ISI payable {run_num}", ZERO, social))
+
+    await _create_gl_entry(
+        session,
+        actor,
+        company=company,
+        defaults=defaults,
+        entry_date=pay_date,
+        reference=run_num,
+        memo=f"Auto-GL: Payroll accrual {run_num}",
+        currency=currency,
+        fx_rate=ONE,
+        idempotency_key=f"autogl:payroll:{payload['run_id']}",
+        lines_spec=lines,
+    )
+
+
 def register_auto_gl_hooks() -> None:
     """Register all subledger -> GL lifecycle hooks (idempotent)."""
     register_hook("invoicing.invoice.issued", _on_invoice_issued)
@@ -568,3 +627,4 @@ def register_auto_gl_hooks() -> None:
     register_hook("purchase.bill.posted", _on_bill_posted)
     register_hook("purchase.payment.recorded", _on_bill_payment)
     register_hook("inventory.stock.moved", _on_stock_moved)
+    register_hook("hr.payroll.approved", _on_payroll_approved)

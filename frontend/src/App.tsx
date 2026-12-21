@@ -8,13 +8,17 @@ import {
   IconBuildingBank,
   IconBuildingCommunity,
   IconBuildingWarehouse,
+  IconCalculator,
+  IconCalendarTime,
   IconCash,
+  IconCashBanknote,
   IconChalkboard,
   IconChecklist,
   IconClockDollar,
   IconFileDescription,
   IconFileInvoice,
   IconHistory,
+  IconIdBadge2,
   IconKey,
   IconLayoutDashboard,
   IconListDetails,
@@ -34,6 +38,7 @@ import {
   IconUpload,
   IconUserCircle,
   IconUsers,
+  IconUsersGroup,
   IconWorld,
 } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -153,6 +158,12 @@ const AccountingSetupPage = lazy(() =>
   })),
 );
 
+const HrPayrollPage = lazy(() =>
+  import('./modules/hr/HrPayrollPage').then((m) => ({
+    default: m.HrPayrollPage,
+  })),
+);
+
 const StudentsPage = lazy(() =>
   import('./modules/education/StudentsPage').then((m) => ({ default: m.StudentsPage })),
 );
@@ -173,6 +184,9 @@ function parsePath(): { moduleId: string; tabId: string } {
   }
   if (parts[0] === 'tax-reports') {
     return { moduleId: 'accounting', tabId: 'tax-reports' };
+  }
+  if (parts[0] === 'hr') {
+    return { moduleId: 'hr', tabId: parts[1] || 'employees' };
   }
   return {
     moduleId: parts[0] || 'workspace',
@@ -337,6 +351,23 @@ export function App() {
         : []),
     ];
 
+    const hrTabs = permissions.includes('accounting.entry.read')
+      ? [
+          {
+            id: 'employees',
+            label: 'Employees & Org Structure',
+            icon: <IconUsersGroup size={17} />,
+          },
+          { id: 'timesheets', label: 'Timesheets', icon: <IconCalendarTime size={17} /> },
+          { id: 'payroll', label: 'Payroll Runs', icon: <IconCashBanknote size={17} /> },
+          {
+            id: 'calculator',
+            label: '2026–2028 Payroll Calculator',
+            icon: <IconCalculator size={17} />,
+          },
+        ]
+      : [];
+
     const educationTabs = [
       ...(permissions.includes('education.student.read')
         ? [{ id: 'students', label: 'Students', icon: <IconUsers size={17} /> }]
@@ -408,6 +439,16 @@ export function App() {
               label: 'Accounting',
               icon: <IconBook size={20} />,
               tabs: accountingTabs,
+            },
+          ]
+        : []),
+      ...(hrTabs.length > 0
+        ? [
+            {
+              id: 'hr',
+              label: 'HR & Payroll',
+              icon: <IconIdBadge2 size={20} />,
+              tabs: hrTabs,
             },
           ]
         : []),
@@ -558,6 +599,20 @@ export function App() {
       case 'accounting/setup':
         return (
           <AccountingSetupPage permissions={permissions} activeCompanyId={effectiveCompanyId} />
+        );
+
+      // HR & Payroll
+      case 'hr/employees':
+      case 'hr/timesheets':
+      case 'hr/payroll':
+      case 'hr/calculator':
+        return (
+          <HrPayrollPage
+            permissions={permissions}
+            activeCompanyId={effectiveCompanyId}
+            activeTab={activeTab.id as 'employees' | 'timesheets' | 'payroll' | 'calculator'}
+            onTabChange={(tab) => navigate('hr', tab)}
+          />
         );
 
       // Education
