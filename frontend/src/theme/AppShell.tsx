@@ -142,13 +142,13 @@ export function AppShell({
     return (
       <aside
         aria-label={t('Modules')}
-        className={`h-full select-none bg-rail text-rail-text flex flex-col border-r border-white/10 transition-[width] duration-200 ${
+        className={`h-full select-none bg-rail text-rail-text flex flex-col border-r border-border transition-[width] duration-200 ${
           isCompact ? 'w-[72px]' : 'w-[248px]'
         }`}
       >
         {/* Brand header */}
         <div
-          className={`h-16 shrink-0 flex items-center border-b border-white/10 ${
+          className={`h-16 shrink-0 flex items-center border-b border-border ${
             isCompact ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
@@ -157,15 +157,15 @@ export function AppShell({
             onClick={() => onNavigate('workspace', 'overview')}
             className="flex items-center gap-3 min-w-0 cursor-pointer text-left"
           >
-            <div className="w-9 h-9 shrink-0 rounded-lg bg-gradient-to-br from-violet-500 to-purple-700 text-white font-bold text-sm flex items-center justify-center shadow-sm ring-1 ring-white/15">
+            <div className="w-9 h-9 shrink-0 rounded-lg bg-primary text-white font-bold text-sm tracking-tight flex items-center justify-center shadow-2xs">
               CB
             </div>
             {!isCompact && (
               <div className="min-w-0 leading-tight">
-                <div className="text-[15px] font-bold text-white tracking-tight truncate">
+                <div className="text-[15px] font-bold text-ink tracking-tight truncate">
                   CoreBase
                 </div>
-                <div className="text-[11px] text-rail-text/80 truncate">Enterprise ERP</div>
+                <div className="text-[11px] text-ink-subtle truncate">Enterprise ERP</div>
               </div>
             )}
           </button>
@@ -174,7 +174,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="p-1.5 rounded-md text-rail-text hover:text-white hover:bg-rail-hover cursor-pointer"
+              className="p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-rail-hover cursor-pointer"
               aria-label="Close navigation"
             >
               <IconX size={18} />
@@ -185,7 +185,7 @@ export function AppShell({
               onClick={toggleCollapsed}
               title={t('Collapse sidebar')}
               aria-label={t('Collapse sidebar')}
-              className="p-1.5 rounded-md text-rail-text/80 hover:text-white hover:bg-rail-hover cursor-pointer transition-colors"
+              className="p-1.5 rounded-md text-ink-subtle hover:text-ink hover:bg-rail-hover cursor-pointer transition-colors"
             >
               <IconLayoutSidebarLeftCollapse size={18} />
             </button>
@@ -194,14 +194,14 @@ export function AppShell({
 
         {/* Mobile company switcher inside drawer */}
         {isMobileDrawer && companies.length > 0 && (
-          <div className="sm:hidden px-3 py-3 border-b border-white/10">
-            <div className="flex items-center gap-2 rounded-lg bg-white/5 border border-white/10 px-2.5 h-9">
-              <IconBuilding size={15} className="text-rail-text shrink-0" />
+          <div className="sm:hidden px-3 py-3 border-b border-border">
+            <div className="flex items-center gap-2 rounded-lg bg-surface border border-border px-2.5 h-9">
+              <IconBuilding size={15} className="text-primary shrink-0" />
               <select
                 aria-label={t('Companies')}
                 value={activeCompanyId ?? companies[0].id}
                 onChange={(e) => onSelectCompany(e.target.value)}
-                className="w-full bg-transparent text-xs font-medium text-white focus:outline-none cursor-pointer"
+                className="w-full bg-transparent text-xs font-medium text-ink focus:outline-none cursor-pointer"
               >
                 {companies.map((c) => (
                   <option key={c.id} value={c.id} className="text-ink bg-surface">
@@ -218,7 +218,7 @@ export function AppShell({
           {groupedModules.map((group) => (
             <div key={group.id} className="space-y-1">
               {!isCompact && group.label && (
-                <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-rail-text/55">
+                <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-ink-subtle">
                   {t(group.label)}
                 </div>
               )}
@@ -238,20 +238,25 @@ export function AppShell({
                         : 'justify-between gap-2.5 h-10 px-3 text-[13.5px]'
                     } ${
                       isActive
-                        ? 'bg-rail-active text-white shadow-sm'
-                        : 'text-rail-text hover:bg-rail-hover hover:text-white'
+                        ? 'bg-rail-active text-ink font-semibold shadow-2xs ring-1 ring-border'
+                        : 'text-rail-text hover:bg-rail-hover hover:text-ink'
                     }`}
                   >
+                    {isActive && !isCompact && (
+                      <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-primary" />
+                    )}
                     <span className="flex items-center gap-3 min-w-0">
-                      <span className="shrink-0">{mod.icon}</span>
+                      <span className={`shrink-0 ${isActive ? 'text-primary' : 'text-ink-subtle'}`}>
+                        {mod.icon}
+                      </span>
                       {!isCompact && <span className="truncate">{t(mod.label)}</span>}
                     </span>
                     {!isCompact && mod.tabs.length > 1 && (
                       <span
                         className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-md font-medium ${
                           isActive
-                            ? 'bg-white/20 text-white'
-                            : 'bg-white/5 text-rail-text/75'
+                            ? 'bg-primary-soft text-primary'
+                            : 'bg-surface-subtle text-ink-subtle'
                         }`}
                       >
                         {mod.tabs.length}
@@ -265,26 +270,26 @@ export function AppShell({
         </nav>
 
         {/* Bottom footer / expand button */}
-        <div className="shrink-0 border-t border-white/10 p-3">
+        <div className="shrink-0 border-t border-border p-3">
           {isCompact ? (
             <button
               type="button"
               onClick={toggleCollapsed}
               title={t('Expand sidebar')}
               aria-label={t('Expand sidebar')}
-              className="w-full h-9 rounded-lg flex items-center justify-center text-rail-text hover:text-white hover:bg-rail-hover cursor-pointer transition-colors"
+              className="w-full h-9 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink hover:bg-rail-hover cursor-pointer transition-colors"
             >
               <IconLayoutSidebarLeftExpand size={18} />
             </button>
           ) : (
-            <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-white/5 text-[11px]">
+            <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-surface border border-border text-[11px]">
               <div className="min-w-0">
-                <div className="text-white/90 font-medium truncate">
+                <div className="text-ink font-semibold truncate">
                   {activeCompany ? `${activeCompany.code} · ${activeCompany.currency}` : 'CoreBase'}
                 </div>
-                <div className="text-rail-text/70 truncate">Enterprise · AZ 2026</div>
+                <div className="text-ink-subtle truncate">Enterprise · AZ 2026</div>
               </div>
-              <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+              <span className="inline-block w-2 h-2 rounded-full bg-success shrink-0" />
             </div>
           )}
         </div>

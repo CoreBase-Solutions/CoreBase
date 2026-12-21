@@ -1,76 +1,78 @@
 @import "tailwindcss";
 
 /*
- * CoreBase Design System — Royal Violet / Purple Enterprise Palette
+ * CoreBase Design System — Institutional FinTech Palette
+ * Pure neutral slate/zinc surfaces + Deep Cobalt Blue primary accent.
  * Supports automatic System appearance + manual Light & Dark modes.
  */
 :root {
   color-scheme: light;
 
-  /* Neutral & surface tokens (subtle violet-tinted light neutrals) */
-  --cb-canvas: #f8f7fc;
+  /* Pure neutral & surface tokens (zero purple/violet cast) */
+  --cb-canvas: #f8fafc;
   --cb-surface: #ffffff;
-  --cb-surface-subtle: #f3f0fa;
-  --cb-border: #e5e0f2;
-  --cb-border-strong: #d3cbe6;
+  --cb-surface-subtle: #f1f5f9;
+  --cb-border: #e2e8f0;
+  --cb-border-strong: #cbd5e1;
 
-  /* Deep amethyst module icon rail */
-  --cb-rail: #171126;
-  --cb-rail-hover: #261d3e;
-  --cb-rail-active: #7c3aed;
-  --cb-rail-text: #b7abd9;
+  /* Light crisp neutral sidebar */
+  --cb-rail: #f3f5f8;
+  --cb-rail-hover: #e8ecf2;
+  --cb-rail-active: #ffffff;
+  --cb-rail-text: #475569;
 
-  /* Ink typography tokens */
-  --cb-ink: #181326;
-  --cb-ink-muted: #5d5578;
-  --cb-ink-subtle: #8b82a8;
+  /* Crisp slate ink typography tokens */
+  --cb-ink: #0f172a;
+  --cb-ink-muted: #475569;
+  --cb-ink-subtle: #64748b;
 
-  /* Royal purple primary accent */
-  --cb-primary: #7c3aed;
-  --cb-primary-hover: #6d28d9;
-  --cb-primary-soft: #f2ebff;
+  /* Institutional Deep Cobalt Blue primary accent */
+  --cb-primary: #1d4ed8;
+  --cb-primary-hover: #1e40af;
+  --cb-primary-soft: #eff6ff;
 
-  /* Semantic accents */
-  --cb-success: #16a34a;
-  --cb-success-soft: #eaf9ef;
+  /* Semantic financial accents */
+  --cb-success: #059669;
+  --cb-success-soft: #ecfdf5;
 
   --cb-warning: #d97706;
-  --cb-warning-soft: #fef3e2;
+  --cb-warning-soft: #fffbeb;
 
   --cb-danger: #dc2626;
-  --cb-danger-soft: #fdecec;
+  --cb-danger-soft: #fef2f2;
 }
 
 html.dark {
   color-scheme: dark;
 
-  --cb-canvas: #0d0a15;
-  --cb-surface: #151122;
-  --cb-surface-subtle: #1e1830;
-  --cb-border: #2c2445;
-  --cb-border-strong: #3f3461;
+  /* Pure obsidian / zinc dark mode (zero purple cast) */
+  --cb-canvas: #09090b;
+  --cb-surface: #111114;
+  --cb-surface-subtle: #18181c;
+  --cb-border: #27272a;
+  --cb-border-strong: #3f3f46;
 
-  --cb-rail: #090710;
-  --cb-rail-hover: #1e1733;
-  --cb-rail-active: #8b5cf6;
-  --cb-rail-text: #a295c9;
+  --cb-rail: #0d0d10;
+  --cb-rail-hover: #18181d;
+  --cb-rail-active: #1c1c22;
+  --cb-rail-text: #a1a1aa;
 
-  --cb-ink: #f4f1fc;
-  --cb-ink-muted: #ada3cc;
-  --cb-ink-subtle: #7c719e;
+  --cb-ink: #fafafa;
+  --cb-ink-muted: #a1a1aa;
+  --cb-ink-subtle: #71717a;
 
-  --cb-primary: #8b5cf6;
-  --cb-primary-hover: #7c3aed;
-  --cb-primary-soft: #271c47;
+  --cb-primary: #3b82f6;
+  --cb-primary-hover: #2563eb;
+  --cb-primary-soft: #172554;
 
   --cb-success: #34d399;
-  --cb-success-soft: #0f2e24;
+  --cb-success-soft: #06281e;
 
   --cb-warning: #fbbf24;
-  --cb-warning-soft: #33250c;
+  --cb-warning-soft: #2e2006;
 
   --cb-danger: #f87171;
-  --cb-danger-soft: #35141a;
+  --cb-danger-soft: #311215;
 }
 
 @theme inline {
@@ -120,11 +122,6 @@ html.dark {
 
   .cb-canvas-bg {
     background-color: var(--cb-canvas);
-    background-image: radial-gradient(
-      ellipse 70% 40% at 50% -10%,
-      color-mix(in srgb, var(--cb-primary) 7%, transparent),
-      transparent 70%
-    );
   }
 
   .tabular-nums {
@@ -143,7 +140,7 @@ html.dark {
     height: auto !important;
     overflow: visible !important;
     background: #ffffff !important;
-    color: #181326 !important;
+    color: #0f172a !important;
   }
   body.cb-modal-open #root {
     display: none !important;
@@ -163,7 +160,7 @@ html.dark {
     box-shadow: none !important;
     border-radius: 0 !important;
     background: #ffffff !important;
-    color: #181326 !important;
+    color: #0f172a !important;
   }
   .cb-modal-body {
     overflow: visible !important;
