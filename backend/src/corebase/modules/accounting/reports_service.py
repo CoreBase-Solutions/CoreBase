@@ -16,7 +16,7 @@ from corebase.core.money import MONEY_SCALE, quantize_currency
 from corebase.core.pdf import render_document_pdf
 from corebase.core.policy import Actor, PolicyService
 from corebase.core.schemas import StrictOutput
-from corebase.modules.accounting.models import Account, JournalEntry, JournalLine
+from corebase.modules.accounting.models import Account, CostCenter, JournalEntry, JournalLine
 
 ZERO = Decimal("0").quantize(MONEY_SCALE)
 
@@ -466,4 +466,104 @@ def render_reconciliation_act_pdf(act: ReconciliationActOut) -> bytes:
             ("Closing Balance", f"{act.closing_balance:.2f} {act.currency}"),
         ],
         footer="Signed & stamped by both parties — CoreBase ERP",
+    )
+
+
+class CostCenterPnlRow(StrictOutput):
+    cost_center_id: UUID | None
+    code: str
+    name: str
+    revenue: Decimal
+    expenses: Decimal
+    net_profit: Decimal
+
+    @field_serializer("revenue", "expenses", "net_profit")
+    def _ser(self, v: Decimal) -> str:
+        return format(v, "f")
+
+
+class CostCenterPnlOut(StrictOutput):
+    company_id: UUID
+    currency: str
+    date_from: date
+    date_to: date
+    rows: list[CostCenterPnlRow]
+
+
+async def cost_center_pnl(
+    session: AsyncSession,
+    actor: Actor,
+    *,
+    company_id: UUID,
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> CostCenterPnlOut:
+    """Profit & Loss breakdown grouped by Cost Center (project / branch / department)."""
+    await PolicyService.require(session, actor, "accounting.entry.read", company_id=company_id)
+    company = await session.get(Company, company_id)
+    if company is None:
+        raise NotFoundError("Company not found.")
+    end = date_to or datetime.now(UTC).date()
+    start = date_from or date(end.year, 1, 1)
+
+    ccs = {
+        c.id: c
+        for c in (
+            await session.scalars(select(CostCenter).where(CostCenter.company_id == company_id))
+        ).all()
+    }
+    q = (
+        select(
+            JournalLine.cost_center_id,
+            Account.account_type,
+            func.coalesce(func.sum(JournalLine.base_debit), 0),
+            func.coalesce(func.sum(JournalLine.base_credit), 0),
+        )
+        .join(
+            JournalEntry,
+            (JournalEntry.tenant_id == JournalLine.tenant_id)
+            & (JournalEntry.id == JournalLine.entry_id),
+        )
+        .join(
+            Account,
+            (Account.tenant_id == JournalLine.tenant_id) & (Account.id == JournalLine.account_id),
+        )
+        .where(
+            JournalEntry.company_id == company_id,
+            JournalEntry.status == "posted",
+            JournalEntry.entry_date >= start,
+            JournalEntry.entry_date <= end,
+            Account.account_type.in_(("revenue", "expense")),
+        )
+        .group_by(JournalLine.cost_center_id, Account.account_type)
+    )
+    buckets: dict[UUID | None, list[Decimal]] = {}
+    for cc_id, atype, dr, cr in (await session.execute(q)).all():
+        rev, exp = buckets.get(cc_id, [ZERO, ZERO])
+        if atype == "revenue":
+            rev += quantize_currency(Decimal(str(cr)) - Decimal(str(dr)), company.currency)
+        else:
+            exp += quantize_currency(Decimal(str(dr)) - Decimal(str(cr)), company.currency)
+        buckets[cc_id] = [rev, exp]
+
+    rows: list[CostCenterPnlRow] = []
+    for cc_id, (rev, exp) in buckets.items():
+        cc = ccs.get(cc_id) if cc_id else None
+        rows.append(
+            CostCenterPnlRow(
+                cost_center_id=cc_id,
+                code=cc.code if cc else "UNASSIGNED",
+                name=cc.name if cc else "Unassigned",
+                revenue=quantize_currency(rev, company.currency),
+                expenses=quantize_currency(exp, company.currency),
+                net_profit=quantize_currency(rev - exp, company.currency),
+            )
+        )
+    rows.sort(key=lambda r: r.code)
+    return CostCenterPnlOut(
+        company_id=company_id,
+        currency=company.currency,
+        date_from=start,
+        date_to=end,
+        rows=rows,
     )

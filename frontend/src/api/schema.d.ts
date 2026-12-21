@@ -768,6 +768,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/core/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Api Keys List */
+        get: operations["api_keys_list_api_v1_core_api_keys_get"];
+        put?: never;
+        /** Api Keys Create */
+        post: operations["api_keys_create_api_v1_core_api_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/api-keys/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Api Keys Revoke */
+        delete: operations["api_keys_revoke_api_v1_core_api_keys__key_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Webhooks List */
+        get: operations["webhooks_list_api_v1_core_webhooks_get"];
+        put?: never;
+        /** Webhooks Create */
+        post: operations["webhooks_create_api_v1_core_webhooks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/core/webhooks/{webhook_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Webhooks Test
+         * @description Enqueue a signed HMAC-SHA256 test webhook event into the transactional Outbox.
+         */
+        post: operations["webhooks_test_api_v1_core_webhooks__webhook_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crm/deals": {
         parameters: {
             query?: never;
@@ -1500,6 +1573,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/lots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Lots Fefo
+         * @description List WMS lots/serials/bins sorted FEFO (First-Expired, First-Out).
+         */
+        get: operations["list_lots_fefo_api_v1_inventory_lots_get"];
+        put?: never;
+        /** Create Lot */
+        post: operations["create_lot_api_v1_inventory_lots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/landed-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Landed Costs */
+        get: operations["list_landed_costs_api_v1_inventory_landed_costs_get"];
+        put?: never;
+        /**
+         * Create Landed Cost
+         * @description Allocate Customs YGB duty, freight & broker costs proportionally across imported goods.
+         */
+        post: operations["create_landed_cost_api_v1_inventory_landed_costs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mrp/boms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Boms List */
+        get: operations["boms_list_api_v1_mrp_boms_get"];
+        put?: never;
+        /** Boms Create */
+        post: operations["boms_create_api_v1_mrp_boms_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mrp/work-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Work Orders List */
+        get: operations["work_orders_list_api_v1_mrp_work_orders_get"];
+        put?: never;
+        /** Work Orders Create */
+        post: operations["work_orders_create_api_v1_mrp_work_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mrp/work-orders/{wo_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Work Order
+         * @description Complete a Work Order: consume BOM components via Inventory & receive finished goods.
+         */
+        post: operations["complete_work_order_api_v1_mrp_work_orders__wo_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exports/stock.xlsx": {
         parameters: {
             query?: never;
@@ -2116,6 +2287,23 @@ export interface paths {
         };
         /** Get Reconciliation Act Pdf */
         get: operations["get_reconciliation_act_pdf_api_v1_accounting_reconciliation_act_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/cost-center-pnl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Cost Center Pnl */
+        get: operations["get_cost_center_pnl_api_v1_accounting_cost_center_pnl_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2834,6 +3022,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assets List */
+        get: operations["assets_list_api_v1_assets_get"];
+        put?: never;
+        /** Assets Create */
+        post: operations["assets_create_api_v1_assets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/depreciation-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Depreciation Run */
+        post: operations["depreciation_run_api_v1_assets_depreciation_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/dispose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asset Dispose */
+        post: operations["asset_dispose_api_v1_assets__asset_id__dispose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shifts List */
+        get: operations["shifts_list_api_v1_pos_shifts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/shifts/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Shifts Open */
+        post: operations["shifts_open_api_v1_pos_shifts_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/shifts/{shift_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Shifts Close */
+        post: operations["shifts_close_api_v1_pos_shifts__shift_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receipts List */
+        get: operations["receipts_list_api_v1_pos_receipts_get"];
+        put?: never;
+        /**
+         * Create Fiscal Pos Receipt
+         * @description Record a POS sale or refund receipt with split Cash+Card payment & NKA fiscalization.
+         */
+        post: operations["create_fiscal_pos_receipt_api_v1_pos_receipts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoicing/invoices/{invoice_id}/eqaime.xml": {
         parameters: {
             query?: never;
@@ -3516,6 +3828,61 @@ export interface components {
              */
             created_at: string;
         };
+        /** ApiKeyCreateIn */
+        ApiKeyCreateIn: {
+            /** Name */
+            name: string;
+            /** Scopes */
+            scopes?: string[];
+        };
+        /** ApiKeyCreatedOut */
+        ApiKeyCreatedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Key Prefix */
+            key_prefix: string;
+            /** Scopes */
+            scopes: string[];
+            /** Is Active */
+            is_active: boolean;
+            /** Last Used At */
+            last_used_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Plain Secret */
+            plain_secret: string;
+        };
+        /** ApiKeyOut */
+        ApiKeyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Key Prefix */
+            key_prefix: string;
+            /** Scopes */
+            scopes: string[];
+            /** Is Active */
+            is_active: boolean;
+            /** Last Used At */
+            last_used_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** ApplicationCreate */
         ApplicationCreate: {
             /**
@@ -4086,6 +4453,95 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** BomCreate */
+        BomCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Finished Product Id
+             * Format: uuid
+             */
+            finished_product_id: string;
+            /**
+             * Output Quantity
+             * @default 1
+             */
+            output_quantity: string;
+            /** Lines */
+            lines: components["schemas"]["BomLineIn"][];
+        };
+        /** BomLineIn */
+        BomLineIn: {
+            /**
+             * Component Product Id
+             * Format: uuid
+             */
+            component_product_id: string;
+            /** Quantity */
+            quantity: string;
+            /**
+             * Unit Cost Estimate
+             * @default 0
+             */
+            unit_cost_estimate: string;
+        };
+        /** BomLineOut */
+        BomLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Component Product Id
+             * Format: uuid
+             */
+            component_product_id: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit Cost Estimate */
+            unit_cost_estimate: string;
+        };
+        /** BomOut */
+        BomOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Finished Product Id
+             * Format: uuid
+             */
+            finished_product_id: string;
+            /** Output Quantity */
+            output_quantity: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Lines */
+            lines?: components["schemas"]["BomLineOut"][];
         };
         /** BranchCreate */
         BranchCreate: {
@@ -4697,6 +5153,43 @@ export interface components {
              */
             created_at: string;
         };
+        /** CostCenterPnlOut */
+        CostCenterPnlOut: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Rows */
+            rows: components["schemas"]["CostCenterPnlRow"][];
+        };
+        /** CostCenterPnlRow */
+        CostCenterPnlRow: {
+            /** Cost Center Id */
+            cost_center_id: string | null;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Revenue */
+            revenue: string;
+            /** Expenses */
+            expenses: string;
+            /** Net Profit */
+            net_profit: string;
+        };
         /** CourseCreate */
         CourseCreate: {
             /**
@@ -4944,6 +5437,63 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** DepreciationEntryOut */
+        DepreciationEntryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Ifrs Amount */
+            ifrs_amount: string;
+            /** Tax Amount */
+            tax_amount: string;
+            /** Ifrs Nbv After */
+            ifrs_nbv_after: string;
+            /** Tax Nbv After */
+            tax_nbv_after: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** DepreciationRunIn */
+        DepreciationRunIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+        };
+        /** DepreciationRunOut */
+        DepreciationRunOut: {
+            /** Year */
+            year: number;
+            /** Month */
+            month: number;
+            /** Assets Depreciated */
+            assets_depreciated: number;
+            /** Total Ifrs Depreciation */
+            total_ifrs_depreciation: string;
+            /** Total Tax Depreciation */
+            total_tax_depreciation: string;
+            /** Entries */
+            entries: components["schemas"]["DepreciationEntryOut"][];
         };
         /** EmployeeCreate */
         EmployeeCreate: {
@@ -5410,6 +5960,97 @@ export interface components {
             end_date: string;
             /** Status */
             status: string;
+        };
+        /** FixedAssetCreate */
+        FixedAssetCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Asset Code */
+            asset_code: string;
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @default machinery_20
+             * @enum {string}
+             */
+            category: "buildings_7" | "machinery_20" | "vehicles_25" | "computers_25" | "other_10";
+            /**
+             * Acquisition Date
+             * Format: date
+             */
+            acquisition_date: string;
+            /** Acquisition Cost */
+            acquisition_cost: string;
+            /**
+             * Salvage Value
+             * @default 0
+             */
+            salvage_value: string;
+            /**
+             * Useful Life Months
+             * @default 60
+             */
+            useful_life_months: number;
+            /**
+             * Currency
+             * @default AZN
+             */
+            currency: string;
+        };
+        /** FixedAssetOut */
+        FixedAssetOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Asset Code */
+            asset_code: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /**
+             * Acquisition Date
+             * Format: date
+             */
+            acquisition_date: string;
+            /** Acquisition Cost */
+            acquisition_cost: string;
+            /** Salvage Value */
+            salvage_value: string;
+            /** Useful Life Months */
+            useful_life_months: number;
+            /** Tax Rate Percent */
+            tax_rate_percent: string;
+            /** Ifrs Accum Dep */
+            ifrs_accum_dep: string;
+            /** Ifrs Nbv */
+            ifrs_nbv: string;
+            /** Tax Accum Dep */
+            tax_accum_dep: string;
+            /** Tax Nbv */
+            tax_nbv: string;
+            /** Currency */
+            currency: string;
+            /** Status */
+            status: string;
+            /** Disposal Date */
+            disposal_date: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** FxRateOut */
         FxRateOut: {
@@ -6059,6 +6700,102 @@ export interface components {
             /** Memo */
             memo?: string | null;
         };
+        /** LandedCostCreateIn */
+        LandedCostCreateIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Customs Declaration No */
+            customs_declaration_no?: string | null;
+            /**
+             * Allocation Method
+             * @default by_value
+             * @enum {string}
+             */
+            allocation_method: "by_value" | "by_quantity";
+            /**
+             * Customs Duty
+             * @default 0
+             */
+            customs_duty: string;
+            /**
+             * Import Vat
+             * @default 0
+             */
+            import_vat: string;
+            /**
+             * Freight Cost
+             * @default 0
+             */
+            freight_cost: string;
+            /**
+             * Broker Fee
+             * @default 0
+             */
+            broker_fee: string;
+            /**
+             * Currency
+             * @default AZN
+             */
+            currency: string;
+            /** Items */
+            items: components["schemas"]["LandedCostItemIn"][];
+        };
+        /** LandedCostItemIn */
+        LandedCostItemIn: {
+            /** Sku */
+            sku: string;
+            /** Description */
+            description: string;
+            /** Quantity */
+            quantity: string;
+            /** Goods Value */
+            goods_value: string;
+        };
+        /** LandedCostOut */
+        LandedCostOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Reference */
+            reference: string;
+            /** Customs Declaration No */
+            customs_declaration_no: string | null;
+            /** Allocation Method */
+            allocation_method: string;
+            /** Customs Duty */
+            customs_duty: string;
+            /** Import Vat */
+            import_vat: string;
+            /** Freight Cost */
+            freight_cost: string;
+            /** Broker Fee */
+            broker_fee: string;
+            /** Total Landed Cost */
+            total_landed_cost: string;
+            /** Currency */
+            currency: string;
+            /** Status */
+            status: string;
+            /** Allocations Json */
+            allocations_json: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** LedgerEntryOut */
         LedgerEntryOut: {
             /**
@@ -6128,6 +6865,72 @@ export interface components {
             tenant_slug?: string | null;
             /** Totp Code */
             totp_code?: string | null;
+        };
+        /** LotCreateIn */
+        LotCreateIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Lot Number */
+            lot_number: string;
+            /** Serial Number */
+            serial_number?: string | null;
+            /** Bin Location */
+            bin_location?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Quantity On Hand */
+            quantity_on_hand: string;
+        };
+        /** LotOut */
+        LotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Lot Number */
+            lot_number: string;
+            /** Serial Number */
+            serial_number: string | null;
+            /** Bin Location */
+            bin_location: string | null;
+            /** Expiry Date */
+            expiry_date: string | null;
+            /** Quantity On Hand */
+            quantity_on_hand: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** MeResponse */
         MeResponse: {
@@ -7040,6 +7843,173 @@ export interface components {
             module: string;
             /** Description */
             description: string;
+        };
+        /** PosReceiptCreateIn */
+        PosReceiptCreateIn: {
+            /**
+             * Shift Id
+             * Format: uuid
+             */
+            shift_id: string;
+            /**
+             * Receipt Type
+             * @default sale
+             * @enum {string}
+             */
+            receipt_type: "sale" | "refund";
+            /**
+             * Cash Amount
+             * @default 0
+             */
+            cash_amount: string;
+            /**
+             * Card Amount
+             * @default 0
+             */
+            card_amount: string;
+            /**
+             * Currency
+             * @default AZN
+             */
+            currency: string;
+            /** Items */
+            items: components["schemas"]["PosReceiptItemIn"][];
+        };
+        /** PosReceiptItemIn */
+        PosReceiptItemIn: {
+            /** Name */
+            name: string;
+            /** Barcode */
+            barcode?: string | null;
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: string;
+            /** Unit Price */
+            unit_price: string;
+            /**
+             * Vat Rate
+             * @default 18
+             */
+            vat_rate: string;
+        };
+        /** PosReceiptOut */
+        PosReceiptOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Shift Id
+             * Format: uuid
+             */
+            shift_id: string;
+            /** Receipt Number */
+            receipt_number: string;
+            /** Receipt Type */
+            receipt_type: string;
+            /** Cash Amount */
+            cash_amount: string;
+            /** Card Amount */
+            card_amount: string;
+            /** Total Amount */
+            total_amount: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Currency */
+            currency: string;
+            /** Fiscal Document Id */
+            fiscal_document_id: string | null;
+            /** Fiscal Qr Url */
+            fiscal_qr_url: string | null;
+            /** Items Json */
+            items_json: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** PosShiftCloseIn */
+        PosShiftCloseIn: {
+            /** Closing Cash */
+            closing_cash: string;
+        };
+        /** PosShiftOpenIn */
+        PosShiftOpenIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Terminal Code
+             * @default POS-01
+             */
+            terminal_code: string;
+            /**
+             * Ekassa Driver
+             * @default mock_nka
+             * @enum {string}
+             */
+            ekassa_driver: "mock_nka" | "omnitech" | "azsmart" | "nba" | "sunmi";
+            /**
+             * Opening Cash
+             * @default 0
+             */
+            opening_cash: string;
+        };
+        /** PosShiftOut */
+        PosShiftOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Shift Number */
+            shift_number: string;
+            /** Terminal Code */
+            terminal_code: string;
+            /** Ekassa Driver */
+            ekassa_driver: string;
+            /**
+             * Opened By
+             * Format: uuid
+             */
+            opened_by: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Closed At */
+            closed_at: string | null;
+            /** Opening Cash */
+            opening_cash: string;
+            /** Closing Cash */
+            closing_cash: string | null;
+            /** Total Cash Sales */
+            total_cash_sales: string;
+            /** Total Card Sales */
+            total_card_sales: string;
+            /** Total Refunds */
+            total_refunds: string;
+            /** Status */
+            status: string;
         };
         /** PositionCreate */
         PositionCreate: {
@@ -9003,6 +9973,68 @@ export interface components {
              */
             created_at: string;
         };
+        /** WebhookCreateIn */
+        WebhookCreateIn: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Event Types */
+            event_types?: string[];
+        };
+        /** WebhookCreatedOut */
+        WebhookCreatedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Event Types */
+            event_types: string[];
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Signing Secret */
+            signing_secret: string;
+        };
+        /** WebhookOut */
+        WebhookOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Event Types */
+            event_types: string[];
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** WebhookTestOut */
+        WebhookTestOut: {
+            /** Enqueued */
+            enqueued: boolean;
+            /** Signature */
+            signature: string;
+            /** Outbox Idempotency Key */
+            outbox_idempotency_key: string;
+        };
         /** WhtCalculateIn */
         WhtCalculateIn: {
             /** Gross Amount */
@@ -9029,6 +10061,72 @@ export interface components {
             wht_amount: string;
             /** Net Payable */
             net_payable: string;
+        };
+        /** WorkOrderCreate */
+        WorkOrderCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Bom Id
+             * Format: uuid
+             */
+            bom_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Cost Center Id */
+            cost_center_id?: string | null;
+            /** Planned Quantity */
+            planned_quantity: string;
+        };
+        /** WorkOrderOut */
+        WorkOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Order Number */
+            order_number: string;
+            /**
+             * Bom Id
+             * Format: uuid
+             */
+            bom_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Cost Center Id */
+            cost_center_id: string | null;
+            /** Planned Quantity */
+            planned_quantity: string;
+            /** Produced Quantity */
+            produced_quantity: string;
+            /** Total Material Cost */
+            total_material_cost: string;
+            /** Unit Production Cost */
+            unit_production_cost: string;
+            /** Status */
+            status: string;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
     };
     responses: never;
@@ -10618,6 +11716,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CbarRatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_keys_list_api_v1_core_api_keys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyOut"][];
+                };
+            };
+        };
+    };
+    api_keys_create_api_v1_core_api_keys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyCreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    api_keys_revoke_api_v1_core_api_keys__key_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    webhooks_list_api_v1_core_webhooks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookOut"][];
+                };
+            };
+        };
+    };
+    webhooks_create_api_v1_core_webhooks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookCreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    webhooks_test_api_v1_core_webhooks__webhook_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                webhook_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookTestOut"];
                 };
             };
             /** @description Validation Error */
@@ -12402,6 +13666,294 @@ export interface operations {
             };
         };
     };
+    list_lots_fefo_api_v1_inventory_lots_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                product_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_lot_api_v1_inventory_lots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LotCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_landed_costs_api_v1_inventory_landed_costs_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_landed_cost_api_v1_inventory_landed_costs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LandedCostCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandedCostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    boms_list_api_v1_mrp_boms_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BomOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    boms_create_api_v1_mrp_boms_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BomCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BomOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    work_orders_list_api_v1_mrp_work_orders_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    work_orders_create_api_v1_mrp_work_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkOrderCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_work_order_api_v1_mrp_work_orders__wo_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_stock_xlsx_api_v1_exports_stock_xlsx_get: {
         parameters: {
             query?: {
@@ -13976,6 +15528,39 @@ export interface operations {
             };
         };
     };
+    get_cost_center_pnl_api_v1_accounting_cost_center_pnl_get: {
+        parameters: {
+            query: {
+                company_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCenterPnlOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     seed_company_coa_from_localization_api_v1_accounting_companies__company_id__seed_coa_post: {
         parameters: {
             query?: never;
@@ -15495,6 +17080,298 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assets_list_api_v1_assets_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assets_create_api_v1_assets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedAssetCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    depreciation_run_api_v1_assets_depreciation_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepreciationRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepreciationRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    asset_dispose_api_v1_assets__asset_id__dispose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shifts_list_api_v1_pos_shifts_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosShiftOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shifts_open_api_v1_pos_shifts_open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosShiftOpenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosShiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shifts_close_api_v1_pos_shifts__shift_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosShiftCloseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosShiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receipts_list_api_v1_pos_receipts_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                shift_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosReceiptOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_fiscal_pos_receipt_api_v1_pos_receipts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosReceiptCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosReceiptOut"];
                 };
             };
             /** @description Validation Error */

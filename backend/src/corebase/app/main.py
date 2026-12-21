@@ -62,9 +62,15 @@ def _mount_business_modules(app: FastAPI) -> None:
     if "inventory" in enabled:
         from corebase.connectors.exports import inventory_exports_router
         from corebase.connectors.imports import inventory_imports_router
+        from corebase.connectors.mrp_inventory import mrp_inventory_router
         from corebase.modules.inventory.router import inventory_router
+        from corebase.modules.inventory.wms_router import wms_router
+        from corebase.modules.mrp.router import mrp_router
 
         app.include_router(inventory_router)
+        app.include_router(wms_router)
+        app.include_router(mrp_router)
+        app.include_router(mrp_inventory_router)
         app.include_router(inventory_exports_router)
         app.include_router(inventory_imports_router)
 
@@ -79,11 +85,14 @@ def _mount_business_modules(app: FastAPI) -> None:
         from corebase.connectors.az_tax_2026 import az_tax_2026_router
         from corebase.connectors.exports import accounting_exports_router
         from corebase.connectors.hr_payroll_az import az_payroll_calc_router, hr_payroll_az_router
+        from corebase.connectors.pos_ekassa import pos_ekassa_router
         from corebase.modules.accounting.router import accounting_router
+        from corebase.modules.assets.router import assets_router
         from corebase.modules.banking.router import banking_router
         from corebase.modules.cash.router import cash_router
         from corebase.modules.expenses.router import expenses_router
         from corebase.modules.hr.router import hr_router
+        from corebase.modules.pos.router import pos_router
 
         app.include_router(accounting_router)
         app.include_router(accounting_localization_router)
@@ -95,6 +104,9 @@ def _mount_business_modules(app: FastAPI) -> None:
         app.include_router(expenses_router)
         app.include_router(hr_router)
         app.include_router(hr_payroll_az_router)
+        app.include_router(assets_router)
+        app.include_router(pos_router)
+        app.include_router(pos_ekassa_router)
         register_auto_gl_hooks()
 
     if "invoicing" in enabled:
@@ -291,9 +303,11 @@ def create_app() -> FastAPI:
 
     from corebase.connectors.banking_fx import az_fx_router
     from corebase.connectors.imports import core_imports_router
+    from corebase.core.webhooks import webhooks_router
 
     app.include_router(core_imports_router)
     app.include_router(az_fx_router)
+    app.include_router(webhooks_router)
     _mount_business_modules(app)
     _mount_spa(app)
     return app

@@ -620,6 +620,49 @@ async def _on_payroll_approved(
     )
 
 
+async def _on_depreciation_posted(
+    session: AsyncSession, actor: Actor, payload: dict[str, Any]
+) -> None:
+    """Auto-GL for Fixed Asset monthly depreciation: Dr 721 Expense -> Cr 112 Accum. Dep."""
+    company_id: UUID = payload["company_id"]
+    total_ifrs: Decimal = payload["total_ifrs"]
+    if total_ifrs <= ZERO:
+        return
+    loaded = await _load_active_defaults(session, company_id)
+    if loaded is None:
+        return
+    company, defaults = loaded
+    accts = {
+        a.code: a.id
+        for a in (
+            await session.scalars(select(Account).where(Account.company_id == company_id))
+        ).all()
+    }
+    exp_id = accts.get("721") or defaults.expense_account_id
+    accum_id = accts.get("112") or defaults.ap_account_id
+    if exp_id is None or accum_id is None:
+        return
+    yr = int(payload["year"])
+    mo = int(payload["month"])
+    ref = f"DEP-{yr}-{mo:02d}"
+    await _create_gl_entry(
+        session,
+        actor,
+        company=company,
+        defaults=defaults,
+        entry_date=payload["entry_date"],
+        reference=ref,
+        memo=f"Auto-GL: Monthly Fixed Asset depreciation {yr}-{mo:02d}",
+        currency=str(payload.get("currency") or company.currency),
+        fx_rate=ONE,
+        idempotency_key=f"autogl:dep:{company_id}:{yr}-{mo:02d}",
+        lines_spec=[
+            (exp_id, None, f"Depreciation expense {yr}-{mo:02d}", total_ifrs, ZERO),
+            (accum_id, None, f"Accumulated depreciation {yr}-{mo:02d}", ZERO, total_ifrs),
+        ],
+    )
+
+
 def register_auto_gl_hooks() -> None:
     """Register all subledger -> GL lifecycle hooks (idempotent)."""
     register_hook("invoicing.invoice.issued", _on_invoice_issued)
@@ -628,3 +671,4 @@ def register_auto_gl_hooks() -> None:
     register_hook("purchase.payment.recorded", _on_bill_payment)
     register_hook("inventory.stock.moved", _on_stock_moved)
     register_hook("hr.payroll.approved", _on_payroll_approved)
+    register_hook("assets.depreciation.posted", _on_depreciation_posted)

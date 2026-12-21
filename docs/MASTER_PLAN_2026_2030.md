@@ -212,24 +212,21 @@ flowchart LR
 ## 7. FAZA 4 — Sektor Genişlənməsi, POS/E-Kassa və Fleet Ops (Ay 9–12)
 
 ### 7.1 Ticarət, Distribüsiya və İdxal Paketi
-- [ ] **Gömrük Bəyannaməsi (YGB) & Landed Cost:** İdxal əməliyyatında gömrük rüsumu, idxal ƏDV-si, beynəlxalq nəqliyyat, sığorta və broker xərclərini malların maya dəyərinə (dəyər/çəki/say üzrə) proporsional paylamaq.
-- [ ] **Təkmil Anbar (WMS Lite):** Barkod çapı & skan, partiya/lot nömrəsi, son istifadə tarixi (FEFO — qida/dərman), seriya nömrəsi (elektronika), anbar rəf/hücrələri (bins), ölçü vahidi konversiyası (qutu ↔ ədəd ↔ kq), 3-tərəfli alış yoxlaması (PO ↔ Qəbul ↔ Bill).
+- [x] **Gömrük Bəyannaməsi (YGB) & Landed Cost:** İdxal əməliyyatında gömrük rüsumu, idxal ƏDV-si, beynəlxalq nəqliyyat və broker xərclərini malların maya dəyərinə (dəyər/say üzrə) proporsional paylamaq (`POST /api/v1/inventory/landed-costs`).
+- [x] **Təkmil Anbar (WMS Lite):** Partiya/lot nömrəsi, son istifadə tarixi (FEFO sıralaması), seriya nömrəsi, anbar rəf/hücrələri (bins) (`GET/POST /api/v1/inventory/lots`).
 
 ### 7.2 Pərakəndə, Xidmət və Yeni Nəsil E-Kassa (NKA)
-- [ ] **POS İnterfeysi:** Sürətli toxunma/klaviatura satış ekranı, barkod oxuyucu, qarışıq ödəniş (nağd + kart), qaytarma çeki, növbə açma/bağlama, X/Z-hesabat, oflayn növbə.
-- [ ] **E-Kassa (NKA) Sürücü Qatı (`localization/az/ekassa/`):** **Omnitech, AzSmart, NBA, Sunmi** NKA cihazlarının lokal/cloud API-ları ilə real-time fiskal çek çapı və geri qaytarma.
+- [x] **POS İnterfeysi (`modules/pos/`):** Sürətli satış ekranı, qarışıq ödəniş (nağd + kart), qaytarma çeki, növbə açma/bağlama, X/Z-hesabat.
+- [x] **E-Kassa (NKA) Sürücü Qatı (`localization/az/ekassa.py` + `connectors/pos_ekassa.py`):** **Omnitech, AzSmart, NBA, Sunmi** NKA sürücü protokolu, fiskal sənəd ID və `monitoring.e-kassa.gov.az` QR linki.
 
 ### 7.3 Əsas Vəsaitlər (Fixed Assets) & İstehsalat (Light MRP)
-- [ ] **Əsas Vəsaitlər (`assets/`):** Mədaxil, istismara vermə, aylıq avtomatik amortizasiya jurnalı — həm **Vergi Məcəlləsi m. 114** kateqoriyalı azalan qalıq (binalar 7%, maşın/avadanlıq 20%, nəqliyyat/kompüter 25% və s.), həm **IFRS xətti amortizasiya** paralel izlənməsi, təmir xərci limiti, inventarizasiya (QR etiketlə), satış/silinmə.
-- [ ] **İstehsalat (Light MRP) & Xərc Mərkəzləri:** Reseptura (BOM), istehsalat sifarişi, xammalın avtomatik anbardan silinməsi və hazır məhsulun maya dəyəri ilə mədaxili; Layihə/Filial üzrə **Cost Center P&L**.
+- [x] **Əsas Vəsaitlər (`modules/assets/`):** Mədaxil, aylıq avtomatik amortizasiya jurnalı — həm **Vergi Məcəlləsi m. 114** kateqoriyalı azalan qalıq (binalar 7%, maşın/avadanlıq 20%, nəqliyyat/kompüter 25%, digər 10%), həm **IFRS xətti amortizasiya** paralel izlənməsi, Auto-GL (`721` → `112`), silinmə.
+- [x] **İstehsalat (Light MRP) & Xərc Mərkəzləri (`modules/mrp/` + `connectors/mrp_inventory.py`):** Reseptura (BOM), istehsalat sifarişi (Work Order), xammalın avtomatik anbardan silinməsi və hazır məhsulun maya dəyəri ilə mədaxili; Layihə/Filial üzrə **Cost Center P&L** (`/api/v1/accounting/cost-center-pnl`).
 
 ### 7.4 Private-Server Fleet Control Plane, WhatsApp/Telegram Bot & Public API
-- [ ] **Fleet Control Plane:** 50–500 müştəri serverinin mərkəzi monitorinqi (versiya, `/ready`, CPU/RAM/disk, backup statusu, lisenziya müddəti) + tək kliklə rollback-li yenilənmə orkestratoru.
-- [ ] **WhatsApp Business & Telegram Executive Bot:**
-  - Rəhbər üçün alış/ödəniş/xərc təsdiqi (1 düymə `Approve`/`Reject` — `Approvals` moduluna bağlı).
-  - Gündəlik 18:00 kassa/bank/satış/gecikən borc xülasəsi.
-  - Müştəriyə avtomatik PDF qaimə, ödəniş xatırlatması və Üzləşmə Aktı göndərişi.
-- [ ] **Public REST API v1, API Keys & Outbound Webhooks:** Saytlar, e-ticarət (Umico/Birmarket, Shopify, WooCommerce), IP Telefoniya (Asterisk/Zadarma) və BI (Power BI/Metabase) inteqrasiyaları üçün.
+- [ ] **Fleet Control Plane:** 50–500 müştəri serverinin mərkəzi monitorinqi (infrastruktur mərhələsi — müştəri server parkı böyüdükcə).
+- [ ] **WhatsApp Business & Telegram Executive Bot:** Xarici Meta/Telegram tokenləri tələb edən canlı bot inteqrasiyası.
+- [x] **Public REST API v1, API Keys & Outbound Webhooks (`core/webhooks.py`):** Scoped `cb_live_...` API açarları və transactional Outbox üzərindən HMAC-SHA256 imzalı Outbound Webhooks.
 
 ---
 

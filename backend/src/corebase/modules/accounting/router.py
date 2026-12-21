@@ -423,3 +423,16 @@ async def get_reconciliation_act_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": 'inline; filename="reconciliation-act.pdf"'},
     )
+
+
+@accounting_router.get("/cost-center-pnl", response_model=reports_service.CostCenterPnlOut)
+async def get_cost_center_pnl(
+    company_id: UUID,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> reports_service.CostCenterPnlOut:
+    return await reports_service.cost_center_pnl(
+        session, actor, company_id=company_id, date_from=date_from, date_to=date_to
+    )

@@ -1,17 +1,20 @@
 import {
   IconActivity,
   IconAdjustments,
+  IconBarcode,
   IconBook,
   IconBox,
   IconBriefcase,
   IconBuilding,
   IconBuildingBank,
   IconBuildingCommunity,
+  IconBuildingFactory2,
   IconBuildingWarehouse,
   IconCalculator,
   IconCalendarTime,
   IconCash,
   IconCashBanknote,
+  IconCashRegister,
   IconChalkboard,
   IconChecklist,
   IconClockDollar,
@@ -34,6 +37,7 @@ import {
   IconShieldLock,
   IconShoppingCart,
   IconTag,
+  IconTools,
   IconTruck,
   IconUpload,
   IconUserCircle,
@@ -164,6 +168,27 @@ const HrPayrollPage = lazy(() =>
   })),
 );
 
+const FixedAssetsPage = lazy(() =>
+  import('./modules/operations/FixedAssetsPage').then((m) => ({
+    default: m.FixedAssetsPage,
+  })),
+);
+const PosEkassaPage = lazy(() =>
+  import('./modules/operations/PosEkassaPage').then((m) => ({
+    default: m.PosEkassaPage,
+  })),
+);
+const WmsLandedCostPage = lazy(() =>
+  import('./modules/operations/WmsLandedCostPage').then((m) => ({
+    default: m.WmsLandedCostPage,
+  })),
+);
+const MrpPage = lazy(() =>
+  import('./modules/operations/MrpPage').then((m) => ({
+    default: m.MrpPage,
+  })),
+);
+
 const StudentsPage = lazy(() =>
   import('./modules/education/StudentsPage').then((m) => ({ default: m.StudentsPage })),
 );
@@ -184,6 +209,18 @@ function parsePath(): { moduleId: string; tabId: string } {
   }
   if (parts[0] === 'tax-reports') {
     return { moduleId: 'accounting', tabId: 'tax-reports' };
+  }
+  if (parts[0] === 'assets') {
+    return { moduleId: 'accounting', tabId: 'assets' };
+  }
+  if (parts[0] === 'pos') {
+    return { moduleId: 'pos', tabId: parts[1] || 'register' };
+  }
+  if (parts[0] === 'wms') {
+    return { moduleId: 'inventory', tabId: 'wms' };
+  }
+  if (parts[0] === 'mrp') {
+    return { moduleId: 'inventory', tabId: 'mrp' };
   }
   if (parts[0] === 'hr') {
     return { moduleId: 'hr', tabId: parts[1] || 'employees' };
@@ -315,6 +352,8 @@ export function App() {
         ? [
             { id: 'warehouses', label: 'Warehouses', icon: <IconBuildingWarehouse size={17} /> },
             { id: 'movements', label: 'Movements', icon: <IconHistory size={17} /> },
+            { id: 'wms', label: 'WMS & Customs YGB', icon: <IconBarcode size={17} /> },
+            { id: 'mrp', label: 'Production (MRP)', icon: <IconTools size={17} /> },
           ]
         : []),
     ];
@@ -342,6 +381,7 @@ export function App() {
             },
             { id: 'entries', label: 'Journal Entries', icon: <IconListDetails size={17} /> },
             { id: 'treasury', label: 'Treasury & Cash', icon: <IconBuildingBank size={17} /> },
+            { id: 'assets', label: 'Fixed Assets', icon: <IconBuildingFactory2 size={17} /> },
             { id: 'tax-reports', label: 'AZ 2026 Tax & Reports', icon: <IconReportMoney size={17} /> },
             { id: 'az-tax', label: 'AZ Tax & VAT', icon: <IconReceiptTax size={17} /> },
           ]
@@ -350,6 +390,10 @@ export function App() {
         ? [{ id: 'setup', label: 'Accounting Setup', icon: <IconAdjustments size={17} /> }]
         : []),
     ];
+
+    const posTabs = permissions.includes('accounting.entry.read')
+      ? [{ id: 'register', label: 'POS & NKA E-Kassa', icon: <IconCashRegister size={17} /> }]
+      : [];
 
     const hrTabs = permissions.includes('accounting.entry.read')
       ? [
@@ -439,6 +483,16 @@ export function App() {
               label: 'Accounting',
               icon: <IconBook size={20} />,
               tabs: accountingTabs,
+            },
+          ]
+        : []),
+      ...(posTabs.length > 0
+        ? [
+            {
+              id: 'pos',
+              label: 'POS / E-Kassa',
+              icon: <IconCashRegister size={20} />,
+              tabs: posTabs,
             },
           ]
         : []),
@@ -562,6 +616,10 @@ export function App() {
         return <WarehousesPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
       case 'inventory/movements':
         return <MovementsPage permissions={permissions} />;
+      case 'inventory/wms':
+        return <WmsLandedCostPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
+      case 'inventory/mrp':
+        return <MrpPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
 
       // Purchase
       case 'purchase/orders':
@@ -592,6 +650,8 @@ export function App() {
         );
       case 'accounting/treasury':
         return <TreasuryPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
+      case 'accounting/assets':
+        return <FixedAssetsPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
       case 'accounting/tax-reports':
         return <TaxReportsPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
       case 'accounting/az-tax':
@@ -600,6 +660,10 @@ export function App() {
         return (
           <AccountingSetupPage permissions={permissions} activeCompanyId={effectiveCompanyId} />
         );
+
+      // POS / E-Kassa
+      case 'pos/register':
+        return <PosEkassaPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
 
       // HR & Payroll
       case 'hr/employees':

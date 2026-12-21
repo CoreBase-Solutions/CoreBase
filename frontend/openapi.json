@@ -2352,6 +2352,214 @@
         }
       }
     },
+    "/api/v1/core/api-keys": {
+      "get": {
+        "tags": [
+          "core"
+        ],
+        "summary": "Api Keys List",
+        "operationId": "api_keys_list_api_v1_core_api_keys_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApiKeyOut"
+                  },
+                  "type": "array",
+                  "title": "Response Api Keys List Api V1 Core Api Keys Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "core"
+        ],
+        "summary": "Api Keys Create",
+        "operationId": "api_keys_create_api_v1_core_api_keys_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyCreatedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/core/api-keys/{key_id}": {
+      "delete": {
+        "tags": [
+          "core"
+        ],
+        "summary": "Api Keys Revoke",
+        "operationId": "api_keys_revoke_api_v1_core_api_keys__key_id__delete",
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Key Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/core/webhooks": {
+      "get": {
+        "tags": [
+          "core"
+        ],
+        "summary": "Webhooks List",
+        "operationId": "webhooks_list_api_v1_core_webhooks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WebhookOut"
+                  },
+                  "type": "array",
+                  "title": "Response Webhooks List Api V1 Core Webhooks Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "core"
+        ],
+        "summary": "Webhooks Create",
+        "operationId": "webhooks_create_api_v1_core_webhooks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookCreatedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/core/webhooks/{webhook_id}/test": {
+      "post": {
+        "tags": [
+          "core"
+        ],
+        "summary": "Webhooks Test",
+        "description": "Enqueue a signed HMAC-SHA256 test webhook event into the transactional Outbox.",
+        "operationId": "webhooks_test_api_v1_core_webhooks__webhook_id__test_post",
+        "parameters": [
+          {
+            "name": "webhook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Webhook Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookTestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/crm/deals": {
       "get": {
         "tags": [
@@ -5436,6 +5644,441 @@
         }
       }
     },
+    "/api/v1/inventory/lots": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "List Lots Fefo",
+        "description": "List WMS lots/serials/bins sorted FEFO (First-Expired, First-Out).",
+        "operationId": "list_lots_fefo_api_v1_inventory_lots_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LotOut"
+                  },
+                  "title": "Response List Lots Fefo Api V1 Inventory Lots Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Create Lot",
+        "operationId": "create_lot_api_v1_inventory_lots_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LotCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LotOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/landed-costs": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "List Landed Costs",
+        "operationId": "list_landed_costs_api_v1_inventory_landed_costs_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LandedCostOut"
+                  },
+                  "title": "Response List Landed Costs Api V1 Inventory Landed Costs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Create Landed Cost",
+        "description": "Allocate Customs YGB duty, freight & broker costs proportionally across imported goods.",
+        "operationId": "create_landed_cost_api_v1_inventory_landed_costs_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LandedCostCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandedCostOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mrp/boms": {
+      "get": {
+        "tags": [
+          "mrp"
+        ],
+        "summary": "Boms List",
+        "operationId": "boms_list_api_v1_mrp_boms_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BomOut"
+                  },
+                  "title": "Response Boms List Api V1 Mrp Boms Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mrp"
+        ],
+        "summary": "Boms Create",
+        "operationId": "boms_create_api_v1_mrp_boms_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BomCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BomOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mrp/work-orders": {
+      "get": {
+        "tags": [
+          "mrp"
+        ],
+        "summary": "Work Orders List",
+        "operationId": "work_orders_list_api_v1_mrp_work_orders_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderOut"
+                  },
+                  "title": "Response Work Orders List Api V1 Mrp Work Orders Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "mrp"
+        ],
+        "summary": "Work Orders Create",
+        "operationId": "work_orders_create_api_v1_mrp_work_orders_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkOrderCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mrp/work-orders/{wo_id}/complete": {
+      "post": {
+        "tags": [
+          "mrp"
+        ],
+        "summary": "Complete Work Order",
+        "description": "Complete a Work Order: consume BOM components via Inventory & receive finished goods.",
+        "operationId": "complete_work_order_api_v1_mrp_work_orders__wo_id__complete_post",
+        "parameters": [
+          {
+            "name": "wo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Wo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/exports/stock.xlsx": {
       "get": {
         "tags": [
@@ -8106,6 +8749,83 @@
         }
       }
     },
+    "/api/v1/accounting/cost-center-pnl": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Get Cost Center Pnl",
+        "operationId": "get_cost_center_pnl_api_v1_accounting_cost_center_pnl_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterPnlOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/companies/{company_id}/seed-coa": {
       "post": {
         "tags": [
@@ -10622,6 +11342,442 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Assets List",
+        "operationId": "assets_list_api_v1_assets_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FixedAssetOut"
+                  },
+                  "title": "Response Assets List Api V1 Assets Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Assets Create",
+        "operationId": "assets_create_api_v1_assets_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FixedAssetCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixedAssetOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/depreciation-run": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Depreciation Run",
+        "operationId": "depreciation_run_api_v1_assets_depreciation_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepreciationRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepreciationRunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{asset_id}/dispose": {
+      "post": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Asset Dispose",
+        "operationId": "asset_dispose_api_v1_assets__asset_id__dispose_post",
+        "parameters": [
+          {
+            "name": "asset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Asset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixedAssetOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/shifts": {
+      "get": {
+        "tags": [
+          "pos"
+        ],
+        "summary": "Shifts List",
+        "operationId": "shifts_list_api_v1_pos_shifts_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PosShiftOut"
+                  },
+                  "title": "Response Shifts List Api V1 Pos Shifts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/shifts/open": {
+      "post": {
+        "tags": [
+          "pos"
+        ],
+        "summary": "Shifts Open",
+        "operationId": "shifts_open_api_v1_pos_shifts_open_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosShiftOpenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosShiftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/shifts/{shift_id}/close": {
+      "post": {
+        "tags": [
+          "pos"
+        ],
+        "summary": "Shifts Close",
+        "operationId": "shifts_close_api_v1_pos_shifts__shift_id__close_post",
+        "parameters": [
+          {
+            "name": "shift_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shift Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosShiftCloseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosShiftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/receipts": {
+      "get": {
+        "tags": [
+          "pos"
+        ],
+        "summary": "Receipts List",
+        "operationId": "receipts_list_api_v1_pos_receipts_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "shift_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shift Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PosReceiptOut"
+                  },
+                  "title": "Response Receipts List Api V1 Pos Receipts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "pos"
+        ],
+        "summary": "Create Fiscal Pos Receipt",
+        "description": "Record a POS sale or refund receipt with split Cash+Card payment & NKA fiscalization.",
+        "operationId": "create_fiscal_pos_receipt_api_v1_pos_receipts_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosReceiptCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosReceiptOut"
+                }
               }
             }
           },
@@ -13308,6 +14464,146 @@
         ],
         "title": "ActivityOut"
       },
+      "ApiKeyCreateIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ApiKeyCreateIn"
+      },
+      "ApiKeyCreatedOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "key_prefix": {
+            "type": "string",
+            "title": "Key Prefix"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "plain_secret": {
+            "type": "string",
+            "title": "Plain Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "key_prefix",
+          "scopes",
+          "is_active",
+          "last_used_at",
+          "created_at",
+          "plain_secret"
+        ],
+        "title": "ApiKeyCreatedOut"
+      },
+      "ApiKeyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "key_prefix": {
+            "type": "string",
+            "title": "Key Prefix"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "key_prefix",
+          "scopes",
+          "is_active",
+          "last_used_at",
+          "created_at"
+        ],
+        "title": "ApiKeyOut"
+      },
       "ApplicationCreate": {
         "properties": {
           "company_id": {
@@ -14698,6 +15994,170 @@
           "file"
         ],
         "title": "Body_statement_import_csv_api_v1_banking_accounts__bank_account_id__import_csv_post"
+      },
+      "BomCreate": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "finished_product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Finished Product Id"
+          },
+          "output_quantity": {
+            "type": "string",
+            "title": "Output Quantity",
+            "default": "1"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BomLineIn"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "code",
+          "name",
+          "finished_product_id",
+          "lines"
+        ],
+        "title": "BomCreate"
+      },
+      "BomLineIn": {
+        "properties": {
+          "component_product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Component Product Id"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit_cost_estimate": {
+            "type": "string",
+            "title": "Unit Cost Estimate",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "component_product_id",
+          "quantity"
+        ],
+        "title": "BomLineIn"
+      },
+      "BomLineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "component_product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Component Product Id"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit_cost_estimate": {
+            "type": "string",
+            "title": "Unit Cost Estimate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "component_product_id",
+          "quantity",
+          "unit_cost_estimate"
+        ],
+        "title": "BomLineOut"
+      },
+      "BomOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "finished_product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Finished Product Id"
+          },
+          "output_quantity": {
+            "type": "string",
+            "title": "Output Quantity"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BomLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "code",
+          "name",
+          "finished_product_id",
+          "output_quantity",
+          "is_active",
+          "created_at"
+        ],
+        "title": "BomOut"
       },
       "BranchCreate": {
         "properties": {
@@ -16468,6 +17928,91 @@
         ],
         "title": "CostCenterOut"
       },
+      "CostCenterPnlOut": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CostCenterPnlRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "currency",
+          "date_from",
+          "date_to",
+          "rows"
+        ],
+        "title": "CostCenterPnlOut"
+      },
+      "CostCenterPnlRow": {
+        "properties": {
+          "cost_center_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Center Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revenue": {
+            "type": "string",
+            "title": "Revenue"
+          },
+          "expenses": {
+            "type": "string",
+            "title": "Expenses"
+          },
+          "net_profit": {
+            "type": "string",
+            "title": "Net Profit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cost_center_id",
+          "code",
+          "name",
+          "revenue",
+          "expenses",
+          "net_profit"
+        ],
+        "title": "CostCenterPnlRow"
+      },
       "CourseCreate": {
         "properties": {
           "company_id": {
@@ -17087,6 +18632,132 @@
           "created_at"
         ],
         "title": "DepartmentOut"
+      },
+      "DepreciationEntryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "ifrs_amount": {
+            "type": "string",
+            "title": "Ifrs Amount"
+          },
+          "tax_amount": {
+            "type": "string",
+            "title": "Tax Amount"
+          },
+          "ifrs_nbv_after": {
+            "type": "string",
+            "title": "Ifrs Nbv After"
+          },
+          "tax_nbv_after": {
+            "type": "string",
+            "title": "Tax Nbv After"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "asset_id",
+          "year",
+          "month",
+          "ifrs_amount",
+          "tax_amount",
+          "ifrs_nbv_after",
+          "tax_nbv_after",
+          "created_at"
+        ],
+        "title": "DepreciationEntryOut"
+      },
+      "DepreciationRunIn": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "year": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 2020.0,
+            "title": "Year"
+          },
+          "month": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Month"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "year",
+          "month"
+        ],
+        "title": "DepreciationRunIn"
+      },
+      "DepreciationRunOut": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "assets_depreciated": {
+            "type": "integer",
+            "title": "Assets Depreciated"
+          },
+          "total_ifrs_depreciation": {
+            "type": "string",
+            "title": "Total Ifrs Depreciation"
+          },
+          "total_tax_depreciation": {
+            "type": "string",
+            "title": "Total Tax Depreciation"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/DepreciationEntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "month",
+          "assets_depreciated",
+          "total_ifrs_depreciation",
+          "total_tax_depreciation",
+          "entries"
+        ],
+        "title": "DepreciationRunOut"
       },
       "EmployeeCreate": {
         "properties": {
@@ -18323,6 +19994,187 @@
           "status"
         ],
         "title": "FiscalPeriodOut"
+      },
+      "FixedAssetCreate": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "asset_code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Asset Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "buildings_7",
+              "machinery_20",
+              "vehicles_25",
+              "computers_25",
+              "other_10"
+            ],
+            "title": "Category",
+            "default": "machinery_20"
+          },
+          "acquisition_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Acquisition Date"
+          },
+          "acquisition_cost": {
+            "type": "string",
+            "title": "Acquisition Cost"
+          },
+          "salvage_value": {
+            "type": "string",
+            "title": "Salvage Value",
+            "default": "0"
+          },
+          "useful_life_months": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 1.0,
+            "title": "Useful Life Months",
+            "default": 60
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "AZN"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "asset_code",
+          "name",
+          "acquisition_date",
+          "acquisition_cost"
+        ],
+        "title": "FixedAssetCreate"
+      },
+      "FixedAssetOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "asset_code": {
+            "type": "string",
+            "title": "Asset Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "acquisition_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Acquisition Date"
+          },
+          "acquisition_cost": {
+            "type": "string",
+            "title": "Acquisition Cost"
+          },
+          "salvage_value": {
+            "type": "string",
+            "title": "Salvage Value"
+          },
+          "useful_life_months": {
+            "type": "integer",
+            "title": "Useful Life Months"
+          },
+          "tax_rate_percent": {
+            "type": "string",
+            "title": "Tax Rate Percent"
+          },
+          "ifrs_accum_dep": {
+            "type": "string",
+            "title": "Ifrs Accum Dep"
+          },
+          "ifrs_nbv": {
+            "type": "string",
+            "title": "Ifrs Nbv"
+          },
+          "tax_accum_dep": {
+            "type": "string",
+            "title": "Tax Accum Dep"
+          },
+          "tax_nbv": {
+            "type": "string",
+            "title": "Tax Nbv"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "disposal_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disposal Date"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "asset_code",
+          "name",
+          "category",
+          "acquisition_date",
+          "acquisition_cost",
+          "salvage_value",
+          "useful_life_months",
+          "tax_rate_percent",
+          "ifrs_accum_dep",
+          "ifrs_nbv",
+          "tax_accum_dep",
+          "tax_nbv",
+          "currency",
+          "status",
+          "disposal_date",
+          "created_at"
+        ],
+        "title": "FixedAssetOut"
       },
       "FxRateOut": {
         "properties": {
@@ -20065,6 +21917,204 @@
         ],
         "title": "JournalReverseRequest"
       },
+      "LandedCostCreateIn": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "customs_declaration_no": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customs Declaration No"
+          },
+          "allocation_method": {
+            "type": "string",
+            "enum": [
+              "by_value",
+              "by_quantity"
+            ],
+            "title": "Allocation Method",
+            "default": "by_value"
+          },
+          "customs_duty": {
+            "type": "string",
+            "title": "Customs Duty",
+            "default": "0"
+          },
+          "import_vat": {
+            "type": "string",
+            "title": "Import Vat",
+            "default": "0"
+          },
+          "freight_cost": {
+            "type": "string",
+            "title": "Freight Cost",
+            "default": "0"
+          },
+          "broker_fee": {
+            "type": "string",
+            "title": "Broker Fee",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "AZN"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LandedCostItemIn"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "items"
+        ],
+        "title": "LandedCostCreateIn"
+      },
+      "LandedCostItemIn": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Sku"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "goods_value": {
+            "type": "string",
+            "title": "Goods Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku",
+          "description",
+          "quantity",
+          "goods_value"
+        ],
+        "title": "LandedCostItemIn"
+      },
+      "LandedCostOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "customs_declaration_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customs Declaration No"
+          },
+          "allocation_method": {
+            "type": "string",
+            "title": "Allocation Method"
+          },
+          "customs_duty": {
+            "type": "string",
+            "title": "Customs Duty"
+          },
+          "import_vat": {
+            "type": "string",
+            "title": "Import Vat"
+          },
+          "freight_cost": {
+            "type": "string",
+            "title": "Freight Cost"
+          },
+          "broker_fee": {
+            "type": "string",
+            "title": "Broker Fee"
+          },
+          "total_landed_cost": {
+            "type": "string",
+            "title": "Total Landed Cost"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "allocations_json": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Allocations Json"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "reference",
+          "customs_declaration_no",
+          "allocation_method",
+          "customs_duty",
+          "import_vat",
+          "freight_cost",
+          "broker_fee",
+          "total_landed_cost",
+          "currency",
+          "status",
+          "allocations_json",
+          "created_at"
+        ],
+        "title": "LandedCostOut"
+      },
       "LedgerEntryOut": {
         "properties": {
           "id": {
@@ -20245,6 +22295,166 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "LotCreateIn": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "lot_number": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Lot Number"
+          },
+          "serial_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial Number"
+          },
+          "bin_location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bin Location"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "quantity_on_hand": {
+            "type": "string",
+            "title": "Quantity On Hand"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "warehouse_id",
+          "product_id",
+          "lot_number",
+          "quantity_on_hand"
+        ],
+        "title": "LotCreateIn"
+      },
+      "LotOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "lot_number": {
+            "type": "string",
+            "title": "Lot Number"
+          },
+          "serial_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial Number"
+          },
+          "bin_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bin Location"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "quantity_on_hand": {
+            "type": "string",
+            "title": "Quantity On Hand"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "warehouse_id",
+          "product_id",
+          "lot_number",
+          "serial_number",
+          "bin_location",
+          "expiry_date",
+          "quantity_on_hand",
+          "created_at"
+        ],
+        "title": "LotOut"
       },
       "MeResponse": {
         "properties": {
@@ -22718,6 +24928,350 @@
           "description"
         ],
         "title": "PermissionOut"
+      },
+      "PosReceiptCreateIn": {
+        "properties": {
+          "shift_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Shift Id"
+          },
+          "receipt_type": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "refund"
+            ],
+            "title": "Receipt Type",
+            "default": "sale"
+          },
+          "cash_amount": {
+            "type": "string",
+            "title": "Cash Amount",
+            "default": "0"
+          },
+          "card_amount": {
+            "type": "string",
+            "title": "Card Amount",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "AZN"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PosReceiptItemIn"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "shift_id",
+          "items"
+        ],
+        "title": "PosReceiptCreateIn"
+      },
+      "PosReceiptItemIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity",
+            "default": "1"
+          },
+          "unit_price": {
+            "type": "string",
+            "title": "Unit Price"
+          },
+          "vat_rate": {
+            "type": "string",
+            "title": "Vat Rate",
+            "default": "18"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "unit_price"
+        ],
+        "title": "PosReceiptItemIn"
+      },
+      "PosReceiptOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "shift_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Shift Id"
+          },
+          "receipt_number": {
+            "type": "string",
+            "title": "Receipt Number"
+          },
+          "receipt_type": {
+            "type": "string",
+            "title": "Receipt Type"
+          },
+          "cash_amount": {
+            "type": "string",
+            "title": "Cash Amount"
+          },
+          "card_amount": {
+            "type": "string",
+            "title": "Card Amount"
+          },
+          "total_amount": {
+            "type": "string",
+            "title": "Total Amount"
+          },
+          "vat_amount": {
+            "type": "string",
+            "title": "Vat Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "fiscal_document_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fiscal Document Id"
+          },
+          "fiscal_qr_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fiscal Qr Url"
+          },
+          "items_json": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Items Json"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "shift_id",
+          "receipt_number",
+          "receipt_type",
+          "cash_amount",
+          "card_amount",
+          "total_amount",
+          "vat_amount",
+          "currency",
+          "fiscal_document_id",
+          "fiscal_qr_url",
+          "items_json",
+          "created_at"
+        ],
+        "title": "PosReceiptOut"
+      },
+      "PosShiftCloseIn": {
+        "properties": {
+          "closing_cash": {
+            "type": "string",
+            "title": "Closing Cash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "closing_cash"
+        ],
+        "title": "PosShiftCloseIn"
+      },
+      "PosShiftOpenIn": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "terminal_code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Terminal Code",
+            "default": "POS-01"
+          },
+          "ekassa_driver": {
+            "type": "string",
+            "enum": [
+              "mock_nka",
+              "omnitech",
+              "azsmart",
+              "nba",
+              "sunmi"
+            ],
+            "title": "Ekassa Driver",
+            "default": "mock_nka"
+          },
+          "opening_cash": {
+            "type": "string",
+            "title": "Opening Cash",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id"
+        ],
+        "title": "PosShiftOpenIn"
+      },
+      "PosShiftOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "shift_number": {
+            "type": "string",
+            "title": "Shift Number"
+          },
+          "terminal_code": {
+            "type": "string",
+            "title": "Terminal Code"
+          },
+          "ekassa_driver": {
+            "type": "string",
+            "title": "Ekassa Driver"
+          },
+          "opened_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Opened By"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "opening_cash": {
+            "type": "string",
+            "title": "Opening Cash"
+          },
+          "closing_cash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Cash"
+          },
+          "total_cash_sales": {
+            "type": "string",
+            "title": "Total Cash Sales"
+          },
+          "total_card_sales": {
+            "type": "string",
+            "title": "Total Card Sales"
+          },
+          "total_refunds": {
+            "type": "string",
+            "title": "Total Refunds"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "shift_number",
+          "terminal_code",
+          "ekassa_driver",
+          "opened_by",
+          "opened_at",
+          "closed_at",
+          "opening_cash",
+          "closing_cash",
+          "total_cash_sales",
+          "total_card_sales",
+          "total_refunds",
+          "status"
+        ],
+        "title": "PosShiftOut"
       },
       "PositionCreate": {
         "properties": {
@@ -28110,6 +30664,150 @@
         ],
         "title": "WarehouseOut"
       },
+      "WebhookCreateIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 8,
+            "title": "Url"
+          },
+          "event_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Event Types"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "WebhookCreateIn"
+      },
+      "WebhookCreatedOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "event_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Event Types"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "signing_secret": {
+            "type": "string",
+            "title": "Signing Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "event_types",
+          "is_active",
+          "created_at",
+          "signing_secret"
+        ],
+        "title": "WebhookCreatedOut"
+      },
+      "WebhookOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "event_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Event Types"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "event_types",
+          "is_active",
+          "created_at"
+        ],
+        "title": "WebhookOut"
+      },
+      "WebhookTestOut": {
+        "properties": {
+          "enqueued": {
+            "type": "boolean",
+            "title": "Enqueued"
+          },
+          "signature": {
+            "type": "string",
+            "title": "Signature"
+          },
+          "outbox_idempotency_key": {
+            "type": "string",
+            "title": "Outbox Idempotency Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enqueued",
+          "signature",
+          "outbox_idempotency_key"
+        ],
+        "title": "WebhookTestOut"
+      },
       "WhtCalculateIn": {
         "properties": {
           "gross_amount": {
@@ -28173,6 +30871,144 @@
           "net_payable"
         ],
         "title": "WhtCalculateOut"
+      },
+      "WorkOrderCreate": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "bom_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bom Id"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "cost_center_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Center Id"
+          },
+          "planned_quantity": {
+            "type": "string",
+            "title": "Planned Quantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "bom_id",
+          "warehouse_id",
+          "planned_quantity"
+        ],
+        "title": "WorkOrderCreate"
+      },
+      "WorkOrderOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "bom_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bom Id"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "cost_center_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Center Id"
+          },
+          "planned_quantity": {
+            "type": "string",
+            "title": "Planned Quantity"
+          },
+          "produced_quantity": {
+            "type": "string",
+            "title": "Produced Quantity"
+          },
+          "total_material_cost": {
+            "type": "string",
+            "title": "Total Material Cost"
+          },
+          "unit_production_cost": {
+            "type": "string",
+            "title": "Unit Production Cost"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "order_number",
+          "bom_id",
+          "warehouse_id",
+          "cost_center_id",
+          "planned_quantity",
+          "produced_quantity",
+          "total_material_cost",
+          "unit_production_cost",
+          "status",
+          "completed_at",
+          "created_at"
+        ],
+        "title": "WorkOrderOut"
       }
     }
   }
