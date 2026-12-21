@@ -34,6 +34,7 @@ def _tax_rate_decimal(value: str) -> str:
 
 
 class SalesLineInput(StrictInput):
+    product_id: UUID | None = None
     item_code: str | None = Field(default=None, max_length=64)
     description: str = Field(min_length=1, max_length=300)
     unit: str = Field(default="EA", min_length=1, max_length=24)
@@ -60,6 +61,7 @@ class SalesLineInput(StrictInput):
 class SalesLineOut(StrictOutput):
     id: UUID
     line_no: int
+    product_id: UUID | None = None
     item_code: str | None
     description: str
     unit: str

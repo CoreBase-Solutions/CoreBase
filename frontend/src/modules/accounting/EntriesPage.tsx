@@ -1,4 +1,11 @@
-import { IconArrowBackUp, IconCheck, IconPlus, IconSearch, IconTrash } from '@tabler/icons-react';
+import {
+  IconArrowBackUp,
+  IconCheck,
+  IconEye,
+  IconPlus,
+  IconSearch,
+  IconTrash,
+} from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -6,7 +13,13 @@ import { api, extractErrorMessage } from '../../api/client';
 import { useCompanies } from '../../api/queries';
 import { ConfirmDialog, useConfirm } from '../../components/ConfirmDialog';
 import { nextLineUid } from '../../components/LineItemsEditor';
-import { formatMoney } from '../../components/money';
+import {
+  formatDecimal,
+  formatMoney,
+  isZeroDecimal,
+  subDecimals,
+  sumDecimals,
+} from '../../components/money';
 import {
   Alert,
   Badge,
@@ -53,14 +66,18 @@ export function EntriesPage({
   const debouncedSearch = useDebouncedValue(search, 300);
   const [offset, setOffset] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
+  const [detailEntryId, setDetailEntryId] = useState<string | null>(null);
   const [reverseId, setReverseId] = useState<string | null>(null);
   const [reverseDate, setReverseDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [confirmReverseOpen, setConfirmReverseOpen] = useState(false);
   const [error, setError] = useState('');
   const confirmPost = useConfirm<{ id: string; label: string }>();
+  const confirmDelete = useConfirm<{ id: string; label: string }>();
 
   const [journalId, setJournalId] = useState('');
   const [entryDate, setEntryDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [currency, setCurrency] = useState('AZN');
+  const [fxRate, setFxRate] = useState('');
   const [reference, setReference] = useState('');
   const [memo, setMemo] = useState('');
   const [lines, setLines] = useState<DraftJeLine[]>([]);
@@ -114,6 +131,21 @@ export function EntriesPage({
     },
   });
 
+  const detailQ = useQuery({
+    queryKey: ['accounting', 'entry', detailEntryId],
+    enabled: Boolean(detailEntryId),
+    queryFn: async () => {
+      const { data, error: err } = await api.GET('/api/v1/accounting/entries/{entry_id}', {
+        params: { path: { entry_id: detailEntryId! } },
+      });
+      if (err) throw err;
+      return data;
+    },
+  });
+
+  const normalizedCurrency = (currency.trim() || defaultCurrency).toUpperCase();
+  const isForeignCurrency = normalizedCurrency !== defaultCurrency.toUpperCase();
+
   const createEntry = useMutation({
     mutationFn: async () => {
       if (!activeCompanyId) throw new Error('Select a company.');
@@ -124,7 +156,8 @@ export function EntriesPage({
           entry_date: entryDate,
           reference: reference.trim() || null,
           memo: memo.trim() || null,
-          currency: defaultCurrency,
+          currency: normalizedCurrency,
+          fx_rate: isForeignCurrency && fxRate.trim() ? fxRate.trim() : null,
           idempotency_key: idemKey,
           lines: lines.map(({ account_id, description, debit, credit }) => ({
             account_id,
@@ -142,6 +175,22 @@ export function EntriesPage({
       setCreateOpen(false);
     },
     onError: (err) => setError(extractErrorMessage(err)),
+  });
+
+  const deleteEntry = useMutation({
+    mutationFn: async (entryId: string) => {
+      const { error: err } = await api.DELETE('/api/v1/accounting/entries/{entry_id}', {
+        params: { path: { entry_id: entryId } },
+      });
+      if (err) throw err;
+    },
+    onSuccess: () => {
+      setError('');
+      setDetailEntryId(null);
+      void qc.invalidateQueries({ queryKey: ['accounting'] });
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+    onSettled: () => confirmDelete.close(),
   });
 
   const postEntry = useMutation({
@@ -186,9 +235,21 @@ export function EntriesPage({
   const items = entriesQ.data?.items ?? [];
   const total = entriesQ.data?.total ?? 0;
 
+  const accountNames = new Map(accounts.map((a) => [a.id, `${a.code} · ${a.name}`]));
+  const journalNames = new Map(journals.map((j) => [j.id, `${j.code} · ${j.name}`]));
+
+  const draftTotalDebit = sumDecimals(lines.map((ln) => ln.debit));
+  const draftTotalCredit = sumDecimals(lines.map((ln) => ln.credit));
+  const draftDiff = subDecimals(draftTotalDebit, draftTotalCredit);
+  const draftBalanced = isZeroDecimal(draftDiff) && !isZeroDecimal(draftTotalDebit);
+
+  const detailEntry = detailQ.data ?? items.find((item) => item.id === detailEntryId) ?? null;
+
   function openCreate() {
     setError('');
     setJournalId(journals[0]?.id ?? '');
+    setCurrency(defaultCurrency);
+    setFxRate('');
     setReference('');
     setMemo('');
     const firstAcct = accounts[0]?.id ?? '';
@@ -208,9 +269,13 @@ export function EntriesPage({
         title={t('Journal Entries')}
         actions={
           canDraft && (
-            <Button variant="primary" onClick={openCreate} disabled={journals.length === 0 || accounts.length < 2}>
+            <Button
+              variant="primary"
+              onClick={openCreate}
+              disabled={journals.length === 0 || accounts.length < 2}
+            >
               <IconPlus size={16} />
-              New Entry
+              {t('New Entry')}
             </Button>
           )
         }
@@ -276,19 +341,23 @@ export function EntriesPage({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  <th className="px-5 py-2.5">Entry #</th>
-                  <th className="px-4 py-2.5">Date</th>
-                  <th className="px-4 py-2.5">Reference / Memo</th>
+                  <th className="px-5 py-2.5">{t('Entry #')}</th>
+                  <th className="px-4 py-2.5">{t('Date')}</th>
+                  <th className="px-4 py-2.5">{t('Reference / Memo')}</th>
                   <th className="px-4 py-2.5">{t('Status')}</th>
-                  <th className="px-4 py-2.5 text-right">Amount</th>
-                  {canPost && <th className="px-4 py-2.5 text-right">{t('Actions')}</th>}
+                  <th className="px-4 py-2.5 text-right">{t('Amount')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-sm">
                 {items.map((e) => (
-                  <tr key={e.id} className="hover:bg-surface-subtle/60">
+                  <tr
+                    key={e.id}
+                    onClick={() => setDetailEntryId(e.id)}
+                    className="hover:bg-primary-soft/30 cursor-pointer"
+                  >
                     <td className="px-5 py-3 font-mono text-xs text-ink">
-                      {e.entry_number ?? 'Draft'}
+                      {e.entry_number ?? t('Draft')}
                     </td>
                     <td className="px-4 py-3 text-ink-muted tabular-nums">{e.entry_date}</td>
                     <td className="px-4 py-3 text-ink">
@@ -299,11 +368,28 @@ export function EntriesPage({
                       <Badge tone={e.status === 'posted' ? 'success' : 'warning'}>{e.status}</Badge>
                     </td>
                     <td className="px-4 py-3 text-right font-medium tabular-nums text-ink">
-                      {formatMoney(e.total_debit, e.currency)}
+                      <div>{formatMoney(e.total_debit, e.currency)}</div>
+                      {e.currency !== e.base_currency && (
+                        <div className="text-[11px] font-normal text-ink-muted">
+                          {t('FX Rate')} {formatDecimal(e.fx_rate)} ·{' '}
+                          {formatMoney(e.total_base_debit, e.base_currency)}
+                        </div>
+                      )}
                     </td>
-                    {canPost && (
-                      <td className="px-4 py-3 text-right">
-                        {e.status === 'draft' && e.created_by !== currentUserId && (
+                    <td
+                      className="px-4 py-3 text-right"
+                      onClick={(ev) => ev.stopPropagation()}
+                    >
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setDetailEntryId(e.id)}
+                          title={t('View Lines')}
+                        >
+                          <IconEye size={14} />
+                        </Button>
+                        {canPost && e.status === 'draft' && e.created_by !== currentUserId && (
                           <Button
                             size="sm"
                             variant="primary"
@@ -319,10 +405,26 @@ export function EntriesPage({
                             {t('Post')}
                           </Button>
                         )}
-                        {e.status === 'draft' && e.created_by === currentUserId && (
-                          <span className="text-xs text-ink-subtle">Awaiting reviewer</span>
+                        {canPost && e.status === 'draft' && e.created_by === currentUserId && (
+                          <span className="text-xs text-ink-subtle">{t('Awaiting reviewer')}</span>
                         )}
-                        {e.status === 'posted' && !e.reversed_entry_id && (
+                        {canDraft && e.status === 'draft' && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={deleteEntry.isPending}
+                            onClick={() =>
+                              confirmDelete.ask({
+                                id: e.id,
+                                label: `${e.reference || t('Draft')} · ${formatMoney(e.total_debit, e.currency)}`,
+                              })
+                            }
+                          >
+                            <IconTrash size={14} />
+                            {t('Delete Draft')}
+                          </Button>
+                        )}
+                        {canPost && e.status === 'posted' && !e.reversed_entry_id && (
                           <Button
                             size="sm"
                             variant="ghost"
@@ -333,11 +435,11 @@ export function EntriesPage({
                             }}
                           >
                             <IconArrowBackUp size={14} />
-                            Reverse
+                            {t('Reverse')}
                           </Button>
                         )}
-                      </td>
-                    )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -355,7 +457,12 @@ export function EntriesPage({
         />
       </Card>
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New Draft Journal Entry">
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        size="lg"
+        title={t('New Draft Journal Entry')}
+      >
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
@@ -366,7 +473,7 @@ export function EntriesPage({
         >
           {error && <Alert>{error}</Alert>}
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Journal" required>
+            <Field label={t('Journal')} required>
               <Select required value={journalId} onChange={(e) => setJournalId(e.target.value)}>
                 {journals.map((j) => (
                   <option key={j.id} value={j.id}>
@@ -375,7 +482,7 @@ export function EntriesPage({
                 ))}
               </Select>
             </Field>
-            <Field label="Entry date" required>
+            <Field label={t('Entry Date')} required>
               <Input
                 type="date"
                 required
@@ -385,17 +492,48 @@ export function EntriesPage({
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Reference">
-              <Input value={reference} onChange={(e) => setReference(e.target.value)} />
+            <Field label={t('Currency')} required>
+              <Input
+                required
+                maxLength={3}
+                className="uppercase font-mono"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+              />
             </Field>
-            <Field label="Memo">
+            {isForeignCurrency ? (
+              <Field label={`${t('FX Rate')} (${t('optional')})`}>
+                <Input
+                  className="tabular-nums"
+                  placeholder={t('Auto from CBAR')}
+                  value={fxRate}
+                  onChange={(e) => setFxRate(e.target.value)}
+                />
+              </Field>
+            ) : (
+              <Field label={t('Reference')}>
+                <Input value={reference} onChange={(e) => setReference(e.target.value)} />
+              </Field>
+            )}
+          </div>
+          {isForeignCurrency ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t('Reference')}>
+                <Input value={reference} onChange={(e) => setReference(e.target.value)} />
+              </Field>
+              <Field label={t('Memo')}>
+                <Input value={memo} onChange={(e) => setMemo(e.target.value)} />
+              </Field>
+            </div>
+          ) : (
+            <Field label={t('Memo')}>
               <Input value={memo} onChange={(e) => setMemo(e.target.value)} />
             </Field>
-          </div>
+          )}
 
           <div className="space-y-2">
             <div className="flex justify-between items-center">
-              <span className="text-xs font-medium text-ink">Balanced lines</span>
+              <span className="text-xs font-medium text-ink">{t('Balanced lines')}</span>
               <Button
                 size="sm"
                 onClick={() =>
@@ -440,7 +578,7 @@ export function EntriesPage({
                   <div className="col-span-3">
                     <Input
                       className="h-8 text-xs tabular-nums"
-                      placeholder="Debit"
+                      placeholder={t('Debit')}
                       value={ln.debit}
                       onChange={(e) =>
                         setLines(
@@ -454,7 +592,7 @@ export function EntriesPage({
                   <div className="col-span-3">
                     <Input
                       className="h-8 text-xs tabular-nums"
-                      placeholder="Credit"
+                      placeholder={t('Credit')}
                       value={ln.credit}
                       onChange={(e) =>
                         setLines(
@@ -478,15 +616,163 @@ export function EntriesPage({
                 </div>
               ))}
             </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface-subtle px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-4 tabular-nums">
+                <span>
+                  <span className="text-ink-muted">{t('Debit')}:</span>{' '}
+                  <strong className="text-ink">
+                    {formatMoney(draftTotalDebit, normalizedCurrency)}
+                  </strong>
+                </span>
+                <span>
+                  <span className="text-ink-muted">{t('Credit')}:</span>{' '}
+                  <strong className="text-ink">
+                    {formatMoney(draftTotalCredit, normalizedCurrency)}
+                  </strong>
+                </span>
+              </div>
+              <Badge tone={draftBalanced ? 'success' : 'danger'}>
+                {draftBalanced
+                  ? t('Balanced')
+                  : `${t('Out of balance')}${!isZeroDecimal(draftDiff) ? ` (${formatMoney(draftDiff, normalizedCurrency)})` : ''}`}
+              </Badge>
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <Button onClick={() => setCreateOpen(false)}>{t('Cancel')}</Button>
             <Button type="submit" variant="primary" disabled={createEntry.isPending}>
-              Save Draft
+              {t('Save Draft')}
             </Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={detailEntryId !== null}
+        onClose={() => setDetailEntryId(null)}
+        size="xl"
+        title={`${t('Journal Entry')} · ${detailEntry?.entry_number ?? t('Draft')}`}
+      >
+        {detailQ.isError ? (
+          <QueryError
+            error={detailQ.error}
+            onRetry={() => void detailQ.refetch()}
+            retryLabel={t('Retry')}
+          />
+        ) : detailEntry ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-md border border-border bg-surface-subtle/50 p-3.5 text-xs">
+              <div>
+                <div className="text-ink-muted">{t('Date')}</div>
+                <div className="mt-0.5 font-medium tabular-nums text-ink">
+                  {detailEntry.entry_date}
+                </div>
+              </div>
+              <div>
+                <div className="text-ink-muted">{t('Journal')}</div>
+                <div className="mt-0.5 font-medium text-ink">
+                  {journalNames.get(detailEntry.journal_id) ?? detailEntry.journal_id.slice(0, 8)}
+                </div>
+              </div>
+              <div>
+                <div className="text-ink-muted">{t('Currency')}</div>
+                <div className="mt-0.5 font-mono font-medium text-ink">
+                  {detailEntry.currency}
+                  {detailEntry.currency !== detailEntry.base_currency && (
+                    <span className="ml-1.5 font-sans font-normal text-ink-muted">
+                      ({t('FX Rate')} {formatDecimal(detailEntry.fx_rate)} →{' '}
+                      {detailEntry.base_currency})
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div>
+                <div className="text-ink-muted">{t('Status')}</div>
+                <div className="mt-0.5">
+                  <Badge tone={detailEntry.status === 'posted' ? 'success' : 'warning'}>
+                    {detailEntry.status}
+                  </Badge>
+                </div>
+              </div>
+              {(detailEntry.reference || detailEntry.memo) && (
+                <div className="col-span-2 sm:col-span-4 pt-2 border-t border-border">
+                  <span className="text-ink-muted">{t('Reference / Memo')}: </span>
+                  <span className="text-ink">
+                    {[detailEntry.reference, detailEntry.memo].filter(Boolean).join(' · ')}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="overflow-x-auto border border-border rounded-md">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-surface-subtle border-b border-border text-ink-muted">
+                    <th className="px-3 py-2">#</th>
+                    <th className="px-3 py-2">{t('Account')}</th>
+                    <th className="px-3 py-2">{t('Description')}</th>
+                    <th className="px-3 py-2 text-right">
+                      {t('Debit')} ({detailEntry.currency})
+                    </th>
+                    <th className="px-3 py-2 text-right">
+                      {t('Credit')} ({detailEntry.currency})
+                    </th>
+                    <th className="px-3 py-2 text-right">
+                      {t('Base Debit')} ({detailEntry.base_currency})
+                    </th>
+                    <th className="px-3 py-2 text-right">
+                      {t('Base Credit')} ({detailEntry.base_currency})
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {(detailEntry.lines ?? []).map((ln) => (
+                    <tr key={ln.id}>
+                      <td className="px-3 py-2 tabular-nums text-ink-muted">{ln.line_no}</td>
+                      <td className="px-3 py-2 font-medium text-ink">
+                        {accountNames.get(ln.account_id) ?? ln.account_id.slice(0, 8)}
+                      </td>
+                      <td className="px-3 py-2 text-ink-muted">{ln.description || '—'}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-ink">
+                        {formatDecimal(ln.debit)}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums text-ink">
+                        {formatDecimal(ln.credit)}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums text-ink-muted">
+                        {formatDecimal(ln.base_debit)}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums text-ink-muted">
+                        {formatDecimal(ln.base_credit)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-border bg-surface-subtle font-semibold text-ink">
+                    <td colSpan={3} className="px-3 py-2">
+                      {t('Total')}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {formatDecimal(detailEntry.total_debit)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {formatDecimal(detailEntry.total_credit)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {formatDecimal(detailEntry.total_base_debit)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {formatDecimal(detailEntry.total_base_credit)}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        ) : null}
       </Modal>
 
       <Modal
@@ -544,6 +830,30 @@ export function EntriesPage({
         onCancel={confirmPost.close}
         onConfirm={() => {
           if (confirmPost.target) postEntry.mutate(confirmPost.target.id);
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmDelete.target !== null}
+        title={t('Delete Draft Entry')}
+        message={
+          <>
+            {t(
+              'Are you sure you want to delete this draft journal entry? This action cannot be undone.',
+            )}
+            {confirmDelete.target && (
+              <span className="block mt-1 font-mono font-medium text-ink">
+                {confirmDelete.target.label}
+              </span>
+            )}
+          </>
+        }
+        confirmLabel={t('Delete Draft')}
+        variant="danger"
+        loading={deleteEntry.isPending}
+        onCancel={confirmDelete.close}
+        onConfirm={() => {
+          if (confirmDelete.target) deleteEntry.mutate(confirmDelete.target.id);
         }}
       />
 

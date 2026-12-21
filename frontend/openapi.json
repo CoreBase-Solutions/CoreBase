@@ -1992,8 +1992,59 @@
           "localization"
         ],
         "summary": "Get Az Cbar Fx Rates",
-        "description": "Fetch official daily exchange rates from Central Bank of Azerbaijan (cbar.az).",
+        "description": "Fetch official daily CBAR exchange rates (persists to DB & falls back to last stored day).",
         "operationId": "get_az_cbar_fx_rates_api_v1_localization_AZ_fx_rates_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CbarRatesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/localization/AZ/fx-rates/sync": {
+      "post": {
+        "tags": [
+          "localization"
+        ],
+        "summary": "Sync Az Cbar Fx Rates",
+        "description": "Explicitly sync and persist CBAR official daily exchange rates into ``cbar_rates``.",
+        "operationId": "sync_az_cbar_fx_rates_api_v1_localization_AZ_fx_rates_sync_post",
         "parameters": [
           {
             "name": "as_of",
@@ -4084,6 +4135,70 @@
         }
       }
     },
+    "/api/v1/inventory/categories": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Categories List",
+        "operationId": "categories_list_api_v1_inventory_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductCategoryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Categories List Api V1 Inventory Categories Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Categories Create",
+        "operationId": "categories_create_api_v1_inventory_categories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductCategoryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCategoryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/products": {
       "get": {
         "tags": [
@@ -4459,6 +4574,66 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaginatedResponse_StockBalanceOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/valuation": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Get Inventory Valuation",
+        "operationId": "get_inventory_valuation_api_v1_inventory_valuation_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryValuationOut"
                 }
               }
             }
@@ -5893,6 +6068,293 @@
         }
       }
     },
+    "/api/v1/accounting/cost-centers": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Cost Centers List",
+        "operationId": "cost_centers_list_api_v1_accounting_cost_centers_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostCenterOut"
+                  },
+                  "title": "Response Cost Centers List Api V1 Accounting Cost Centers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Cost Centers Create",
+        "operationId": "cost_centers_create_api_v1_accounting_cost_centers_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CostCenterCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostCenterOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/defaults": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Defaults Get",
+        "operationId": "defaults_get_api_v1_accounting_defaults_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CompanyAccountingDefaultsOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Defaults Get Api V1 Accounting Defaults Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Defaults Upsert",
+        "operationId": "defaults_upsert_api_v1_accounting_defaults_put",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyAccountingDefaultsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyAccountingDefaultsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/defaults/auto-configure": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Defaults Auto Configure",
+        "operationId": "defaults_auto_configure_api_v1_accounting_defaults_auto_configure_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "auto_post_enabled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Auto Post Enabled"
+            }
+          },
+          {
+            "name": "auto_post_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "draft",
+              "title": "Auto Post Mode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyAccountingDefaultsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/fx-rates": {
+      "put": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Fx Rates Upsert",
+        "operationId": "fx_rates_upsert_api_v1_accounting_fx_rates_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FxRateUpsert"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FxRateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/accounts/{account_id}/activity": {
       "get": {
         "tags": [
@@ -6367,6 +6829,134 @@
         }
       }
     },
+    "/api/v1/accounting/entries/{entry_id}": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Entries Get",
+        "operationId": "entries_get_api_v1_accounting_entries__entry_id__get",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalEntryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Entries Update",
+        "operationId": "entries_update_api_v1_accounting_entries__entry_id__patch",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JournalEntryUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalEntryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Entries Delete",
+        "operationId": "entries_delete_api_v1_accounting_entries__entry_id__delete",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/entries/{entry_id}/post": {
       "post": {
         "tags": [
@@ -6463,6 +7053,88 @@
         }
       }
     },
+    "/api/v1/accounting/fx-revaluation": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Fx Revaluation Run",
+        "operationId": "fx_revaluation_run_api_v1_accounting_fx_revaluation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FxRevaluationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalEntryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/close-fiscal-year": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Fiscal Year Close",
+        "operationId": "fiscal_year_close_api_v1_accounting_close_fiscal_year_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseFiscalYearRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalEntryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/trial-balance": {
       "get": {
         "tags": [
@@ -6496,6 +7168,22 @@
                 }
               ],
               "title": "As Of"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
             }
           }
         ],
@@ -9176,6 +9864,14 @@
             ],
             "title": "Reference"
           },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "fx_rate": {
+            "type": "string",
+            "title": "Fx Rate"
+          },
           "description": {
             "type": "string",
             "title": "Description"
@@ -9187,6 +9883,14 @@
           "credit": {
             "type": "string",
             "title": "Credit"
+          },
+          "base_debit": {
+            "type": "string",
+            "title": "Base Debit"
+          },
+          "base_credit": {
+            "type": "string",
+            "title": "Base Credit"
           }
         },
         "type": "object",
@@ -9195,9 +9899,13 @@
           "entry_number",
           "entry_date",
           "reference",
+          "currency",
+          "fx_rate",
           "description",
           "debit",
-          "credit"
+          "credit",
+          "base_debit",
+          "base_credit"
         ],
         "title": "AccountActivityRow"
       },
@@ -10576,6 +11284,87 @@
         ],
         "title": "CbarRatesOut"
       },
+      "CloseFiscalYearRequest": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "journal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Journal Id"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "closing_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Date"
+          },
+          "income_summary_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Summary Account Id"
+          },
+          "retained_earnings_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retained Earnings Account Id"
+          },
+          "memo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "journal_id",
+          "date_from",
+          "date_to"
+        ],
+        "title": "CloseFiscalYearRequest"
+      },
       "CoATemplateRowOut": {
         "properties": {
           "code": {
@@ -10819,6 +11608,471 @@
           "created_at"
         ],
         "title": "CohortOut"
+      },
+      "CompanyAccountingDefaultsOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "auto_post_enabled": {
+            "type": "boolean",
+            "title": "Auto Post Enabled"
+          },
+          "auto_post_mode": {
+            "type": "string",
+            "title": "Auto Post Mode"
+          },
+          "default_journal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Journal Id"
+          },
+          "ar_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ar Account Id"
+          },
+          "ap_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ap Account Id"
+          },
+          "output_vat_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Vat Account Id"
+          },
+          "input_vat_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Vat Account Id"
+          },
+          "vat_deposit_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Deposit Account Id"
+          },
+          "cash_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Account Id"
+          },
+          "bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Account Id"
+          },
+          "inventory_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inventory Account Id"
+          },
+          "cogs_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cogs Account Id"
+          },
+          "revenue_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Account Id"
+          },
+          "expense_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense Account Id"
+          },
+          "fx_gain_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Gain Account Id"
+          },
+          "fx_loss_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Loss Account Id"
+          },
+          "income_summary_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Summary Account Id"
+          },
+          "retained_earnings_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retained Earnings Account Id"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "auto_post_enabled",
+          "auto_post_mode",
+          "default_journal_id",
+          "ar_account_id",
+          "ap_account_id",
+          "output_vat_account_id",
+          "input_vat_account_id",
+          "vat_deposit_account_id",
+          "cash_account_id",
+          "bank_account_id",
+          "inventory_account_id",
+          "cogs_account_id",
+          "revenue_account_id",
+          "expense_account_id",
+          "fx_gain_account_id",
+          "fx_loss_account_id",
+          "income_summary_account_id",
+          "retained_earnings_account_id",
+          "updated_at"
+        ],
+        "title": "CompanyAccountingDefaultsOut"
+      },
+      "CompanyAccountingDefaultsUpdate": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "auto_post_enabled": {
+            "type": "boolean",
+            "title": "Auto Post Enabled",
+            "default": false
+          },
+          "auto_post_mode": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "posted"
+            ],
+            "title": "Auto Post Mode",
+            "default": "draft"
+          },
+          "default_journal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Journal Id"
+          },
+          "ar_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ar Account Id"
+          },
+          "ap_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ap Account Id"
+          },
+          "output_vat_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Vat Account Id"
+          },
+          "input_vat_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Vat Account Id"
+          },
+          "vat_deposit_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Deposit Account Id"
+          },
+          "cash_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Account Id"
+          },
+          "bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Account Id"
+          },
+          "inventory_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inventory Account Id"
+          },
+          "cogs_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cogs Account Id"
+          },
+          "revenue_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Account Id"
+          },
+          "expense_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense Account Id"
+          },
+          "fx_gain_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Gain Account Id"
+          },
+          "fx_loss_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Loss Account Id"
+          },
+          "income_summary_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Summary Account Id"
+          },
+          "retained_earnings_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retained Earnings Account Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id"
+        ],
+        "title": "CompanyAccountingDefaultsUpdate"
       },
       "CompanyCreate": {
         "properties": {
@@ -11177,6 +12431,76 @@
           "version"
         ],
         "title": "CompanyUpdate"
+      },
+      "CostCenterCreate": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "code",
+          "name"
+        ],
+        "title": "CostCenterCreate"
+      },
+      "CostCenterOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "code",
+          "name",
+          "is_active",
+          "created_at"
+        ],
+        "title": "CostCenterOut"
       },
       "CourseCreate": {
         "properties": {
@@ -11987,6 +13311,40 @@
         ],
         "title": "FiscalPeriodOut"
       },
+      "FxRateOut": {
+        "properties": {
+          "rate_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Rate Date"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "nominal": {
+            "type": "integer",
+            "title": "Nominal"
+          },
+          "value_azn": {
+            "type": "string",
+            "title": "Value Azn"
+          },
+          "rate_per_unit": {
+            "type": "string",
+            "title": "Rate Per Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rate_date",
+          "currency_code",
+          "nominal",
+          "value_azn",
+          "rate_per_unit"
+        ],
+        "title": "FxRateOut"
+      },
       "FxRateRow": {
         "properties": {
           "code": {
@@ -12019,6 +13377,102 @@
           "rate_per_unit"
         ],
         "title": "FxRateRow"
+      },
+      "FxRateUpsert": {
+        "properties": {
+          "rate_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Rate Date"
+          },
+          "currency_code": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency Code"
+          },
+          "nominal": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Nominal",
+            "default": 1
+          },
+          "value_azn": {
+            "type": "string",
+            "title": "Value Azn"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rate_date",
+          "currency_code",
+          "value_azn"
+        ],
+        "title": "FxRateUpsert"
+      },
+      "FxRevaluationRequest": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "journal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Journal Id"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "fx_gain_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Gain Account Id"
+          },
+          "fx_loss_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Loss Account Id"
+          },
+          "memo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "journal_id",
+          "as_of"
+        ],
+        "title": "FxRevaluationRequest"
       },
       "HTTPValidationError": {
         "properties": {
@@ -12161,6 +13615,108 @@
           "net_income"
         ],
         "title": "IncomeStatementOut"
+      },
+      "InventoryValuationOut": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "total_quantity": {
+            "type": "string",
+            "title": "Total Quantity"
+          },
+          "total_value": {
+            "type": "string",
+            "title": "Total Value"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/InventoryValuationRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "currency",
+          "total_quantity",
+          "total_value",
+          "rows"
+        ],
+        "title": "InventoryValuationOut"
+      },
+      "InventoryValuationRow": {
+        "properties": {
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "warehouse_code": {
+            "type": "string",
+            "title": "Warehouse Code"
+          },
+          "warehouse_name": {
+            "type": "string",
+            "title": "Warehouse Name"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "valuation_method": {
+            "type": "string",
+            "title": "Valuation Method"
+          },
+          "quantity_on_hand": {
+            "type": "string",
+            "title": "Quantity On Hand"
+          },
+          "avg_unit_cost": {
+            "type": "string",
+            "title": "Avg Unit Cost"
+          },
+          "total_value": {
+            "type": "string",
+            "title": "Total Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warehouse_id",
+          "warehouse_code",
+          "warehouse_name",
+          "product_id",
+          "sku",
+          "product_name",
+          "unit",
+          "valuation_method",
+          "quantity_on_hand",
+          "avg_unit_cost",
+          "total_value"
+        ],
+        "title": "InventoryValuationRow"
       },
       "InvoiceCreate": {
         "properties": {
@@ -12380,6 +13936,18 @@
       },
       "InvoiceLineInput": {
         "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "item_code": {
             "anyOf": [
               {
@@ -12438,6 +14006,18 @@
           "line_no": {
             "type": "integer",
             "title": "Line No"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
           },
           "item_code": {
             "anyOf": [
@@ -12882,6 +14462,17 @@
             "title": "Currency",
             "default": "AZN"
           },
+          "fx_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Rate"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/JournalLineInput"
@@ -12973,6 +14564,14 @@
             "type": "string",
             "title": "Currency"
           },
+          "fx_rate": {
+            "type": "string",
+            "title": "Fx Rate"
+          },
+          "base_currency": {
+            "type": "string",
+            "title": "Base Currency"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -12984,6 +14583,14 @@
           "total_credit": {
             "type": "string",
             "title": "Total Credit"
+          },
+          "total_base_debit": {
+            "type": "string",
+            "title": "Total Base Debit"
+          },
+          "total_base_credit": {
+            "type": "string",
+            "title": "Total Base Credit"
           },
           "created_by": {
             "type": "string",
@@ -13049,9 +14656,13 @@
           "reference",
           "memo",
           "currency",
+          "fx_rate",
+          "base_currency",
           "status",
           "total_debit",
           "total_credit",
+          "total_base_debit",
+          "total_base_credit",
           "created_by",
           "posted_by",
           "posted_at",
@@ -13060,12 +14671,119 @@
         ],
         "title": "JournalEntryOut"
       },
+      "JournalEntryUpdate": {
+        "properties": {
+          "entry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Date"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "memo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memo"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "fx_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Rate"
+          },
+          "lines": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/JournalLineInput"
+                },
+                "type": "array",
+                "maxItems": 200,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "JournalEntryUpdate"
+      },
       "JournalLineInput": {
         "properties": {
           "account_id": {
             "type": "string",
             "format": "uuid",
             "title": "Account Id"
+          },
+          "party_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Id"
+          },
+          "cost_center_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Center Id"
           },
           "description": {
             "type": "string",
@@ -13107,6 +14825,30 @@
             "format": "uuid",
             "title": "Account Id"
           },
+          "party_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Id"
+          },
+          "cost_center_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Center Id"
+          },
           "description": {
             "type": "string",
             "title": "Description"
@@ -13118,6 +14860,14 @@
           "credit": {
             "type": "string",
             "title": "Credit"
+          },
+          "base_debit": {
+            "type": "string",
+            "title": "Base Debit"
+          },
+          "base_credit": {
+            "type": "string",
+            "title": "Base Credit"
           }
         },
         "type": "object",
@@ -13127,7 +14877,9 @@
           "account_id",
           "description",
           "debit",
-          "credit"
+          "credit",
+          "base_debit",
+          "base_credit"
         ],
         "title": "JournalLineOut"
       },
@@ -13232,6 +14984,18 @@
             "type": "string",
             "title": "Balance After"
           },
+          "unit_cost": {
+            "type": "string",
+            "title": "Unit Cost"
+          },
+          "total_cost": {
+            "type": "string",
+            "title": "Total Cost"
+          },
+          "balance_value_after": {
+            "type": "string",
+            "title": "Balance Value After"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -13247,6 +15011,9 @@
           "movement_type",
           "quantity_delta",
           "balance_after",
+          "unit_cost",
+          "total_cost",
+          "balance_value_after",
           "created_at"
         ],
         "title": "LedgerEntryOut"
@@ -15267,6 +17034,89 @@
         ],
         "title": "PriceOut"
       },
+      "ProductCategoryCreate": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "ProductCategoryCreate"
+      },
+      "ProductCategoryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "parent_id",
+          "is_active",
+          "created_at"
+        ],
+        "title": "ProductCategoryOut"
+      },
       "ProductCreate": {
         "properties": {
           "sku": {
@@ -15287,6 +17137,85 @@
             "minLength": 1,
             "title": "Unit",
             "default": "EA"
+          },
+          "product_type": {
+            "type": "string",
+            "enum": [
+              "storable",
+              "service",
+              "consumable"
+            ],
+            "title": "Product Type",
+            "default": "storable"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "valuation_method": {
+            "type": "string",
+            "enum": [
+              "avco",
+              "fifo"
+            ],
+            "title": "Valuation Method",
+            "default": "avco"
+          },
+          "income_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Account Id"
+          },
+          "expense_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense Account Id"
+          },
+          "inventory_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inventory Account Id"
           }
         },
         "additionalProperties": false,
@@ -15316,6 +17245,73 @@
             "type": "string",
             "title": "Unit"
           },
+          "product_type": {
+            "type": "string",
+            "title": "Product Type"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "valuation_method": {
+            "type": "string",
+            "title": "Valuation Method"
+          },
+          "income_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Account Id"
+          },
+          "expense_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense Account Id"
+          },
+          "inventory_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inventory Account Id"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
@@ -15336,6 +17332,13 @@
           "sku",
           "name",
           "unit",
+          "product_type",
+          "category_id",
+          "barcode",
+          "valuation_method",
+          "income_account_id",
+          "expense_account_id",
+          "inventory_account_id",
           "is_active",
           "version",
           "created_at"
@@ -15361,6 +17364,97 @@
               }
             ],
             "title": "Name"
+          },
+          "product_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "storable",
+                  "service",
+                  "consumable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Type"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "valuation_method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "avco",
+                  "fifo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valuation Method"
+          },
+          "income_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Account Id"
+          },
+          "expense_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense Account Id"
+          },
+          "inventory_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inventory Account Id"
           },
           "is_active": {
             "anyOf": [
@@ -15652,6 +17746,18 @@
       },
       "PurchaseLineInput": {
         "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "item_code": {
             "anyOf": [
               {
@@ -15710,6 +17816,18 @@
           "line_no": {
             "type": "integer",
             "title": "Line No"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
           },
           "item_code": {
             "anyOf": [
@@ -16472,6 +18590,18 @@
       },
       "SalesLineInput": {
         "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "item_code": {
             "anyOf": [
               {
@@ -16530,6 +18660,18 @@
           "line_no": {
             "type": "integer",
             "title": "Line No"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
           },
           "item_code": {
             "anyOf": [
@@ -16677,6 +18819,11 @@
             "type": "string",
             "title": "Unit"
           },
+          "valuation_method": {
+            "type": "string",
+            "title": "Valuation Method",
+            "default": "avco"
+          },
           "quantity_on_hand": {
             "anyOf": [
               {
@@ -16687,6 +18834,28 @@
               }
             ],
             "title": "Quantity On Hand"
+          },
+          "avg_unit_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Unit Cost"
+          },
+          "total_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Value"
           },
           "movement_count": {
             "type": "integer",
@@ -16747,6 +18916,17 @@
             "maxLength": 300,
             "minLength": 1,
             "title": "Reason"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
           },
           "idempotency_key": {
             "anyOf": [
@@ -16862,6 +19042,17 @@
           "quantity": {
             "type": "string",
             "title": "Quantity"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
           }
         },
         "additionalProperties": false,

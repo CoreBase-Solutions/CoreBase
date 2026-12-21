@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.audit import AuditService
 from corebase.core.errors import ConflictError, NotFoundError
+from corebase.core.hooks import emit_hook
 from corebase.core.models import Company, Party
 from corebase.core.money import MONEY_SCALE, parse_exact_decimal, quantize_currency
 from corebase.core.numbering import allocate_number
@@ -161,6 +162,7 @@ async def create_order(
             tenant_id=actor.tenant_id,
             order_id=order.id,
             line_no=idx,
+            product_id=ln.product_id,
             item_code=ln.item_code,
             description=ln.description,
             unit=ln.unit,
@@ -222,6 +224,7 @@ async def update_order(
                     tenant_id=actor.tenant_id,
                     order_id=order.id,
                     line_no=idx,
+                    product_id=ln.product_id,
                     item_code=ln.item_code,
                     description=ln.description,
                     unit=ln.unit,
@@ -491,6 +494,7 @@ async def create_bill(
             tenant_id=actor.tenant_id,
             bill_id=bill.id,
             line_no=idx,
+            product_id=ln.product_id,
             item_code=ln.item_code,
             description=ln.description,
             unit=ln.unit,
@@ -540,6 +544,7 @@ async def create_bill_from_order(
         idempotency_key=f"po-bill:{order.id}",
         lines=[
             PurchaseLineInput(
+                product_id=ln.product_id,
                 item_code=ln.item_code,
                 description=ln.description,
                 unit=ln.unit,
@@ -596,6 +601,7 @@ async def update_bill(
                     tenant_id=actor.tenant_id,
                     bill_id=bill.id,
                     line_no=idx,
+                    product_id=ln.product_id,
                     item_code=ln.item_code,
                     description=ln.description,
                     unit=ln.unit,
@@ -709,6 +715,23 @@ async def post_bill(
         resource_id=bill.id,
         payload={"bill_number": bill.bill_number},
     )
+    await session.flush()
+    await emit_hook(
+        "purchase.bill.posted",
+        session,
+        actor,
+        {
+            "company_id": bill.company_id,
+            "bill_id": bill.id,
+            "party_id": bill.party_id,
+            "bill_number": bill.bill_number,
+            "bill_date": bill.bill_date,
+            "currency": bill.currency,
+            "subtotal": bill.subtotal,
+            "tax_total": bill.tax_total,
+            "grand_total": bill.grand_total,
+        },
+    )
     await session.commit()
     return bill, lines, payments
 
@@ -779,6 +802,24 @@ async def record_supplier_payment(
         resource_type="purchase_payment",
         resource_id=payment.id,
         payload={"bill_id": str(bill.id), "amount": format(amount, "f")},
+    )
+    await session.flush()
+    await emit_hook(
+        "purchase.payment.recorded",
+        session,
+        actor,
+        {
+            "company_id": bill.company_id,
+            "bill_id": bill.id,
+            "payment_id": payment.id,
+            "party_id": bill.party_id,
+            "bill_number": bill.bill_number,
+            "bill_date": bill.bill_date,
+            "payment_date": payment.payment_date,
+            "currency": payment.currency,
+            "amount": payment.amount,
+            "method": payment.method,
+        },
     )
     await session.commit()
     return bill, payment

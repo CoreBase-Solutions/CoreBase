@@ -14,6 +14,7 @@ import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import field_serializer
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.db import get_db
@@ -24,6 +25,7 @@ from corebase.core.policy import Actor, PolicyService
 from corebase.core.query import read_upload_limited
 from corebase.core.router import get_current_actor
 from corebase.core.schemas import StrictOutput
+from corebase.modules.accounting.models import CbarRate
 from corebase.modules.invoicing.models import Invoice
 
 az_fx_router = APIRouter(prefix="/api/v1/localization/AZ", tags=["localization"])
@@ -121,12 +123,77 @@ def parse_cbar_xml(xml_text: str, *, fallback_date: date | None = None) -> CbarR
     )
 
 
+async def persist_cbar_rates(session: AsyncSession, bulletin: CbarRatesOut) -> int:
+    """Persist a parsed CBAR rate bulletin into the ``cbar_rates`` table."""
+    if not bulletin.rates:
+        return 0
+    now = datetime.now(UTC)
+    for row in bulletin.rates:
+        stmt = (
+            pg_insert(CbarRate)
+            .values(
+                rate_date=bulletin.as_of,
+                currency_code=row.code,
+                nominal=row.nominal,
+                value_azn=row.value_azn,
+                rate_per_unit=row.rate_per_unit,
+                fetched_at=now,
+            )
+            .on_conflict_do_update(
+                index_elements=["rate_date", "currency_code"],
+                set_={
+                    "nominal": row.nominal,
+                    "value_azn": row.value_azn,
+                    "rate_per_unit": row.rate_per_unit,
+                    "fetched_at": now,
+                },
+            )
+        )
+        await session.execute(stmt)
+    await session.commit()
+    return len(bulletin.rates)
+
+
+async def _load_stored_cbar_rates(session: AsyncSession, target: date) -> CbarRatesOut | None:
+    """Load the latest persisted CBAR bulletin on or before ``target`` (holiday fallback)."""
+    latest_date = await session.scalar(
+        select(CbarRate.rate_date)
+        .where(CbarRate.rate_date <= target)
+        .order_by(CbarRate.rate_date.desc())
+        .limit(1)
+    )
+    if latest_date is None:
+        return None
+    db_rows = list(
+        (await session.scalars(select(CbarRate).where(CbarRate.rate_date == latest_date))).all()
+    )
+    if not db_rows:
+        return None
+    rates = [
+        FxRateRow(
+            code=r.currency_code,
+            name=r.currency_code,
+            nominal=r.nominal,
+            value_azn=r.value_azn,
+            rate_per_unit=r.rate_per_unit,
+        )
+        for r in db_rows
+    ]
+    rates.sort(key=lambda r: (0 if r.code in ("USD", "EUR", "GBP", "TRY", "RUB") else 1, r.code))
+    return CbarRatesOut(
+        as_of=latest_date,
+        source=f"cbar_rates:{latest_date.isoformat()}",
+        rates=rates,
+    )
+
+
 @az_fx_router.get("/fx-rates", response_model=CbarRatesOut)
 async def get_az_cbar_fx_rates(
     as_of: date | None = None,
     _actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
 ) -> CbarRatesOut:
-    """Fetch official daily exchange rates from Central Bank of Azerbaijan (cbar.az)."""
+    """Fetch official daily CBAR exchange rates (persists to DB & falls back to last stored day)."""
     target = as_of or datetime.now(UTC).date()
     if target in _CBAR_CACHE:
         return _CBAR_CACHE[target]
@@ -137,7 +204,11 @@ async def get_az_cbar_fx_rates(
             resp = await client.get(url)
             resp.raise_for_status()
             parsed = parse_cbar_xml(resp.text, fallback_date=target)
+        await persist_cbar_rates(session, parsed)
     except Exception as exc:
+        stored = await _load_stored_cbar_rates(session, target)
+        if stored is not None:
+            return stored
         raise HTTPException(
             status_code=502,
             detail=f"Could not fetch CBAR daily rates from {url}: {exc}",
@@ -148,6 +219,19 @@ async def get_az_cbar_fx_rates(
     while len(_CBAR_CACHE) > _MAX_CBAR_CACHE:
         _CBAR_CACHE.popitem(last=False)
     return parsed
+
+
+@az_fx_router.post("/fx-rates/sync", response_model=CbarRatesOut)
+async def sync_az_cbar_fx_rates(
+    as_of: date | None = None,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> CbarRatesOut:
+    """Explicitly sync and persist CBAR official daily exchange rates into ``cbar_rates``."""
+    await PolicyService.require(session, actor, "accounting.setup.write")
+    target = as_of or datetime.now(UTC).date()
+    _CBAR_CACHE.pop(target, None)
+    return await get_az_cbar_fx_rates(as_of=target, _actor=actor, session=session)
 
 
 def _normalize_bank_amount(raw: str) -> str:

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.audit import AuditService
 from corebase.core.errors import ConflictError, NotFoundError
+from corebase.core.hooks import emit_hook
 from corebase.core.models import Company, Party
 from corebase.core.money import MONEY_SCALE, parse_exact_decimal, quantize_currency
 from corebase.core.numbering import allocate_number
@@ -194,6 +195,7 @@ async def create_invoice(
             tenant_id=actor.tenant_id,
             invoice_id=inv.id,
             line_no=idx,
+            product_id=line_in.product_id,
             item_code=line_in.item_code,
             description=line_in.description,
             unit=line_in.unit,
@@ -264,6 +266,7 @@ async def update_invoice(
                     tenant_id=actor.tenant_id,
                     invoice_id=inv.id,
                     line_no=idx,
+                    product_id=line_in.product_id,
                     item_code=line_in.item_code,
                     description=line_in.description,
                     unit=line_in.unit,
@@ -381,6 +384,24 @@ async def issue_invoice(
         resource_id=inv.id,
         payload={"invoice_number": inv.invoice_number, "grand_total": format(inv.grand_total, "f")},
     )
+    await session.flush()
+    await emit_hook(
+        "invoicing.invoice.issued",
+        session,
+        actor,
+        {
+            "company_id": inv.company_id,
+            "invoice_id": inv.id,
+            "party_id": inv.party_id,
+            "doc_type": inv.doc_type,
+            "invoice_number": inv.invoice_number,
+            "issue_date": inv.issue_date,
+            "currency": inv.currency,
+            "subtotal": inv.subtotal,
+            "tax_total": inv.tax_total,
+            "grand_total": inv.grand_total,
+        },
+    )
     await session.commit()
     return inv, lines, payments
 
@@ -491,6 +512,24 @@ async def record_payment(
             "amount": format(amount, "f"),
             "currency": inv.currency,
             "remaining_due": format(inv.amount_due, "f"),
+        },
+    )
+    await session.flush()
+    await emit_hook(
+        "invoicing.payment.recorded",
+        session,
+        actor,
+        {
+            "company_id": inv.company_id,
+            "invoice_id": inv.id,
+            "payment_id": payment.id,
+            "party_id": inv.party_id,
+            "invoice_number": inv.invoice_number,
+            "invoice_issue_date": inv.issue_date,
+            "payment_date": payment.payment_date,
+            "currency": payment.currency,
+            "amount": payment.amount,
+            "method": payment.method,
         },
     )
     await session.commit()
@@ -604,6 +643,7 @@ async def issue_credit_note(
                 tenant_id=actor.tenant_id,
                 invoice_id=cn.id,
                 line_no=ln.line_no,
+                product_id=ln.product_id,
                 item_code=ln.item_code,
                 description=ln.description,
                 unit=ln.unit,
@@ -661,6 +701,24 @@ async def issue_credit_note(
             "credit_note_number": cn_number,
             "grand_total": format(cn_grand, "f"),
             "orig_remaining_due": format(orig.amount_due, "f"),
+        },
+    )
+    await session.flush()
+    await emit_hook(
+        "invoicing.invoice.issued",
+        session,
+        actor,
+        {
+            "company_id": cn.company_id,
+            "invoice_id": cn.id,
+            "party_id": cn.party_id,
+            "doc_type": cn.doc_type,
+            "invoice_number": cn.invoice_number,
+            "issue_date": cn.issue_date,
+            "currency": cn.currency,
+            "subtotal": cn.subtotal,
+            "tax_total": cn.tax_total,
+            "grand_total": cn.grand_total,
         },
     )
     await session.commit()

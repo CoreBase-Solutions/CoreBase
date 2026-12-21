@@ -16,6 +16,7 @@ PaymentMethod = Literal["bank_transfer", "cash", "card", "other"]
 
 
 class PurchaseLineInput(StrictInput):
+    product_id: UUID | None = None
     item_code: str | None = Field(default=None, max_length=64)
     description: str = Field(min_length=1, max_length=300)
     unit: str = Field(default="EA", min_length=1, max_length=24)
@@ -51,6 +52,7 @@ class PurchaseLineInput(StrictInput):
 class PurchaseLineOut(StrictOutput):
     id: UUID
     line_no: int
+    product_id: UUID | None = None
     item_code: str | None
     description: str
     unit: str

@@ -114,6 +114,7 @@ class InvoiceLine(Base):
     )
     invoice_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     line_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    product_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     item_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
     description: Mapped[str] = mapped_column(String(300), nullable=False)
     unit: Mapped[str] = mapped_column(String(24), nullable=False, default="EA")

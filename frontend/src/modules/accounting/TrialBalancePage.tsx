@@ -173,7 +173,8 @@ export function TrialBalancePage({ activeCompanyId }: { activeCompanyId: string 
       <Modal
         open={selectedAcct !== null}
         onClose={() => setSelectedAcct(null)}
-        title={`Account Activity · ${selectedAcct?.code ?? ''} ${selectedAcct?.name ?? ''}`}
+        size="xl"
+        title={`${t('Account Activity')} · ${selectedAcct?.code ?? ''} ${selectedAcct?.name ?? ''}`}
       >
         {activityQ.isError ? (
           <QueryError
@@ -188,11 +189,15 @@ export function TrialBalancePage({ activeCompanyId }: { activeCompanyId: string 
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-surface-subtle border-b border-border text-ink-muted">
-                  <th className="px-3 py-2">Date</th>
-                  <th className="px-3 py-2">Entry #</th>
-                  <th className="px-3 py-2">Description</th>
-                  <th className="px-3 py-2 text-right">Debit</th>
-                  <th className="px-3 py-2 text-right">Credit</th>
+                  <th className="px-3 py-2">{t('Date')}</th>
+                  <th className="px-3 py-2">{t('Entry #')}</th>
+                  <th className="px-3 py-2">{t('Description')}</th>
+                  <th className="px-3 py-2">{t('Currency')}</th>
+                  <th className="px-3 py-2 text-right">{t('FX Rate')}</th>
+                  <th className="px-3 py-2 text-right">{t('Debit')}</th>
+                  <th className="px-3 py-2 text-right">{t('Credit')}</th>
+                  <th className="px-3 py-2 text-right">{t('Base Debit')}</th>
+                  <th className="px-3 py-2 text-right">{t('Base Credit')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -201,11 +206,21 @@ export function TrialBalancePage({ activeCompanyId }: { activeCompanyId: string 
                     <td className="px-3 py-2 tabular-nums text-ink-muted">{ln.entry_date}</td>
                     <td className="px-3 py-2 font-mono text-ink">{ln.entry_number}</td>
                     <td className="px-3 py-2 text-ink">{ln.description || ln.reference || '—'}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="px-3 py-2 font-mono text-ink-muted">{ln.currency}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-ink-muted">
+                      {formatDecimal(ln.fx_rate)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums text-ink">
                       {formatDecimal(ln.debit)}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className="px-3 py-2 text-right tabular-nums text-ink">
                       {formatDecimal(ln.credit)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums text-ink-muted">
+                      {formatDecimal(ln.base_debit)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums text-ink-muted">
+                      {formatDecimal(ln.base_credit)}
                     </td>
                   </tr>
                 ))}

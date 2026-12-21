@@ -467,7 +467,7 @@ export function App() {
 
       // Inventory
       case 'inventory/stock':
-        return <StockPage permissions={permissions} />;
+        return <StockPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
       case 'inventory/products':
         return <ProductsPage permissions={permissions} />;
       case 'inventory/warehouses':

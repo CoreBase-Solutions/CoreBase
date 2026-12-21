@@ -49,6 +49,7 @@ async def create_invoice_from_sales_order(
         idempotency_key=f"so:{order.id}",
         lines=[
             InvoiceLineInput(
+                product_id=ln.product_id,
                 item_code=ln.item_code,
                 description=ln.description,
                 unit=ln.unit,

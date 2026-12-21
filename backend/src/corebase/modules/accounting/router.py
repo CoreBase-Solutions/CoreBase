@@ -1,4 +1,4 @@
-"""Accounting Core FastAPI routes."""
+"""Accounting Core FastAPI routes (CoA, Cost Centers, Auto-GL Defaults, IAS 21 & Close)."""
 
 from __future__ import annotations
 
@@ -12,18 +12,27 @@ from corebase.core.db import get_db
 from corebase.core.policy import Actor
 from corebase.core.router import get_current_actor
 from corebase.core.schemas import PaginatedResponse
-from corebase.modules.accounting import service
+from corebase.modules.accounting import closing_service, service
 from corebase.modules.accounting.models import JournalEntry, JournalLine
 from corebase.modules.accounting.schemas import (
     AccountActivityRow,
     AccountCreate,
     AccountOut,
+    CloseFiscalYearRequest,
+    CompanyAccountingDefaultsOut,
+    CompanyAccountingDefaultsUpdate,
+    CostCenterCreate,
+    CostCenterOut,
     FinancialStatementsOut,
     FiscalPeriodCreate,
     FiscalPeriodOut,
+    FxRateOut,
+    FxRateUpsert,
+    FxRevaluationRequest,
     JournalCreate,
     JournalEntryCreate,
     JournalEntryOut,
+    JournalEntryUpdate,
     JournalLineOut,
     JournalOut,
     JournalReverseRequest,
@@ -56,6 +65,75 @@ async def accounts_create(
     session: AsyncSession = Depends(get_db),
 ) -> AccountOut:
     return AccountOut.model_validate(await service.create_account(session, actor, body))
+
+
+@accounting_router.get("/cost-centers", response_model=list[CostCenterOut])
+async def cost_centers_list(
+    company_id: UUID | None = None,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> list[CostCenterOut]:
+    rows = await service.list_cost_centers(session, actor, company_id=company_id)
+    return [CostCenterOut.model_validate(r) for r in rows]
+
+
+@accounting_router.post(
+    "/cost-centers", response_model=CostCenterOut, status_code=status.HTTP_201_CREATED
+)
+async def cost_centers_create(
+    body: CostCenterCreate,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> CostCenterOut:
+    return CostCenterOut.model_validate(await service.create_cost_center(session, actor, body))
+
+
+@accounting_router.get("/defaults", response_model=CompanyAccountingDefaultsOut | None)
+async def defaults_get(
+    company_id: UUID,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> CompanyAccountingDefaultsOut | None:
+    row = await closing_service.get_defaults(session, actor, company_id)
+    return CompanyAccountingDefaultsOut.model_validate(row) if row is not None else None
+
+
+@accounting_router.put("/defaults", response_model=CompanyAccountingDefaultsOut)
+async def defaults_upsert(
+    body: CompanyAccountingDefaultsUpdate,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> CompanyAccountingDefaultsOut:
+    row = await closing_service.upsert_defaults(session, actor, body)
+    return CompanyAccountingDefaultsOut.model_validate(row)
+
+
+@accounting_router.post("/defaults/auto-configure", response_model=CompanyAccountingDefaultsOut)
+async def defaults_auto_configure(
+    company_id: UUID,
+    auto_post_enabled: bool = True,
+    auto_post_mode: str = "draft",
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> CompanyAccountingDefaultsOut:
+    row = await closing_service.auto_configure_defaults(
+        session,
+        actor,
+        company_id,
+        auto_post_enabled=auto_post_enabled,
+        auto_post_mode=auto_post_mode,
+    )
+    return CompanyAccountingDefaultsOut.model_validate(row)
+
+
+@accounting_router.put("/fx-rates", response_model=FxRateOut)
+async def fx_rates_upsert(
+    body: FxRateUpsert,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> FxRateOut:
+    row = await closing_service.upsert_fx_rate(session, actor, body)
+    return FxRateOut.model_validate(row)
 
 
 @accounting_router.get(
@@ -154,6 +232,16 @@ async def entries_list(
     )
 
 
+@accounting_router.get("/entries/{entry_id}", response_model=JournalEntryOut)
+async def entries_get(
+    entry_id: UUID,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> JournalEntryOut:
+    e, lines = await service.get_entry(session, actor, entry_id)
+    return _entry_out(e, lines)
+
+
 @accounting_router.post(
     "/entries", response_model=JournalEntryOut, status_code=status.HTTP_201_CREATED
 )
@@ -164,6 +252,26 @@ async def entries_create(
 ) -> JournalEntryOut:
     e, lines = await service.create_draft_entry(session, actor, body)
     return _entry_out(e, lines)
+
+
+@accounting_router.patch("/entries/{entry_id}", response_model=JournalEntryOut)
+async def entries_update(
+    entry_id: UUID,
+    body: JournalEntryUpdate,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> JournalEntryOut:
+    e, lines = await service.update_draft_entry(session, actor, entry_id, body)
+    return _entry_out(e, lines)
+
+
+@accounting_router.delete("/entries/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def entries_delete(
+    entry_id: UUID,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> None:
+    await service.delete_draft_entry(session, actor, entry_id)
 
 
 @accounting_router.post("/entries/{entry_id}/post", response_model=JournalEntryOut)
@@ -193,14 +301,45 @@ async def entries_reverse(
     return _entry_out(e, lines)
 
 
+@accounting_router.post(
+    "/fx-revaluation",
+    response_model=JournalEntryOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def fx_revaluation_run(
+    body: FxRevaluationRequest,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> JournalEntryOut:
+    e, lines = await closing_service.run_fx_revaluation(session, actor, body)
+    return _entry_out(e, lines)
+
+
+@accounting_router.post(
+    "/close-fiscal-year",
+    response_model=JournalEntryOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def fiscal_year_close(
+    body: CloseFiscalYearRequest,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> JournalEntryOut:
+    e, lines = await closing_service.close_fiscal_year(session, actor, body)
+    return _entry_out(e, lines)
+
+
 @accounting_router.get("/trial-balance", response_model=TrialBalanceOut)
 async def get_trial_balance(
     company_id: UUID,
     as_of: date | None = None,
+    currency: str | None = None,
     actor: Actor = Depends(get_current_actor),
     session: AsyncSession = Depends(get_db),
 ) -> TrialBalanceOut:
-    return await service.trial_balance(session, actor, company_id=company_id, as_of=as_of)
+    return await service.trial_balance(
+        session, actor, company_id=company_id, as_of=as_of, currency=currency
+    )
 
 
 @accounting_router.get("/financial-statements", response_model=FinancialStatementsOut)

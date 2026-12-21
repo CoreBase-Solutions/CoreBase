@@ -14,7 +14,10 @@ from corebase.core.schemas import PaginatedResponse
 from corebase.modules.inventory import service
 from corebase.modules.inventory.models import StockDocument, StockLedgerEntry
 from corebase.modules.inventory.schemas import (
+    InventoryValuationOut,
     LedgerEntryOut,
+    ProductCategoryCreate,
+    ProductCategoryOut,
     ProductCreate,
     ProductOut,
     ProductUpdate,
@@ -35,6 +38,26 @@ def _doc_out(doc: StockDocument, entries: list[StockLedgerEntry]) -> StockDocume
     out = StockDocumentOut.model_validate(doc)
     out.entries = [LedgerEntryOut.model_validate(e) for e in entries]
     return out
+
+
+@inventory_router.get("/categories", response_model=list[ProductCategoryOut])
+async def categories_list(
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> list[ProductCategoryOut]:
+    rows = await service.list_categories(session, actor)
+    return [ProductCategoryOut.model_validate(r) for r in rows]
+
+
+@inventory_router.post(
+    "/categories", response_model=ProductCategoryOut, status_code=status.HTTP_201_CREATED
+)
+async def categories_create(
+    body: ProductCategoryCreate,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> ProductCategoryOut:
+    return ProductCategoryOut.model_validate(await service.create_category(session, actor, body))
 
 
 @inventory_router.get("/products", response_model=PaginatedResponse[ProductOut])
@@ -124,6 +147,18 @@ async def balances_list(
         offset=offset,
     )
     return PaginatedResponse(items=rows, total=total, limit=limit, offset=offset)
+
+
+@inventory_router.get("/valuation", response_model=InventoryValuationOut)
+async def get_inventory_valuation(
+    company_id: UUID,
+    warehouse_id: UUID | None = None,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> InventoryValuationOut:
+    return await service.inventory_valuation(
+        session, actor, company_id=company_id, warehouse_id=warehouse_id
+    )
 
 
 @inventory_router.get("/ledger", response_model=PaginatedResponse[LedgerEntryOut])

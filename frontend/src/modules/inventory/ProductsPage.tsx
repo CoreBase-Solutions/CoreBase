@@ -15,10 +15,20 @@ import {
   PageHeader,
   Pagination,
   QueryError,
+  Select,
 } from '../../components/ui';
 import { useT } from '../../i18n';
 
 const PAGE_SIZE = 25;
+
+type ProductType = 'storable' | 'service' | 'consumable';
+type ValuationMethod = 'avco' | 'fifo';
+
+const PRODUCT_TYPE_LABELS: Record<string, string> = {
+  storable: 'Storable',
+  service: 'Service',
+  consumable: 'Consumable',
+};
 
 export function ProductsPage({ permissions }: { permissions: string[] }) {
   const { t } = useT();
@@ -33,6 +43,9 @@ export function ProductsPage({ permissions }: { permissions: string[] }) {
   const [sku, setSku] = useState('');
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('EA');
+  const [productType, setProductType] = useState<ProductType>('storable');
+  const [valuationMethod, setValuationMethod] = useState<ValuationMethod>('avco');
+  const [barcode, setBarcode] = useState('');
 
   const productsQ = useQuery({
     queryKey: ['inventory', 'products', search, offset],
@@ -48,7 +61,14 @@ export function ProductsPage({ permissions }: { permissions: string[] }) {
   const createProduct = useMutation({
     mutationFn: async () => {
       const { data, error: err } = await api.POST('/api/v1/inventory/products', {
-        body: { sku: sku.trim(), name: name.trim(), unit: unit.trim() || 'EA' },
+        body: {
+          sku: sku.trim(),
+          name: name.trim(),
+          unit: unit.trim() || 'EA',
+          product_type: productType,
+          valuation_method: valuationMethod,
+          barcode: barcode.trim() || null,
+        },
       });
       if (err) throw err;
       return data;
@@ -77,11 +97,14 @@ export function ProductsPage({ permissions }: { permissions: string[] }) {
                 setSku('');
                 setName('');
                 setUnit('EA');
+                setProductType('storable');
+                setValuationMethod('avco');
+                setBarcode('');
                 setModalOpen(true);
               }}
             >
               <IconPlus size={16} />
-              New Product
+              {t('New Product')}
             </Button>
           )
         }
@@ -123,7 +146,10 @@ export function ProductsPage({ permissions }: { permissions: string[] }) {
                 <tr className="border-b border-border bg-surface-subtle text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   <th className="px-5 py-2.5">SKU</th>
                   <th className="px-4 py-2.5">{t('Name')}</th>
-                  <th className="px-4 py-2.5">Unit</th>
+                  <th className="px-4 py-2.5">{t('Type')}</th>
+                  <th className="px-4 py-2.5">{t('Valuation Method')}</th>
+                  <th className="px-4 py-2.5">{t('Barcode')}</th>
+                  <th className="px-4 py-2.5">{t('Unit')}</th>
                   <th className="px-4 py-2.5">{t('Status')}</th>
                 </tr>
               </thead>
@@ -132,6 +158,17 @@ export function ProductsPage({ permissions }: { permissions: string[] }) {
                   <tr key={p.id} className="hover:bg-surface-subtle/60">
                     <td className="px-5 py-3 font-mono text-xs text-ink">{p.sku}</td>
                     <td className="px-4 py-3 font-medium text-ink">{p.name}</td>
+                    <td className="px-4 py-3">
+                      <Badge tone={p.product_type === 'storable' ? 'primary' : 'neutral'}>
+                        {t(PRODUCT_TYPE_LABELS[p.product_type] ?? p.product_type)}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge tone="neutral">{p.valuation_method.toUpperCase()}</Badge>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-ink-muted">
+                      {p.barcode ?? '—'}
+                    </td>
                     <td className="px-4 py-3 text-ink-muted">{p.unit}</td>
                     <td className="px-4 py-3">
                       <Badge tone={p.is_active ? 'success' : 'neutral'}>
@@ -155,7 +192,7 @@ export function ProductsPage({ permissions }: { permissions: string[] }) {
         />
       </Card>
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="New Product">
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={t('New Product')}>
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
@@ -169,12 +206,40 @@ export function ProductsPage({ permissions }: { permissions: string[] }) {
             <Field label="SKU" required>
               <Input required placeholder="LAP-01" value={sku} onChange={(e) => setSku(e.target.value)} />
             </Field>
-            <Field label="Unit" required>
+            <Field label={t('Unit')} required>
               <Input required placeholder="EA" value={unit} onChange={(e) => setUnit(e.target.value)} />
             </Field>
           </div>
           <Field label={t('Name')} required>
             <Input required value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t('Product Type')} required>
+              <Select
+                value={productType}
+                onChange={(e) => setProductType(e.target.value as ProductType)}
+              >
+                <option value="storable">{t('Storable')}</option>
+                <option value="service">{t('Service')}</option>
+                <option value="consumable">{t('Consumable')}</option>
+              </Select>
+            </Field>
+            <Field label={t('Valuation Method')} required>
+              <Select
+                value={valuationMethod}
+                onChange={(e) => setValuationMethod(e.target.value as ValuationMethod)}
+              >
+                <option value="avco">AVCO</option>
+                <option value="fifo">FIFO</option>
+              </Select>
+            </Field>
+          </div>
+          <Field label={t('Barcode')}>
+            <Input
+              placeholder="4760000000001"
+              value={barcode}
+              onChange={(e) => setBarcode(e.target.value)}
+            />
           </Field>
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <Button onClick={() => setModalOpen(false)}>{t('Cancel')}</Button>

@@ -584,11 +584,31 @@ export interface paths {
         };
         /**
          * Get Az Cbar Fx Rates
-         * @description Fetch official daily exchange rates from Central Bank of Azerbaijan (cbar.az).
+         * @description Fetch official daily CBAR exchange rates (persists to DB & falls back to last stored day).
          */
         get: operations["get_az_cbar_fx_rates_api_v1_localization_AZ_fx_rates_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/AZ/fx-rates/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Az Cbar Fx Rates
+         * @description Explicitly sync and persist CBAR official daily exchange rates into ``cbar_rates``.
+         */
+        post: operations["sync_az_cbar_fx_rates_api_v1_localization_AZ_fx_rates_sync_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1049,6 +1069,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Categories List */
+        get: operations["categories_list_api_v1_inventory_categories_get"];
+        put?: never;
+        /** Categories Create */
+        post: operations["categories_create_api_v1_inventory_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/products": {
         parameters: {
             query?: never;
@@ -1111,6 +1149,23 @@ export interface paths {
         };
         /** Balances List */
         get: operations["balances_list_api_v1_inventory_balances_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Inventory Valuation */
+        get: operations["get_inventory_valuation_api_v1_inventory_valuation_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1498,6 +1553,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounting/cost-centers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cost Centers List */
+        get: operations["cost_centers_list_api_v1_accounting_cost_centers_get"];
+        put?: never;
+        /** Cost Centers Create */
+        post: operations["cost_centers_create_api_v1_accounting_cost_centers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Defaults Get */
+        get: operations["defaults_get_api_v1_accounting_defaults_get"];
+        /** Defaults Upsert */
+        put: operations["defaults_upsert_api_v1_accounting_defaults_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/defaults/auto-configure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Defaults Auto Configure */
+        post: operations["defaults_auto_configure_api_v1_accounting_defaults_auto_configure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/fx-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Fx Rates Upsert */
+        put: operations["fx_rates_upsert_api_v1_accounting_fx_rates_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounting/accounts/{account_id}/activity": {
         parameters: {
             query?: never;
@@ -1586,6 +1711,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounting/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Entries Get */
+        get: operations["entries_get_api_v1_accounting_entries__entry_id__get"];
+        put?: never;
+        post?: never;
+        /** Entries Delete */
+        delete: operations["entries_delete_api_v1_accounting_entries__entry_id__delete"];
+        options?: never;
+        head?: never;
+        /** Entries Update */
+        patch: operations["entries_update_api_v1_accounting_entries__entry_id__patch"];
+        trace?: never;
+    };
     "/api/v1/accounting/entries/{entry_id}/post": {
         parameters: {
             query?: never;
@@ -1614,6 +1758,40 @@ export interface paths {
         put?: never;
         /** Entries Reverse */
         post: operations["entries_reverse_api_v1_accounting_entries__entry_id__reverse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/fx-revaluation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fx Revaluation Run */
+        post: operations["fx_revaluation_run_api_v1_accounting_fx_revaluation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/close-fiscal-year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fiscal Year Close */
+        post: operations["fiscal_year_close_api_v1_accounting_close_fiscal_year_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2251,12 +2429,20 @@ export interface components {
             entry_date: string;
             /** Reference */
             reference: string | null;
+            /** Currency */
+            currency: string;
+            /** Fx Rate */
+            fx_rate: string;
             /** Description */
             description: string;
             /** Debit */
             debit: string;
             /** Credit */
             credit: string;
+            /** Base Debit */
+            base_debit: string;
+            /** Base Credit */
+            base_credit: string;
         };
         /** AccountCreate */
         AccountCreate: {
@@ -2833,6 +3019,37 @@ export interface components {
             /** Rates */
             rates: components["schemas"]["FxRateRow"][];
         };
+        /** CloseFiscalYearRequest */
+        CloseFiscalYearRequest: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Journal Id
+             * Format: uuid
+             */
+            journal_id: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Closing Date */
+            closing_date?: string | null;
+            /** Income Summary Account Id */
+            income_summary_account_id?: string | null;
+            /** Retained Earnings Account Id */
+            retained_earnings_account_id?: string | null;
+            /** Memo */
+            memo?: string | null;
+        };
         /** CoATemplateRowOut */
         CoATemplateRowOut: {
             /** Code */
@@ -2919,6 +3136,111 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** CompanyAccountingDefaultsOut */
+        CompanyAccountingDefaultsOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Auto Post Enabled */
+            auto_post_enabled: boolean;
+            /** Auto Post Mode */
+            auto_post_mode: string;
+            /** Default Journal Id */
+            default_journal_id: string | null;
+            /** Ar Account Id */
+            ar_account_id: string | null;
+            /** Ap Account Id */
+            ap_account_id: string | null;
+            /** Output Vat Account Id */
+            output_vat_account_id: string | null;
+            /** Input Vat Account Id */
+            input_vat_account_id: string | null;
+            /** Vat Deposit Account Id */
+            vat_deposit_account_id: string | null;
+            /** Cash Account Id */
+            cash_account_id: string | null;
+            /** Bank Account Id */
+            bank_account_id: string | null;
+            /** Inventory Account Id */
+            inventory_account_id: string | null;
+            /** Cogs Account Id */
+            cogs_account_id: string | null;
+            /** Revenue Account Id */
+            revenue_account_id: string | null;
+            /** Expense Account Id */
+            expense_account_id: string | null;
+            /** Fx Gain Account Id */
+            fx_gain_account_id: string | null;
+            /** Fx Loss Account Id */
+            fx_loss_account_id: string | null;
+            /** Income Summary Account Id */
+            income_summary_account_id: string | null;
+            /** Retained Earnings Account Id */
+            retained_earnings_account_id: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CompanyAccountingDefaultsUpdate */
+        CompanyAccountingDefaultsUpdate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Auto Post Enabled
+             * @default false
+             */
+            auto_post_enabled: boolean;
+            /**
+             * Auto Post Mode
+             * @default draft
+             * @enum {string}
+             */
+            auto_post_mode: "draft" | "posted";
+            /** Default Journal Id */
+            default_journal_id?: string | null;
+            /** Ar Account Id */
+            ar_account_id?: string | null;
+            /** Ap Account Id */
+            ap_account_id?: string | null;
+            /** Output Vat Account Id */
+            output_vat_account_id?: string | null;
+            /** Input Vat Account Id */
+            input_vat_account_id?: string | null;
+            /** Vat Deposit Account Id */
+            vat_deposit_account_id?: string | null;
+            /** Cash Account Id */
+            cash_account_id?: string | null;
+            /** Bank Account Id */
+            bank_account_id?: string | null;
+            /** Inventory Account Id */
+            inventory_account_id?: string | null;
+            /** Cogs Account Id */
+            cogs_account_id?: string | null;
+            /** Revenue Account Id */
+            revenue_account_id?: string | null;
+            /** Expense Account Id */
+            expense_account_id?: string | null;
+            /** Fx Gain Account Id */
+            fx_gain_account_id?: string | null;
+            /** Fx Loss Account Id */
+            fx_loss_account_id?: string | null;
+            /** Income Summary Account Id */
+            income_summary_account_id?: string | null;
+            /** Retained Earnings Account Id */
+            retained_earnings_account_id?: string | null;
         };
         /** CompanyCreate */
         CompanyCreate: {
@@ -3022,6 +3344,42 @@ export interface components {
             require_four_eyes?: boolean | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** CostCenterCreate */
+        CostCenterCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** CostCenterOut */
+        CostCenterOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** CourseCreate */
         CourseCreate: {
@@ -3355,6 +3713,22 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** FxRateOut */
+        FxRateOut: {
+            /**
+             * Rate Date
+             * Format: date
+             */
+            rate_date: string;
+            /** Currency Code */
+            currency_code: string;
+            /** Nominal */
+            nominal: number;
+            /** Value Azn */
+            value_azn: string;
+            /** Rate Per Unit */
+            rate_per_unit: string;
+        };
         /** FxRateRow */
         FxRateRow: {
             /** Code */
@@ -3367,6 +3741,47 @@ export interface components {
             value_azn: string;
             /** Rate Per Unit */
             rate_per_unit: string;
+        };
+        /** FxRateUpsert */
+        FxRateUpsert: {
+            /**
+             * Rate Date
+             * Format: date
+             */
+            rate_date: string;
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Nominal
+             * @default 1
+             */
+            nominal: number;
+            /** Value Azn */
+            value_azn: string;
+        };
+        /** FxRevaluationRequest */
+        FxRevaluationRequest: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Journal Id
+             * Format: uuid
+             */
+            journal_id: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Fx Gain Account Id */
+            fx_gain_account_id?: string | null;
+            /** Fx Loss Account Id */
+            fx_loss_account_id?: string | null;
+            /** Memo */
+            memo?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3428,6 +3843,53 @@ export interface components {
             total_expense: string;
             /** Net Income */
             net_income: string;
+        };
+        /** InventoryValuationOut */
+        InventoryValuationOut: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Currency */
+            currency: string;
+            /** Total Quantity */
+            total_quantity: string;
+            /** Total Value */
+            total_value: string;
+            /** Rows */
+            rows: components["schemas"]["InventoryValuationRow"][];
+        };
+        /** InventoryValuationRow */
+        InventoryValuationRow: {
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Warehouse Code */
+            warehouse_code: string;
+            /** Warehouse Name */
+            warehouse_name: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Sku */
+            sku: string;
+            /** Product Name */
+            product_name: string;
+            /** Unit */
+            unit: string;
+            /** Valuation Method */
+            valuation_method: string;
+            /** Quantity On Hand */
+            quantity_on_hand: string;
+            /** Avg Unit Cost */
+            avg_unit_cost: string;
+            /** Total Value */
+            total_value: string;
         };
         /** InvoiceCreate */
         InvoiceCreate: {
@@ -3496,6 +3958,8 @@ export interface components {
         };
         /** InvoiceLineInput */
         InvoiceLineInput: {
+            /** Product Id */
+            product_id?: string | null;
             /** Item Code */
             item_code?: string | null;
             /** Description */
@@ -3524,6 +3988,8 @@ export interface components {
             id: string;
             /** Line No */
             line_no: number;
+            /** Product Id */
+            product_id?: string | null;
             /** Item Code */
             item_code: string | null;
             /** Description */
@@ -3667,6 +4133,8 @@ export interface components {
              * @default AZN
              */
             currency: string;
+            /** Fx Rate */
+            fx_rate?: string | null;
             /** Lines */
             lines: components["schemas"]["JournalLineInput"][];
             /** Idempotency Key */
@@ -3702,12 +4170,20 @@ export interface components {
             memo: string | null;
             /** Currency */
             currency: string;
+            /** Fx Rate */
+            fx_rate: string;
+            /** Base Currency */
+            base_currency: string;
             /** Status */
             status: string;
             /** Total Debit */
             total_debit: string;
             /** Total Credit */
             total_credit: string;
+            /** Total Base Debit */
+            total_base_debit: string;
+            /** Total Base Credit */
+            total_base_credit: string;
             /**
              * Created By
              * Format: uuid
@@ -3727,6 +4203,21 @@ export interface components {
             /** Lines */
             lines?: components["schemas"]["JournalLineOut"][];
         };
+        /** JournalEntryUpdate */
+        JournalEntryUpdate: {
+            /** Entry Date */
+            entry_date?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Memo */
+            memo?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Fx Rate */
+            fx_rate?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["JournalLineInput"][] | null;
+        };
         /** JournalLineInput */
         JournalLineInput: {
             /**
@@ -3734,6 +4225,10 @@ export interface components {
              * Format: uuid
              */
             account_id: string;
+            /** Party Id */
+            party_id?: string | null;
+            /** Cost Center Id */
+            cost_center_id?: string | null;
             /**
              * Description
              * @default
@@ -3764,12 +4259,20 @@ export interface components {
              * Format: uuid
              */
             account_id: string;
+            /** Party Id */
+            party_id?: string | null;
+            /** Cost Center Id */
+            cost_center_id?: string | null;
             /** Description */
             description: string;
             /** Debit */
             debit: string;
             /** Credit */
             credit: string;
+            /** Base Debit */
+            base_debit: string;
+            /** Base Credit */
+            base_credit: string;
         };
         /** JournalOut */
         JournalOut: {
@@ -3830,6 +4333,12 @@ export interface components {
             quantity_delta: string;
             /** Balance After */
             balance_after: string;
+            /** Unit Cost */
+            unit_cost: string;
+            /** Total Cost */
+            total_cost: string;
+            /** Balance Value After */
+            balance_value_after: string;
             /**
              * Created At
              * Format: date-time
@@ -4540,6 +5049,36 @@ export interface components {
              */
             created_at: string;
         };
+        /** ProductCategoryCreate */
+        ProductCategoryCreate: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id?: string | null;
+        };
+        /** ProductCategoryOut */
+        ProductCategoryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** ProductCreate */
         ProductCreate: {
             /** Sku */
@@ -4551,6 +5090,28 @@ export interface components {
              * @default EA
              */
             unit: string;
+            /**
+             * Product Type
+             * @default storable
+             * @enum {string}
+             */
+            product_type: "storable" | "service" | "consumable";
+            /** Category Id */
+            category_id?: string | null;
+            /** Barcode */
+            barcode?: string | null;
+            /**
+             * Valuation Method
+             * @default avco
+             * @enum {string}
+             */
+            valuation_method: "avco" | "fifo";
+            /** Income Account Id */
+            income_account_id?: string | null;
+            /** Expense Account Id */
+            expense_account_id?: string | null;
+            /** Inventory Account Id */
+            inventory_account_id?: string | null;
         };
         /** ProductOut */
         ProductOut: {
@@ -4565,6 +5126,20 @@ export interface components {
             name: string;
             /** Unit */
             unit: string;
+            /** Product Type */
+            product_type: string;
+            /** Category Id */
+            category_id: string | null;
+            /** Barcode */
+            barcode: string | null;
+            /** Valuation Method */
+            valuation_method: string;
+            /** Income Account Id */
+            income_account_id: string | null;
+            /** Expense Account Id */
+            expense_account_id: string | null;
+            /** Inventory Account Id */
+            inventory_account_id: string | null;
             /** Is Active */
             is_active: boolean;
             /** Version */
@@ -4581,6 +5156,20 @@ export interface components {
             version: number;
             /** Name */
             name?: string | null;
+            /** Product Type */
+            product_type?: ("storable" | "service" | "consumable") | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Barcode */
+            barcode?: string | null;
+            /** Valuation Method */
+            valuation_method?: ("avco" | "fifo") | null;
+            /** Income Account Id */
+            income_account_id?: string | null;
+            /** Expense Account Id */
+            expense_account_id?: string | null;
+            /** Inventory Account Id */
+            inventory_account_id?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -4703,6 +5292,8 @@ export interface components {
         };
         /** PurchaseLineInput */
         PurchaseLineInput: {
+            /** Product Id */
+            product_id?: string | null;
             /** Item Code */
             item_code?: string | null;
             /** Description */
@@ -4731,6 +5322,8 @@ export interface components {
             id: string;
             /** Line No */
             line_no: number;
+            /** Product Id */
+            product_id?: string | null;
             /** Item Code */
             item_code: string | null;
             /** Description */
@@ -5017,6 +5610,8 @@ export interface components {
         };
         /** SalesLineInput */
         SalesLineInput: {
+            /** Product Id */
+            product_id?: string | null;
             /** Item Code */
             item_code?: string | null;
             /** Description */
@@ -5045,6 +5640,8 @@ export interface components {
             id: string;
             /** Line No */
             line_no: number;
+            /** Product Id */
+            product_id?: string | null;
             /** Item Code */
             item_code: string | null;
             /** Description */
@@ -5109,8 +5706,17 @@ export interface components {
             product_name: string;
             /** Unit */
             unit: string;
+            /**
+             * Valuation Method
+             * @default avco
+             */
+            valuation_method: string;
             /** Quantity On Hand */
             quantity_on_hand: string | null;
+            /** Avg Unit Cost */
+            avg_unit_cost?: string | null;
+            /** Total Value */
+            total_value?: string | null;
             /** Movement Count */
             movement_count: number;
             /** Min Quantity */
@@ -5139,6 +5745,8 @@ export interface components {
             expected_movement_count: number;
             /** Reason */
             reason: string;
+            /** Unit Cost */
+            unit_cost?: string | null;
             /** Idempotency Key */
             idempotency_key?: string | null;
         };
@@ -5181,6 +5789,8 @@ export interface components {
             product_id: string;
             /** Quantity */
             quantity: string;
+            /** Unit Cost */
+            unit_cost?: string | null;
         };
         /** StockMoveRequest */
         StockMoveRequest: {
@@ -7216,6 +7826,37 @@ export interface operations {
             };
         };
     };
+    sync_az_cbar_fx_rates_api_v1_localization_AZ_fx_rates_sync_post: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CbarRatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     deals_list_api_v1_crm_deals_get: {
         parameters: {
             query?: {
@@ -8373,6 +9014,59 @@ export interface operations {
             };
         };
     };
+    categories_list_api_v1_inventory_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategoryOut"][];
+                };
+            };
+        };
+    };
+    categories_create_api_v1_inventory_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCategoryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     products_list_api_v1_inventory_products_get: {
         parameters: {
             query?: {
@@ -8562,6 +9256,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedResponse_StockBalanceOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_inventory_valuation_api_v1_inventory_valuation_get: {
+        parameters: {
+            query: {
+                company_id: string;
+                warehouse_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryValuationOut"];
                 };
             };
             /** @description Validation Error */
@@ -9463,6 +10189,200 @@ export interface operations {
             };
         };
     };
+    cost_centers_list_api_v1_accounting_cost_centers_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCenterOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cost_centers_create_api_v1_accounting_cost_centers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostCenterCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCenterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    defaults_get_api_v1_accounting_defaults_get: {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyAccountingDefaultsOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    defaults_upsert_api_v1_accounting_defaults_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyAccountingDefaultsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyAccountingDefaultsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    defaults_auto_configure_api_v1_accounting_defaults_auto_configure_post: {
+        parameters: {
+            query: {
+                company_id: string;
+                auto_post_enabled?: boolean;
+                auto_post_mode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyAccountingDefaultsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fx_rates_upsert_api_v1_accounting_fx_rates_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxRateUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     account_activity_list_api_v1_accounting_accounts__account_id__activity_get: {
         parameters: {
             query?: {
@@ -9726,6 +10646,101 @@ export interface operations {
             };
         };
     };
+    entries_get_api_v1_accounting_entries__entry_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entries_delete_api_v1_accounting_entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entries_update_api_v1_accounting_entries__entry_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JournalEntryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     entries_post_api_v1_accounting_entries__entry_id__post_post: {
         parameters: {
             query?: never;
@@ -9792,11 +10807,78 @@ export interface operations {
             };
         };
     };
+    fx_revaluation_run_api_v1_accounting_fx_revaluation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxRevaluationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fiscal_year_close_api_v1_accounting_close_fiscal_year_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseFiscalYearRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_trial_balance_api_v1_accounting_trial_balance_get: {
         parameters: {
             query: {
                 company_id: string;
                 as_of?: string | null;
+                currency?: string | null;
             };
             header?: never;
             path?: never;

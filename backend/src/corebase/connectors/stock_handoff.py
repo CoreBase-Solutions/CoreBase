@@ -33,9 +33,11 @@ from corebase.modules.sales import service as sales_service
 
 
 class _OrderLineLike(Protocol):
+    product_id: UUID | None
     item_code: str | None
     unit: str
     quantity: Decimal
+    unit_price: Decimal
 
 
 class WarehouseHandoffRequest(StrictInput):
@@ -49,6 +51,7 @@ async def _match_lines_to_products(
     company_id: UUID,
     warehouse_id: UUID,
     lines: Sequence[_OrderLineLike],
+    include_unit_cost: bool = False,
 ) -> list[StockMoveLineInput]:
     await PolicyService.require(session, actor, "inventory.product.read")
     wh = await session.get(Warehouse, warehouse_id)
@@ -57,22 +60,34 @@ async def _match_lines_to_products(
 
     matched: list[StockMoveLineInput] = []
     for ln in lines:
-        if not ln.item_code or not ln.item_code.strip():
-            raise ValidationError(
-                "Every order line must carry an item_code matching a product SKU."
+        prod: Product | None = None
+        if ln.product_id is not None:
+            prod = await session.get(Product, ln.product_id)
+            if prod is None or not prod.is_active:
+                raise ConflictError(f"Active inventory product not found for id '{ln.product_id}'.")
+        else:
+            if not ln.item_code or not ln.item_code.strip():
+                raise ValidationError(
+                    "Every order line must carry a product_id or an item_code matching a SKU."
+                )
+            sku = ln.item_code.strip().upper()
+            prod = await session.scalar(
+                select(Product).where(Product.sku == sku, Product.is_active.is_(True))
             )
-        sku = ln.item_code.strip().upper()
-        prod = await session.scalar(
-            select(Product).where(Product.sku == sku, Product.is_active.is_(True))
-        )
-        if prod is None:
-            raise ConflictError(f"Active inventory product not found for SKU '{sku}'.")
+            if prod is None:
+                raise ConflictError(f"Active inventory product not found for SKU '{sku}'.")
         if prod.unit.upper() != ln.unit.strip().upper():
             raise ConflictError(
-                f"Unit mismatch for SKU '{sku}': order uses '{ln.unit}', "
+                f"Unit mismatch for SKU '{prod.sku}': order uses '{ln.unit}', "
                 f"inventory uses '{prod.unit}'."
             )
-        matched.append(StockMoveLineInput(product_id=prod.id, quantity=format(ln.quantity, "f")))
+        matched.append(
+            StockMoveLineInput(
+                product_id=prod.id,
+                quantity=format(ln.quantity, "f"),
+                unit_cost=format(ln.unit_price, "f") if include_unit_cost else None,
+            )
+        )
     return matched
 
 
@@ -101,6 +116,7 @@ async def purchase_order_to_inventory_receipt(
         company_id=order.company_id,
         warehouse_id=body.warehouse_id,
         lines=po_lines,
+        include_unit_cost=True,
     )
     req = StockMoveRequest(
         warehouse_id=body.warehouse_id,

@@ -97,25 +97,25 @@ flowchart LR
 
 ## 4. FAZA 1 — Real ERP Bünövrəsi və Frontend Modernizasiyası (Həftə 3–8)
 
-### 4.1 Anbar Maya Dəyəri (Inventory Costing) & Avtomatik Subledger → GL
-- [ ] **Məhsul FK və Növləri:** `Sales*Line`, `InvoiceLine`, `Purchase*Line` cədvəllərinə `product_id` (FK → `inventory_products`) əlavə et; `Product`-a `product_type` (`storable`, `service`, `consumable`), `category_id`, `barcode`, `valuation_method` (`avco` / `fifo`), `income_account_id`, `expense_account_id`, `inventory_account_id` əlavə et.
-- [ ] **Maya Dəyəri Mühərriki (AVCO & FIFO):**
-  - `StockLedgerEntry`-yə `unit_cost`, `total_cost`, `balance_value_after` əlavə et.
+### 4.1 Anbar Maya Dəyəri (Inventory Costing) & Avtomatik Subledger → GL ✅ TAMAMLANIB (2026-12-21, miqrasiya `20261221_0011`)
+- [x] **Məhsul FK və Növləri:** `Sales*Line`, `InvoiceLine`, `Purchase*Line` cədvəllərinə `product_id` (FK → `inventory_products`) əlavə et; `Product`-a `product_type` (`storable`, `service`, `consumable`), `category_id`, `barcode`, `valuation_method` (`avco` / `fifo`), `income_account_id`, `expense_account_id`, `inventory_account_id` əlavə et.
+- [x] **Maya Dəyəri Mühərriki (AVCO & FIFO):**
+  - `StockLedgerEntry`-yə `unit_cost`, `total_cost`, `balance_value_after` əlavə et (`inventory_fifo_layers` cədvəli ilə).
   - Mal qəbulu (`receive`) alış qiyməti ilə orta çəkili dəyəri (`AVCO`) və ya `FIFO` qatını yeniləyir.
   - Mal satışı/çıxışı (`ship`) cari maya dəyəri ilə avtomatik **COGS (`701` Debet / `205` Kredit)** hesablayır.
-  - Yeni hesabat: **Anbar Dəyər Qalığı Hesabatı (Inventory Valuation Report)**.
-- [ ] **Avtomatik Müxabirləşmə (Accounting Posting Engine):**
-  - Şirkət üzrə default hesab xəritəsi (`CompanyAccountingDefaults`: AR `211`, AP `531`, Output VAT `521`, Input VAT `241`, VAT Deposit `226`, Cash `221`, Bank `223`, Inventory `205`, COGS `701`, Revenue `601`, FX Gain `611`, FX Loss `731`).
-  - Faktura rəsmiləşəndə, ödəniş qəbul ediləndə, alış fakturası post olunanda, təchizatçı ödəniləndə və anbar hərəkəti olanda avtomatik balanslaşdırılmış mühasibat yazılışı yaransın.
+  - Yeni hesabat: **Anbar Dəyər Qalığı Hesabatı (`GET /api/v1/inventory/valuation`)**.
+- [x] **Avtomatik Müxabirləşmə (`connectors/auto_gl.py` + `core/hooks.py`):**
+  - Şirkət üzrə default hesab xəritəsi (`CompanyAccountingDefaults` + 1-klik `POST /accounting/defaults/auto-configure`).
+  - Faktura/kredit nota rəsmiləşəndə, ödəniş qəbul ediləndə, alış fakturası post olunanda, təchizatçı ödəniləndə və anbar hərəkəti olanda avtomatik balanslaşdırılmış mühasibat yazılışı yaranır (`draft` və ya `posted`).
 
-### 4.2 Tam Multivalyuta Mühasibatlığı (IAS 21) & Maliyyə Hesabatları
-- [ ] `JournalEntry` & `JournalLine`: `currency`, `fx_rate`, `base_debit`, `base_credit` (şirkətin funksional valyutasında — `AZN`).
-- [ ] `cbar_rates` cədvəli: Hər gün avtomatik Mərkəzi Bank məzənnəsini bazaya yazan cron/worker job (həftəsonu/bayramlarda son iş gününün məzənnəsini götürür).
-- [ ] **Realized FX Gain/Loss:** USD fakturanı AZN bank hesabından (və ya fərqli günün məzənnəsi ilə) ödəyəndə avtomatik məzənnə fərqi (`611`/`731`) yazılışı.
-- [ ] **Unrealized FX Revaluation:** Ay/il sonu valyuta qalıqlarının (bank, debitor, kreditor) yenidənqiymətləndirmə aləti.
-- [ ] `Trial Balance`, `Balance Sheet`, `Income Statement`: Artıq `base_debit`/`base_credit` üzərindən **bütün valyutaları AZN ekvivalentində** göstərir! `Account Activity` valyuta sütunu + əməliyyat məbləği + AZN ekvivalenti göstərir.
-- [ ] `JournalLine`-a `party_id` (analitika) və `cost_center_id` əlavə et; Draft yazılışları redaktə/silmək üçün `GET/PATCH/DELETE /entries/{id}` əlavə et.
-- [ ] **İl Sonu Bağlanması:** `close_fiscal_year` bütün `6xx`/`7xx` hesabları `801` → `341` (Bölüşdürülməmiş mənfəət) hesabına bağlayan rəsmi yazılış yaradır; `close_period` açıq draft-lar varsa xəbərdarlıq/blok edir.
+### 4.2 Tam Multivalyuta Mühasibatlığı (IAS 21) & Maliyyə Hesabatları ✅ TAMAMLANIB (2026-12-21, miqrasiya `20261221_0011`)
+- [x] `JournalEntry` & `JournalLine`: `currency`, `fx_rate`, `base_currency`, `base_debit`, `base_credit` (şirkətin funksional valyutasında — `AZN`).
+- [x] `cbar_rates` cədvəli: CBAR məzənnələrini bazaya yazan persist/sync endpoint-i + manual rate upsert + həftəsonu/bayramlarda son iş günü fallback-i.
+- [x] **Realized FX Gain/Loss:** Xarici valyuta fakturasını/alış fakturasını fərqli məzənnə ilə ödəyəndə avtomatik məzənnə fərqi (`611`/`731`) yazılışı.
+- [x] **Unrealized FX Revaluation:** `POST /api/v1/accounting/fx-revaluation` ilə xarici valyuta qalıqlarının IAS 21 yenidənqiymətləndirmə yazılışı.
+- [x] `Trial Balance`, `Balance Sheet`, `Income Statement`: Artıq `base_debit`/`base_credit` üzərindən **bütün valyutaları AZN ekvivalentində** göstərir; `Account Activity` valyuta + məzənnə + əməliyyat məbləği + AZN ekvivalenti göstərir.
+- [x] `JournalLine`-a `party_id` (analitika) və `cost_center_id` (`acct_cost_centers`) əlavə edildi; Draft yazılışları redaktə/silmək üçün `GET/PATCH/DELETE /entries/{id}` əlavə edildi.
+- [x] **İl Sonu Bağlanması:** `POST /api/v1/accounting/close-fiscal-year` bütün `6xx`/`7xx` hesabları `801` → `341` hesabına bağlayan rəsmi yazılış yaradır; `close_period` açıq draft-lar varsa `409` ilə blok edir.
 
 ### 4.3 Enterprise Core İmkanları & Plugin SDK v1
 - [ ] **`education/` Modulunun Çıxarılması:** Rəsmi **CoreBase Plugin Interface** (`register_module()`, migrations namespace, permissions, routes, frontend lazy manifest) yarat və `education/` modulunu ayrıca `corebase-plugin-education` paket/repo-suna köçür.

@@ -75,12 +75,14 @@ def _mount_business_modules(app: FastAPI) -> None:
 
     if "accounting" in enabled:
         from corebase.connectors.accounting_drafts import accounting_localization_router
+        from corebase.connectors.auto_gl import register_auto_gl_hooks
         from corebase.connectors.exports import accounting_exports_router
         from corebase.modules.accounting.router import accounting_router
 
         app.include_router(accounting_router)
         app.include_router(accounting_localization_router)
         app.include_router(accounting_exports_router)
+        register_auto_gl_hooks()
 
     if "education" in enabled:
         from corebase.connectors.education_invoicing import education_exports_router
@@ -239,6 +241,9 @@ def create_app() -> FastAPI:
         if not lic.is_valid:
             raise RuntimeError(f"Invalid production license: {lic.reason or lic.mode}")
 
+    from corebase.core.hooks import clear_hooks
+
+    clear_hooks()
     _register_attachment_guards()
 
     is_prod = cfg.env == "production"
