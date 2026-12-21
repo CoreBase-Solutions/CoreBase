@@ -110,7 +110,8 @@ async def test_client_provisioning_cli_bootstraps_clean_az_company(
     periods = (await db_session.scalars(select(FiscalPeriod))).all()
     journals = (await db_session.scalars(select(Journal))).all()
     parties = (await db_session.scalars(select(Party))).all()
-    assert len(accts) == 12
+    assert len(accts) >= 60
+    assert {"101", "111", "211", "601"}.issubset({a.code for a in accts})
     assert len(periods) == 1 and periods[0].code == "FY-2026"
     assert len(journals) == 4
     assert parties == []  # Clean client server has zero fake demo counterparties

@@ -5,6 +5,7 @@ import {
   IconBox,
   IconBriefcase,
   IconBuilding,
+  IconBuildingBank,
   IconBuildingCommunity,
   IconBuildingWarehouse,
   IconCash,
@@ -21,6 +22,7 @@ import {
   IconReceipt,
   IconReceiptTax,
   IconReportAnalytics,
+  IconReportMoney,
   IconScale,
   IconSchool,
   IconSettings,
@@ -139,6 +141,12 @@ const EntriesPage = lazy(() =>
 const AzTaxPage = lazy(() =>
   import('./modules/accounting/AzTaxPage').then((m) => ({ default: m.AzTaxPage })),
 );
+const TreasuryPage = lazy(() =>
+  import('./modules/accounting/TreasuryPage').then((m) => ({ default: m.TreasuryPage })),
+);
+const TaxReportsPage = lazy(() =>
+  import('./modules/accounting/TaxReportsPage').then((m) => ({ default: m.TaxReportsPage })),
+);
 const AccountingSetupPage = lazy(() =>
   import('./modules/accounting/AccountingSetupPage').then((m) => ({
     default: m.AccountingSetupPage,
@@ -160,6 +168,12 @@ const ApplicationsPage = lazy(() =>
 
 function parsePath(): { moduleId: string; tabId: string } {
   const parts = location.pathname.split('/').filter(Boolean);
+  if (parts[0] === 'treasury') {
+    return { moduleId: 'accounting', tabId: 'treasury' };
+  }
+  if (parts[0] === 'tax-reports') {
+    return { moduleId: 'accounting', tabId: 'tax-reports' };
+  }
   return {
     moduleId: parts[0] || 'workspace',
     tabId: parts[1] || 'overview',
@@ -313,6 +327,8 @@ export function App() {
               icon: <IconReportAnalytics size={17} />,
             },
             { id: 'entries', label: 'Journal Entries', icon: <IconListDetails size={17} /> },
+            { id: 'treasury', label: 'Treasury & Cash', icon: <IconBuildingBank size={17} /> },
+            { id: 'tax-reports', label: 'AZ 2026 Tax & Reports', icon: <IconReportMoney size={17} /> },
             { id: 'az-tax', label: 'AZ Tax & VAT', icon: <IconReceiptTax size={17} /> },
           ]
         : []),
@@ -516,7 +532,7 @@ export function App() {
           />
         );
       case 'purchase/bills':
-        return <VendorBillsPage permissions={permissions} />;
+        return <VendorBillsPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
       case 'purchase/vendors':
         return <VendorsPage permissions={permissions} />;
 
@@ -533,6 +549,10 @@ export function App() {
             currentUserId={me!.user_id}
           />
         );
+      case 'accounting/treasury':
+        return <TreasuryPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
+      case 'accounting/tax-reports':
+        return <TaxReportsPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
       case 'accounting/az-tax':
         return <AzTaxPage activeCompanyId={effectiveCompanyId} />;
       case 'accounting/setup':

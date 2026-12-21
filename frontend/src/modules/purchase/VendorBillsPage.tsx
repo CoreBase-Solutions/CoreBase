@@ -1,13 +1,14 @@
-import { IconCash, IconCheck, IconPaperclip } from '@tabler/icons-react';
+import { IconCash, IconCheck, IconPaperclip, IconUpload } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { api, extractErrorMessage } from '../../api/client';
+import { api, extractErrorMessage, postMultipart } from '../../api/client';
 import { usePartiesLookup } from '../../api/queries';
 import type { components } from '../../api/schema';
 import { AttachmentsPanel } from '../../components/AttachmentsPanel';
 import { ConfirmDialog, useConfirm } from '../../components/ConfirmDialog';
 import { formatMoney, toFixedDecimal } from '../../components/money';
+import { useToast } from '../../components/ToastProvider';
 import {
   Alert,
   Badge,
@@ -27,8 +28,15 @@ import { useT } from '../../i18n';
 type VendorBillOut = components['schemas']['VendorBillOut'];
 const PAGE_SIZE = 20;
 
-export function VendorBillsPage({ permissions }: { permissions: string[] }) {
+export function VendorBillsPage({
+  permissions,
+  activeCompanyId,
+}: {
+  permissions: string[];
+  activeCompanyId: string | null;
+}) {
   const { t } = useT();
+  const toast = useToast();
   const qc = useQueryClient();
   const canWrite = permissions.includes('purchase.bill.write');
   const canPay = permissions.includes('purchase.payment.write');
@@ -37,10 +45,13 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
   const [offset, setOffset] = useState(0);
   const [payBill, setPayBill] = useState<VendorBillOut | null>(null);
   const [attachBill, setAttachBill] = useState<VendorBillOut | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [xmlFile, setXmlFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const confirmPost = useConfirm<VendorBillOut>();
 
   const [payAmount, setPayAmount] = useState('');
+  const [payVatDeposit, setPayVatDeposit] = useState('');
   const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [payMethod, setPayMethod] = useState<'bank_transfer' | 'cash' | 'card' | 'other'>('bank_transfer');
   const [payIdemKey, setPayIdemKey] = useState('');
@@ -88,6 +99,7 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
         body: {
           payment_date: payDate,
           amount: payAmount.trim(),
+          vat_deposit_amount: payVatDeposit.trim() || '0',
           method: payMethod,
           idempotency_key: payIdemKey,
         },
@@ -98,6 +110,29 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['purchase', 'bills'] });
       setPayBill(null);
+      toast.success(t('Supplier payment recorded.'));
+    },
+    onError: (err) => setError(extractErrorMessage(err)),
+  });
+
+  const importEqaimeXml = useMutation({
+    mutationFn: async () => {
+      if (!activeCompanyId) throw new Error(t('Select a legal company first.'));
+      if (!xmlFile) throw new Error(t('Choose an e-Qaimə XML file.'));
+      const fd = new FormData();
+      fd.append('file', xmlFile);
+      return postMultipart<VendorBillOut>(
+        `/api/v1/purchase/bills/import-eqaime-xml?company_id=${encodeURIComponent(activeCompanyId)}`,
+        fd,
+      );
+    },
+    onSuccess: (created) => {
+      void qc.invalidateQueries({ queryKey: ['purchase', 'bills'] });
+      setImportOpen(false);
+      setXmlFile(null);
+      toast.success(
+        `${t('e-Qaimə XML imported as draft bill')} (${formatMoney(created.grand_total, created.currency)}).`,
+      );
     },
     onError: (err) => setError(extractErrorMessage(err)),
   });
@@ -108,7 +143,25 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
 
   return (
     <div>
-      <PageHeader pretitle={t('Purchase')} title={t('Vendor Bills')} />
+      <PageHeader
+        pretitle={t('Purchase')}
+        title={t('Vendor Bills')}
+        actions={
+          canWrite && activeCompanyId ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setError('');
+                setXmlFile(null);
+                setImportOpen(true);
+              }}
+            >
+              <IconUpload size={15} />
+              {t('Import e-Qaimə XML')}
+            </Button>
+          ) : undefined
+        }
+      />
 
       <Card>
         <div className="px-5 py-3.5 border-b border-border">
@@ -166,7 +219,12 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
                 {items.map((b) => (
                   <tr key={b.id} className="hover:bg-surface-subtle/60">
                     <td className="px-5 py-3 font-medium tabular-nums text-ink">
-                      {b.bill_number ?? 'Draft'}
+                      <div>{b.bill_number ?? 'Draft'}</div>
+                      {b.eqaime_number && (
+                        <div className="font-mono text-[11px] text-ink-muted">
+                          e-Qaimə: {b.eqaime_number}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-ink-muted">
                       {partyNames.get(b.party_id) ?? b.party_id.slice(0, 8)}
@@ -221,6 +279,7 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
                             onClick={() => {
                               setError('');
                               setPayAmount(toFixedDecimal(b.amount_due, 2));
+                              setPayVatDeposit('');
                               setPayIdemKey(`ppay-${crypto.randomUUID()}`);
                               setPayBill(b);
                             }}
@@ -280,23 +339,69 @@ export function VendorBillsPage({ permissions }: { permissions: string[] }) {
               />
             </Field>
           </div>
-          <Field label="Method">
-            <Select
-              value={payMethod}
-              onChange={(e) =>
-                setPayMethod(e.target.value as 'bank_transfer' | 'cash' | 'card' | 'other')
-              }
-            >
-              <option value="bank_transfer">Bank transfer</option>
-              <option value="cash">Cash</option>
-              <option value="card">Card</option>
-              <option value="other">Other</option>
-            </Select>
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Method">
+              <Select
+                value={payMethod}
+                onChange={(e) =>
+                  setPayMethod(e.target.value as 'bank_transfer' | 'cash' | 'card' | 'other')
+                }
+              >
+                <option value="bank_transfer">Bank transfer</option>
+                <option value="cash">Cash</option>
+                <option value="card">Card</option>
+                <option value="other">Other</option>
+              </Select>
+            </Field>
+            <Field label={t('VAT Deposit Amount (Art. 175)')}>
+              <Input
+                className="tabular-nums"
+                placeholder="0.00"
+                value={payVatDeposit}
+                onChange={(e) => setPayVatDeposit(e.target.value)}
+              />
+            </Field>
+          </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <Button onClick={() => setPayBill(null)}>{t('Cancel')}</Button>
             <Button type="submit" variant="primary" disabled={recordPay.isPending}>
               {t('Save')}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        title={t('Import e-Qaimə XML')}
+      >
+        <form
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            setError('');
+            importEqaimeXml.mutate();
+          }}
+          className="space-y-3.5"
+        >
+          {error && <Alert>{error}</Alert>}
+          <Field label={t('Vendor e-Qaimə XML File')} required>
+            <input
+              type="file"
+              accept=".xml,application/xml,text/xml"
+              required
+              onChange={(e) => setXmlFile(e.target.files?.[0] ?? null)}
+              className="block w-full text-xs text-ink file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-border file:bg-surface-subtle file:text-xs file:font-medium file:text-ink hover:file:bg-surface cursor-pointer"
+            />
+          </Field>
+          <p className="text-xs text-ink-muted">
+            {t('Creates a draft Vendor Bill directly from an incoming DVX e-Qaimə XML file.')}
+          </p>
+          <div className="flex justify-end gap-2 pt-3 border-t border-border">
+            <Button onClick={() => setImportOpen(false)}>{t('Cancel')}</Button>
+            <Button type="submit" variant="primary" disabled={importEqaimeXml.isPending}>
+              <IconUpload size={14} />
+              {importEqaimeXml.isPending ? t('Importing…') : t('Import')}
             </Button>
           </div>
         </form>

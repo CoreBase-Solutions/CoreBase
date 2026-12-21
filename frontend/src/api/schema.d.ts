@@ -2056,6 +2056,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounting/general-ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get General Ledger */
+        get: operations["get_general_ledger_api_v1_accounting_general_ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/cash-flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Cash Flow */
+        get: operations["get_cash_flow_api_v1_accounting_cash_flow_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/reconciliation-act": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reconciliation Act */
+        get: operations["get_reconciliation_act_api_v1_accounting_reconciliation_act_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounting/reconciliation-act.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reconciliation Act Pdf */
+        get: operations["get_reconciliation_act_pdf_api_v1_accounting_reconciliation_act_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounting/companies/{company_id}/seed-coa": {
         parameters: {
             query?: never;
@@ -2158,6 +2226,385 @@ export interface paths {
         get: operations["export_az_tax_xlsx_api_v1_exports_az_tax_xlsx_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/AZ/voen-validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Voen Validate */
+        post: operations["voen_validate_api_v1_localization_AZ_voen_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/AZ/profit-tax-calculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Profit Tax Calculate */
+        post: operations["profit_tax_calculate_api_v1_localization_AZ_profit_tax_calculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/AZ/wht-calculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wht Calculate */
+        post: operations["wht_calculate_api_v1_localization_AZ_wht_calculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/AZ/vat-threshold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vat Threshold Monitor
+         * @description Compute rolling 12-month AZN taxable turnover vs 200,000 AZN VAT registration threshold.
+         */
+        get: operations["vat_threshold_monitor_api_v1_localization_AZ_vat_threshold_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/AZ/vat-art175-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vat Art175 Summary
+         * @description Strict AZ Art. 175 VAT summary (e-Qaimə + non-cash principal + VAT deposit).
+         */
+        get: operations["vat_art175_summary_api_v1_localization_AZ_vat_art175_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/localization/AZ/tax-return.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Az Tax Return Xlsx
+         * @description Multi-sheet AZ 2026 Tax Return working pack (VAT Art. 175 + Simplified 2% + Turnover).
+         */
+        get: operations["export_az_tax_return_xlsx_api_v1_localization_AZ_tax_return_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash/registers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registers List */
+        get: operations["registers_list_api_v1_cash_registers_get"];
+        put?: never;
+        /** Registers Create */
+        post: operations["registers_create_api_v1_cash_registers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vouchers List */
+        get: operations["vouchers_list_api_v1_cash_vouchers_get"];
+        put?: never;
+        /** Vouchers Create */
+        post: operations["vouchers_create_api_v1_cash_vouchers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash/vouchers/{voucher_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Voucher Pdf */
+        get: operations["voucher_pdf_api_v1_cash_vouchers__voucher_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/banking/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Accounts List */
+        get: operations["accounts_list_api_v1_banking_accounts_get"];
+        put?: never;
+        /** Accounts Create */
+        post: operations["accounts_create_api_v1_banking_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/banking/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Transactions List */
+        get: operations["transactions_list_api_v1_banking_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/banking/accounts/{bank_account_id}/import-csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Statement Import Csv */
+        post: operations["statement_import_csv_api_v1_banking_accounts__bank_account_id__import_csv_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/banking/transactions/{tx_id}/ignore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Transaction Ignore */
+        patch: operations["transaction_ignore_api_v1_banking_transactions__tx_id__ignore_patch"];
+        trace?: never;
+    };
+    "/api/v1/expenses/advances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Advances List */
+        get: operations["advances_list_api_v1_expenses_advances_get"];
+        put?: never;
+        /** Advances Create */
+        post: operations["advances_create_api_v1_expenses_advances_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/advances/{advance_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Advance Add Item */
+        post: operations["advance_add_item_api_v1_expenses_advances__advance_id__items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/advances/{advance_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Advance Submit */
+        post: operations["advance_submit_api_v1_expenses_advances__advance_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/advances/{advance_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Advance Approve */
+        post: operations["advance_approve_api_v1_expenses_advances__advance_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/advances/{advance_id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Advance Settle */
+        post: operations["advance_settle_api_v1_expenses_advances__advance_id__settle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoicing/invoices/{invoice_id}/eqaime.xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Invoice Eqaime Xml
+         * @description Export an issued invoice / credit note as DVX e-Qaimə XML and mark status xml_exported.
+         */
+        get: operations["export_invoice_eqaime_xml_api_v1_invoicing_invoices__invoice_id__eqaime_xml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/bills/import-eqaime-xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Vendor Bill Eqaime Xml
+         * @description Import an incoming vendor DVX e-Qaimə XML file directly into a draft Vendor Bill.
+         */
+        post: operations["import_vendor_bill_eqaime_xml_api_v1_purchase_bills_import_eqaime_xml_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/banking/transactions/{tx_id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reconcile Bank Transaction
+         * @description Reconcile a persisted bank transaction against a customer invoice or vendor bill.
+         */
+        post: operations["reconcile_bank_transaction_api_v1_banking_transactions__tx_id__reconcile_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3120,6 +3567,87 @@ export interface components {
             /** Is Balanced */
             is_balanced: boolean;
         };
+        /** BankAccountCreate */
+        BankAccountCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Bank Name */
+            bank_name: string;
+            /** Iban */
+            iban: string;
+            /** Swift */
+            swift?: string | null;
+            /**
+             * Currency
+             * @default AZN
+             */
+            currency: string;
+            /** Gl Account Id */
+            gl_account_id?: string | null;
+            /**
+             * Opening Balance
+             * @default 0
+             */
+            opening_balance: string;
+        };
+        /** BankAccountOut */
+        BankAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Bank Name */
+            bank_name: string;
+            /** Iban */
+            iban: string;
+            /** Swift */
+            swift: string | null;
+            /** Currency */
+            currency: string;
+            /** Gl Account Id */
+            gl_account_id: string | null;
+            /** Current Balance */
+            current_balance: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** BankStatementImportOut */
+        BankStatementImportOut: {
+            /**
+             * Statement Id
+             * Format: uuid
+             */
+            statement_id: string;
+            /**
+             * Bank Account Id
+             * Format: uuid
+             */
+            bank_account_id: string;
+            /** Bank Format */
+            bank_format: string;
+            /** Filename */
+            filename: string;
+            /** Imported Count */
+            imported_count: number;
+            /** Duplicate Skipped Count */
+            duplicate_skipped_count: number;
+            /** Current Balance */
+            current_balance: string;
+        };
         /** BankStatementMatchOut */
         BankStatementMatchOut: {
             /** Row Number */
@@ -3147,6 +3675,54 @@ export interface components {
             match_confidence: string;
             /** Match Reason */
             match_reason?: string | null;
+        };
+        /** BankTransactionOut */
+        BankTransactionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Bank Account Id
+             * Format: uuid
+             */
+            bank_account_id: string;
+            /** Statement Id */
+            statement_id: string | null;
+            /**
+             * Tx Date
+             * Format: date
+             */
+            tx_date: string;
+            /** Direction */
+            direction: string;
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /** Counterparty */
+            counterparty: string;
+            /** Reference */
+            reference: string;
+            /** Status */
+            status: string;
+            /** Reconciled Invoice Id */
+            reconciled_invoice_id: string | null;
+            /** Reconciled Bill Id */
+            reconciled_bill_id: string | null;
+            /** Reconciled At */
+            reconciled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** BillDraftMapping */
         BillDraftMapping: {
@@ -3204,8 +3780,24 @@ export interface components {
              */
             file: string;
         };
+        /** Body_import_vendor_bill_eqaime_xml_api_v1_purchase_bills_import_eqaime_xml_post */
+        Body_import_vendor_bill_eqaime_xml_api_v1_purchase_bills_import_eqaime_xml_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_preview_bank_statement_matches_api_v1_invoicing_bank_statement_preview_post */
         Body_preview_bank_statement_matches_api_v1_invoicing_bank_statement_preview_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
+        /** Body_statement_import_csv_api_v1_banking_accounts__bank_account_id__import_csv_post */
+        Body_statement_import_csv_api_v1_banking_accounts__bank_account_id__import_csv_post: {
             /**
              * File
              * Format: binary
@@ -3242,6 +3834,175 @@ export interface components {
             name: string;
             /** Is Active */
             is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CashFlowOut */
+        CashFlowOut: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Opening Cash */
+            opening_cash: string;
+            /** Operating Cash Flow */
+            operating_cash_flow: string;
+            /** Investing Cash Flow */
+            investing_cash_flow: string;
+            /** Financing Cash Flow */
+            financing_cash_flow: string;
+            /** Net Cash Change */
+            net_cash_change: string;
+            /** Closing Cash */
+            closing_cash: string;
+        };
+        /** CashRegisterCreate */
+        CashRegisterCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Currency
+             * @default AZN
+             */
+            currency: string;
+            /** Gl Account Id */
+            gl_account_id?: string | null;
+            /**
+             * Monthly Cash Limit
+             * @default 15000
+             */
+            monthly_cash_limit: string;
+        };
+        /** CashRegisterOut */
+        CashRegisterOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Currency */
+            currency: string;
+            /** Gl Account Id */
+            gl_account_id: string | null;
+            /** Balance */
+            balance: string;
+            /** Monthly Cash Limit */
+            monthly_cash_limit: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CashVoucherCreate */
+        CashVoucherCreate: {
+            /**
+             * Register Id
+             * Format: uuid
+             */
+            register_id: string;
+            /**
+             * Voucher Type
+             * @enum {string}
+             */
+            voucher_type: "in" | "out";
+            /**
+             * Voucher Date
+             * Format: date
+             */
+            voucher_date: string;
+            /** Party Id */
+            party_id?: string | null;
+            /** Counterparty Name */
+            counterparty_name: string;
+            /** Person Id Doc */
+            person_id_doc?: string | null;
+            /** Basis */
+            basis: string;
+            /** Amount */
+            amount: string;
+        };
+        /** CashVoucherOut */
+        CashVoucherOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Register Id
+             * Format: uuid
+             */
+            register_id: string;
+            /** Voucher Type */
+            voucher_type: string;
+            /** Voucher Number */
+            voucher_number: string;
+            /**
+             * Voucher Date
+             * Format: date
+             */
+            voucher_date: string;
+            /** Party Id */
+            party_id: string | null;
+            /** Counterparty Name */
+            counterparty_name: string;
+            /** Person Id Doc */
+            person_id_doc: string | null;
+            /** Basis */
+            basis: string;
+            /** Amount */
+            amount: string;
+            /** Currency */
+            currency: string;
+            /** Balance After */
+            balance_after: string;
+            /** Monthly Cash Out Total */
+            monthly_cash_out_total?: string;
+            /**
+             * Cash Limit Warning
+             * @default false
+             */
+            cash_limit_warning: boolean;
             /**
              * Created At
              * Format: date-time
@@ -3507,6 +4268,19 @@ export interface components {
              * @enum {string}
              */
             tax_regime: "simplified" | "vat" | "profit";
+            /**
+             * Is Vat Payer
+             * @default false
+             */
+            is_vat_payer: boolean;
+            /** Voen Type */
+            voen_type?: ("legal" | "individual") | null;
+            /**
+             * Accounting Method
+             * @default accrual
+             * @enum {string}
+             */
+            accounting_method: "cash" | "accrual";
             /** Legal Address */
             legal_address?: string | null;
             /** Bank Name */
@@ -3540,6 +4314,18 @@ export interface components {
             tax_id: string | null;
             /** Tax Regime */
             tax_regime: string;
+            /**
+             * Is Vat Payer
+             * @default false
+             */
+            is_vat_payer: boolean;
+            /** Voen Type */
+            voen_type?: string | null;
+            /**
+             * Accounting Method
+             * @default accrual
+             */
+            accounting_method: string;
             /** Legal Address */
             legal_address: string | null;
             /** Bank Name */
@@ -3573,6 +4359,12 @@ export interface components {
             tax_id?: string | null;
             /** Tax Regime */
             tax_regime?: ("simplified" | "vat" | "profit") | null;
+            /** Is Vat Payer */
+            is_vat_payer?: boolean | null;
+            /** Voen Type */
+            voen_type?: ("legal" | "individual") | null;
+            /** Accounting Method */
+            accounting_method?: ("cash" | "accrual") | null;
             /** Legal Address */
             legal_address?: string | null;
             /** Bank Name */
@@ -3908,6 +4700,174 @@ export interface components {
              */
             created_at: string;
         };
+        /** ExpenseAdvanceCreate */
+        ExpenseAdvanceCreate: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Employee Name */
+            employee_name: string;
+            /** Employee Party Id */
+            employee_party_id?: string | null;
+            /**
+             * Advance Type
+             * @default advance
+             * @enum {string}
+             */
+            advance_type: "advance" | "business_trip";
+            /** Destination */
+            destination?: string | null;
+            /**
+             * Is Foreign
+             * @default false
+             */
+            is_foreign: boolean;
+            /**
+             * Trip Days
+             * @default 0
+             */
+            trip_days: number;
+            /** Per Diem Rate */
+            per_diem_rate?: string | null;
+            /**
+             * Advance Amount
+             * @default 0
+             */
+            advance_amount: string;
+            /**
+             * Currency
+             * @default AZN
+             */
+            currency: string;
+            /**
+             * Issue Date
+             * Format: date
+             */
+            issue_date: string;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ExpenseAdvanceOut */
+        ExpenseAdvanceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Reference */
+            reference: string;
+            /** Employee Name */
+            employee_name: string;
+            /** Employee Party Id */
+            employee_party_id: string | null;
+            /** Advance Type */
+            advance_type: string;
+            /** Destination */
+            destination: string | null;
+            /** Is Foreign */
+            is_foreign: boolean;
+            /** Trip Days */
+            trip_days: number;
+            /** Per Diem Rate */
+            per_diem_rate: string;
+            /** Advance Amount */
+            advance_amount: string;
+            /** Spent Amount */
+            spent_amount: string;
+            /** Balance Due */
+            balance_due: string;
+            /** Currency */
+            currency: string;
+            /** Status */
+            status: string;
+            /**
+             * Issue Date
+             * Format: date
+             */
+            issue_date: string;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /** Approved By */
+            approved_by: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Items */
+            items?: components["schemas"]["ExpenseItemOut"][];
+        };
+        /** ExpenseItemCreate */
+        ExpenseItemCreate: {
+            /**
+             * Expense Date
+             * Format: date
+             */
+            expense_date: string;
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category: "per_diem" | "hotel" | "transport" | "fuel" | "meals" | "office" | "other";
+            /** Description */
+            description: string;
+            /** Receipt Ref */
+            receipt_ref?: string | null;
+            /** Eqaime Number */
+            eqaime_number?: string | null;
+            /** Amount */
+            amount: string;
+            /**
+             * Tax Deductible
+             * @default true
+             */
+            tax_deductible: boolean;
+        };
+        /** ExpenseItemOut */
+        ExpenseItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Advance Id
+             * Format: uuid
+             */
+            advance_id: string;
+            /**
+             * Expense Date
+             * Format: date
+             */
+            expense_date: string;
+            /** Category */
+            category: string;
+            /** Description */
+            description: string;
+            /** Receipt Ref */
+            receipt_ref: string | null;
+            /** Eqaime Number */
+            eqaime_number: string | null;
+            /** Amount */
+            amount: string;
+            /** Tax Deductible */
+            tax_deductible: boolean;
+        };
         /** FinancialStatementsOut */
         FinancialStatementsOut: {
             /**
@@ -4036,6 +4996,50 @@ export interface components {
             fx_loss_account_id?: string | null;
             /** Memo */
             memo?: string | null;
+        };
+        /** GeneralLedgerOut */
+        GeneralLedgerOut: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Rows */
+            rows: components["schemas"]["GeneralLedgerRow"][];
+        };
+        /** GeneralLedgerRow */
+        GeneralLedgerRow: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Account Type */
+            account_type: string;
+            /** Opening Balance */
+            opening_balance: string;
+            /** Period Debit */
+            period_debit: string;
+            /** Period Credit */
+            period_credit: string;
+            /** Closing Balance */
+            closing_balance: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4305,6 +5309,11 @@ export interface components {
             due_date: string | null;
             /** Eqaime Number */
             eqaime_number: string | null;
+            /**
+             * Eqaime Status
+             * @default draft
+             */
+            eqaime_status: string;
             /** Contract Number */
             contract_number: string | null;
             /** Contract Date */
@@ -4866,10 +5875,32 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** PaginatedResponse[BankTransactionOut] */
+        PaginatedResponse_BankTransactionOut_: {
+            /** Items */
+            items: components["schemas"]["BankTransactionOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** PaginatedResponse[BranchOut] */
         PaginatedResponse_BranchOut_: {
             /** Items */
             items: components["schemas"]["BranchOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PaginatedResponse[CashVoucherOut] */
+        PaginatedResponse_CashVoucherOut_: {
+            /** Items */
+            items: components["schemas"]["CashVoucherOut"][];
             /** Total */
             total: number;
             /** Limit */
@@ -4892,6 +5923,17 @@ export interface components {
         PaginatedResponse_DealOut_: {
             /** Items */
             items: components["schemas"]["DealOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PaginatedResponse[ExpenseAdvanceOut] */
+        PaginatedResponse_ExpenseAdvanceOut_: {
+            /** Items */
+            items: components["schemas"]["ExpenseAdvanceOut"][];
             /** Total */
             total: number;
             /** Limit */
@@ -5479,6 +6521,52 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** ProfitTaxIn */
+        ProfitTaxIn: {
+            /** Gross Revenue */
+            gross_revenue: string;
+            /** Deductible Expenses */
+            deductible_expenses: string;
+            /**
+             * Non Deductible Expenses
+             * @default 0
+             */
+            non_deductible_expenses: string;
+            /**
+             * Is Micro Enterprise
+             * @default false
+             */
+            is_micro_enterprise: boolean;
+            /**
+             * Avg Employees
+             * @default 0
+             */
+            avg_employees: number;
+            /**
+             * Has Social Insurance Debt
+             * @default false
+             */
+            has_social_insurance_debt: boolean;
+        };
+        /** ProfitTaxOut */
+        ProfitTaxOut: {
+            /** Accounting Profit */
+            accounting_profit: string;
+            /** Non Deductible Expenses */
+            non_deductible_expenses: string;
+            /** Taxable Profit */
+            taxable_profit: string;
+            /** Statutory Rate Percent */
+            statutory_rate_percent: string;
+            /** Micro Relief Applied */
+            micro_relief_applied: boolean;
+            /** Relief Reason */
+            relief_reason: string;
+            /** Effective Rate Percent */
+            effective_rate_percent: string;
+            /** Tax Payable */
+            tax_payable: string;
+        };
         /** ProgramCreate */
         ProgramCreate: {
             /**
@@ -5824,6 +6912,77 @@ export interface components {
             notes?: string | null;
             /** Lines */
             lines?: components["schemas"]["SalesLineInput"][] | null;
+        };
+        /** ReconcileTransactionIn */
+        ReconcileTransactionIn: {
+            /** Invoice Id */
+            invoice_id?: string | null;
+            /** Bill Id */
+            bill_id?: string | null;
+            /**
+             * Vat Deposit Amount
+             * @default 0
+             */
+            vat_deposit_amount: string;
+        };
+        /** ReconciliationActOut */
+        ReconciliationActOut: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Company Name */
+            company_name: string;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Party Name */
+            party_name: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Opening Balance */
+            opening_balance: string;
+            /** Total Debit */
+            total_debit: string;
+            /** Total Credit */
+            total_credit: string;
+            /** Closing Balance */
+            closing_balance: string;
+            /** Lines */
+            lines: components["schemas"]["ReconciliationLineOut"][];
+        };
+        /** ReconciliationLineOut */
+        ReconciliationLineOut: {
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Entry Number */
+            entry_number: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Description */
+            description: string;
+            /** Debit */
+            debit: string;
+            /** Credit */
+            credit: string;
+            /** Running Balance */
+            running_balance: string;
         };
         /** ReorderPointUpsert */
         ReorderPointUpsert: {
@@ -6464,6 +7623,13 @@ export interface components {
             payment_date: string;
             /** Amount */
             amount: string;
+            /** Principal Amount */
+            principal_amount?: string | null;
+            /**
+             * Vat Deposit Amount
+             * @default 0
+             */
+            vat_deposit_amount: string;
             /**
              * Method
              * @default bank_transfer
@@ -6501,6 +7667,10 @@ export interface components {
             payment_date: string;
             /** Amount */
             amount: string;
+            /** Principal Amount */
+            principal_amount?: string | null;
+            /** Vat Deposit Amount */
+            vat_deposit_amount?: string;
             /** Currency */
             currency: string;
             /** Method */
@@ -6698,6 +7868,36 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VatArt175SummaryOut */
+        VatArt175SummaryOut: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Output Vat Azn */
+            output_vat_azn: string;
+            /** Eligible Input Vat Azn */
+            eligible_input_vat_azn: string;
+            /** Ineligible Input Vat Azn */
+            ineligible_input_vat_azn: string;
+            /** Net Vat Payable Azn */
+            net_vat_payable_azn: string;
+            /** Eligible Bill Count */
+            eligible_bill_count: number;
+            /** Ineligible Bill Count */
+            ineligible_bill_count: number;
+        };
         /** VatSummaryRow */
         VatSummaryRow: {
             /** Currency */
@@ -6712,6 +7912,31 @@ export interface components {
             sales_taxable_base: string;
             /** Purchase Taxable Base */
             purchase_taxable_base: string;
+        };
+        /** VatThresholdOut */
+        VatThresholdOut: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Rolling 12M Standard Azn */
+            rolling_12m_standard_azn: string;
+            /** Rolling 12M Pos Cashless Azn */
+            rolling_12m_pos_cashless_azn: string;
+            /** Effective Turnover Azn */
+            effective_turnover_azn: string;
+            /** Threshold Azn */
+            threshold_azn: string;
+            /** Percent Used */
+            percent_used: string;
+            /** Alert Level */
+            alert_level: string;
         };
         /** VendorAgingRow */
         VendorAgingRow: {
@@ -6835,6 +8060,22 @@ export interface components {
             /** Lines */
             lines?: components["schemas"]["PurchaseLineInput"][] | null;
         };
+        /** VoenValidateIn */
+        VoenValidateIn: {
+            /** Voen */
+            voen: string;
+        };
+        /** VoenValidateOut */
+        VoenValidateOut: {
+            /** Voen */
+            voen: string;
+            /** Is Valid */
+            is_valid: boolean;
+            /** Voen Type */
+            voen_type: string | null;
+            /** Message */
+            message: string;
+        };
         /** WarehouseCreate */
         WarehouseCreate: {
             /**
@@ -6878,6 +8119,33 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** WhtCalculateIn */
+        WhtCalculateIn: {
+            /** Gross Amount */
+            gross_amount: string;
+            /** Payment Kind */
+            payment_kind: string;
+            /**
+             * Currency
+             * @default AZN
+             */
+            currency: string;
+        };
+        /** WhtCalculateOut */
+        WhtCalculateOut: {
+            /** Payment Kind */
+            payment_kind: string;
+            /** Currency */
+            currency: string;
+            /** Gross Amount */
+            gross_amount: string;
+            /** Rate Percent */
+            rate_percent: string;
+            /** Wht Amount */
+            wht_amount: string;
+            /** Net Payable */
+            net_payable: string;
         };
     };
     responses: never;
@@ -11691,6 +12959,140 @@ export interface operations {
             };
         };
     };
+    get_general_ledger_api_v1_accounting_general_ledger_get: {
+        parameters: {
+            query: {
+                company_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeneralLedgerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cash_flow_api_v1_accounting_cash_flow_get: {
+        parameters: {
+            query: {
+                company_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashFlowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reconciliation_act_api_v1_accounting_reconciliation_act_get: {
+        parameters: {
+            query: {
+                company_id: string;
+                party_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationActOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reconciliation_act_pdf_api_v1_accounting_reconciliation_act_pdf_get: {
+        parameters: {
+            query: {
+                company_id: string;
+                party_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     seed_company_coa_from_localization_api_v1_accounting_companies__company_id__seed_coa_post: {
         parameters: {
             query?: never;
@@ -11873,6 +13275,829 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voen_validate_api_v1_localization_AZ_voen_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoenValidateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoenValidateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profit_tax_calculate_api_v1_localization_AZ_profit_tax_calculate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfitTaxIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfitTaxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wht_calculate_api_v1_localization_AZ_wht_calculate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhtCalculateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhtCalculateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vat_threshold_monitor_api_v1_localization_AZ_vat_threshold_get: {
+        parameters: {
+            query: {
+                company_id: string;
+                as_of?: string | null;
+                pos_cashless_turnover_azn?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VatThresholdOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vat_art175_summary_api_v1_localization_AZ_vat_art175_summary_get: {
+        parameters: {
+            query: {
+                company_id: string;
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VatArt175SummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_az_tax_return_xlsx_api_v1_localization_AZ_tax_return_xlsx_get: {
+        parameters: {
+            query: {
+                company_id: string;
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registers_list_api_v1_cash_registers_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashRegisterOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registers_create_api_v1_cash_registers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashRegisterCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashRegisterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vouchers_list_api_v1_cash_vouchers_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                register_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_CashVoucherOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vouchers_create_api_v1_cash_vouchers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashVoucherCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashVoucherOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voucher_pdf_api_v1_cash_vouchers__voucher_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                voucher_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accounts_list_api_v1_banking_accounts_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accounts_create_api_v1_banking_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankAccountCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transactions_list_api_v1_banking_transactions_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                bank_account_id?: string | null;
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_BankTransactionOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    statement_import_csv_api_v1_banking_accounts__bank_account_id__import_csv_post: {
+        parameters: {
+            query?: {
+                bank_format?: "generic" | "kapital" | "pasha" | "abb" | "access" | "respublika";
+            };
+            header?: never;
+            path: {
+                bank_account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_statement_import_csv_api_v1_banking_accounts__bank_account_id__import_csv_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankStatementImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transaction_ignore_api_v1_banking_transactions__tx_id__ignore_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    advances_list_api_v1_expenses_advances_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_ExpenseAdvanceOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    advances_create_api_v1_expenses_advances_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseAdvanceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseAdvanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    advance_add_item_api_v1_expenses_advances__advance_id__items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseItemCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseAdvanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    advance_submit_api_v1_expenses_advances__advance_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseAdvanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    advance_approve_api_v1_expenses_advances__advance_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseAdvanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    advance_settle_api_v1_expenses_advances__advance_id__settle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                advance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseAdvanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_invoice_eqaime_xml_api_v1_invoicing_invoices__invoice_id__eqaime_xml_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_vendor_bill_eqaime_xml_api_v1_purchase_bills_import_eqaime_xml_post: {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_vendor_bill_eqaime_xml_api_v1_purchase_bills_import_eqaime_xml_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorBillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconcile_bank_transaction_api_v1_banking_transactions__tx_id__reconcile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconcileTransactionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransactionOut"];
                 };
             };
             /** @description Validation Error */

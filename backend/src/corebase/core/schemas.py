@@ -77,6 +77,8 @@ class PasswordResetConfirmRequest(StrictInput):
 
 
 TaxRegime = Literal["simplified", "vat", "profit"]
+VoenType = Literal["legal", "individual"]
+AccountingMethod = Literal["cash", "accrual"]
 
 
 class CompanyCreate(StrictInput):
@@ -86,6 +88,9 @@ class CompanyCreate(StrictInput):
     country_code: str = Field(default="AZ", min_length=2, max_length=2)
     tax_id: str | None = Field(default=None, max_length=64)
     tax_regime: TaxRegime = "simplified"
+    is_vat_payer: bool = False
+    voen_type: VoenType | None = None
+    accounting_method: AccountingMethod = "accrual"
     legal_address: str | None = Field(default=None, max_length=300)
     bank_name: str | None = Field(default=None, max_length=150)
     iban: str | None = Field(default=None, max_length=64)
@@ -111,6 +116,9 @@ class CompanyUpdate(StrictInput):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     tax_id: str | None = Field(default=None, max_length=64)
     tax_regime: TaxRegime | None = None
+    is_vat_payer: bool | None = None
+    voen_type: VoenType | None = None
+    accounting_method: AccountingMethod | None = None
     legal_address: str | None = Field(default=None, max_length=300)
     bank_name: str | None = Field(default=None, max_length=150)
     iban: str | None = Field(default=None, max_length=64)
@@ -127,6 +135,9 @@ class CompanyOut(StrictOutput):
     country_code: str
     tax_id: str | None
     tax_regime: str
+    is_vat_payer: bool = False
+    voen_type: str | None = None
+    accounting_method: str = "accrual"
     legal_address: str | None
     bank_name: str | None
     iban: str | None

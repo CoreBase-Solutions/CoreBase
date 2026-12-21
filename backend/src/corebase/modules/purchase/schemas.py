@@ -154,6 +154,8 @@ class VendorBillUpdate(StrictInput):
 class SupplierPaymentCreate(StrictInput):
     payment_date: date
     amount: str
+    principal_amount: str | None = None
+    vat_deposit_amount: str = "0"
     method: PaymentMethod = "bank_transfer"
     reference: str | None = Field(default=None, max_length=120)
     notes: str | None = Field(default=None, max_length=1000)
@@ -167,6 +169,24 @@ class SupplierPaymentCreate(StrictInput):
             raise ValueError("Payment amount must be positive.")
         return format(dec, "f")
 
+    @field_validator("principal_amount")
+    @classmethod
+    def _v_principal(cls, v: str | None) -> str | None:
+        if v is None or not v.strip():
+            return None
+        dec = parse_exact_decimal(v)
+        if dec < 0:
+            raise ValueError("Principal amount cannot be negative.")
+        return format(dec, "f")
+
+    @field_validator("vat_deposit_amount")
+    @classmethod
+    def _v_vat_dep(cls, v: str) -> str:
+        dec = parse_exact_decimal(v)
+        if dec < 0:
+            raise ValueError("VAT deposit amount cannot be negative.")
+        return format(dec, "f")
+
 
 class SupplierPaymentOut(StrictOutput):
     id: UUID
@@ -174,15 +194,21 @@ class SupplierPaymentOut(StrictOutput):
     bill_id: UUID
     payment_date: date
     amount: Decimal
+    principal_amount: Decimal | None = None
+    vat_deposit_amount: Decimal = Decimal("0")
     currency: str
     method: str
     reference: str | None
     notes: str | None
     created_at: datetime
 
-    @field_serializer("amount")
+    @field_serializer("amount", "vat_deposit_amount")
     def _ser_amt(self, v: Decimal) -> str:
         return format(v, "f")
+
+    @field_serializer("principal_amount")
+    def _ser_princ(self, v: Decimal | None) -> str | None:
+        return format(v, "f") if v is not None else None
 
 
 class VendorBillOut(StrictOutput):

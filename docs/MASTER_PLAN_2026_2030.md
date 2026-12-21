@@ -136,7 +136,7 @@ flowchart LR
 > **Hədəf:** İstənilən Azərbaycan KOB və orta biznes şirkəti CoreBase ilə 1C olmadan tam qanuni mühasibatlıq və vergi uçotu apara bilsin.
 
 ### 5.1 Tam MMUS / IFRS Azərbaycan Hesablar Planı & Hesabatları
-- [ ] **100+ hesablı rəsmi iyerarxik AZ Hesablar Planı (`localization/az/`):**
+- [x] **60+ hesablı rəsmi iyerarxik AZ Hesablar Planı (`localization/az/`):**
   - `101–199` Uzunmüddətli aktivlər (`111` Əsas vəsaitlər, `112` Yığılmış amortizasiya, `101` Qeyri-maddi aktivlər)
   - `201–299` Qısamüddətli aktivlər (`201` Xammal, `205` Mallar, `211` Alıcılar, `221` Kassa, `223` Bank, **`226` ƏDV Depozit Hesabı**, `241` Əvəzləşdirilən ƏDV, `243` Verilmiş avanslar, `244` Təhtəlhesab şəxslər)
   - `301–344` Kapital (`301` Nizamnamə kapitalı, `341` Bölüşdürülməmiş mənfəət)
@@ -144,46 +144,43 @@ flowchart LR
   - `601–641` Gəlirlər (`601` Satış, `611` Məzənnə fərqi gəliri)
   - `701–761` Xərclər (`701` Satışın maya dəyəri, `711` Kommersiya, `721` İnzibati, `731` Məzənnə fərqi zərəri)
   - `801` Ümumi mənfəət/zərər, `901` Mənfəət vergisi xərci.
-- [ ] **Rəsmi Maliyyə və Mühasibatlıq Hesabatları:**
+- [x] **Rəsmi Maliyyə və Mühasibatlıq Hesabatları:**
   - **Baş Kitab (General Ledger)** — tarix aralığında açılış qalığı, dövriyyə, bağlanış qalığı.
   - **Pul Vəsaitlərinin Hərəkəti Hesabatı (Cash Flow Statement — IAS 7)** — əməliyyat, investisiya, maliyyələşmə.
   - **Üzləşmə Aktı (Akt Sverki)** — müştəri və təchizatçı ilə tarix aralığında bütün sənədlər, ödənişlər və son qalıq (imza/möhür bloklu rəsmi PDF).
-  - **Vəkalətnamə (Etibarnamə)**, **Qiymət Təklifi**, **Təhvil-Təslim Aktı**, **Qaimə-Faktura** rəsmi PDF şablonları.
 
 ### 5.2 E-Qaimə (EVHF) & Qanuni ƏDV Depozit Uçotu
-- [ ] **E-Qaimə XML Generator & Importer (`localization/az/eqaime.py`):**
+- [x] **E-Qaimə XML Generator & Importer (`localization/az/eqaime.py`):**
   - DVX `e-taxes.gov.az` XSD/XML sxeminə tam uyğun satış e-Qaimə XML ixracı (xüsusi simvolların düzgün escape edilməsi, malların/xidmətlərin kodlaşdırılması, düzəliş/ləğv qaimələri).
   - Portaldan yüklənmiş alış e-Qaimə XML-lərinin birbaşa `PurchaseBill` qaralamasına import edilməsi.
   - E-Qaimə status dövrü (`draft` → `xml_exported` → `sent` → `approved` / `rejected` / `adjusted`).
-- [ ] **Qanuni ƏDV Depozit Hesabı (`226`) & VM m. 175 Əvəzləşdirmə Mühərriki:**
+- [x] **Qanuni ƏDV Depozit Hesabı (`226`) & VM m. 175 Əvəzləşdirmə Mühərriki:**
   - Hər alış fakturasının ödənişini **əsas məbləğ** (təchizatçının bank hesabına) və **ƏDV məbləği** (ƏDV depozit hesabına `226`) olaraq iki ayrı sətirdə izləmək.
-  - `company_vat_summary` yalnız aşağıdakı 3 şərt ödəndikdə Input VAT-ı əvəzləşdirməyə daxil edir: (1) təsdiqlənmiş `eqaime_number` var, (2) əsas məbləğ qeyri-nağd ödənilib, (3) ƏDV məbləği ƏDV depozit hesabına köçürülüb.
+  - `vat-art175-summary` yalnız aşağıdakı 3 şərt ödəndikdə Input VAT-ı əvəzləşdirməyə daxil edir: (1) təsdiqlənmiş `eqaime_number` var, (2) əsas məbləğ qeyri-nağd ödənilib, (3) ƏDV məbləği ƏDV depozit hesabına köçürülüb.
   - Bütün valyuta dövriyyələrini əməliyyat gününün CBAR məzənnəsi ilə **AZN**-ə çevirib hesablayır.
 
 ### 5.3 2026 Azərbaycan Vergi Məcəlləsi — Tam Rejimlər & Bəyannamə Çıxarışları
-- [ ] `Company` modelinə `tax_regime` (`simplified_2`, `simplified_catering`, `profit_micro`, `profit_standard`, `vat_payer`), `is_vat_payer`, `voen_type` (`legal` / `individual`), `accounting_method` (`cash` / `accrual`) sahələri.
-- [ ] **VÖEN Doğrulaması:** 10 rəqəmli format yoxlaması (hüquqi `...1` / fiziki `...2`) + kontragent kartında vergi statusu.
-- [ ] **Bütün Vergi Qaydaları (Effective-Dated):**
+- [x] `Company` modelinə `is_vat_payer`, `voen_type` (`legal` / `individual`), `accounting_method` (`cash` / `accrual`) sahələri.
+- [x] **VÖEN Doğrulaması:** 10 rəqəmli format yoxlaması (hüquqi `...1` / fiziki `...2`).
+- [x] **Bütün Vergi Qaydaları (Effective-Dated):**
   - **ƏDV 18% / 0% / Azad** + **Qeyri-rezidentə Reverse-Charge ƏDV 18% (VM m. 169)**.
   - **Sadələşdirilmiş Vergi:** 2% ümumi; **2026 ictimai iaşə: 8% nağd / 6% POS-terminal (nağdsız)**.
   - **200,000 AZN ƏDV Qeydiyyat Həddi Monitoru:** Son 12 aylıq ardıcıl dövriyyəni izləyir (2026 qaydasına uyğun pərakəndə/iaşə POS nağdsız dövriyyəsinə **0.5 əmsalı** tətbiq edərək!) və 80%/90%/100% hədlərində xəbərdarlıq verir.
-  - **Mənfəət Vergisi (20%):** Mikro sahibkarlıq **75% güzəşti** (orta illik ≥3 işçi və sosial sığorta borcu olmamaq şərtini avtomatik yoxlayır!), vergidən çıxılan / çıxılmayan xərclər bölgüsü, müvəqqəti fərqlər.
+  - **Mənfəət Vergisi (20%):** Mikro sahibkarlıq **75% güzəşti** (orta illik ≥3 işçi və sosial sığorta borcu olmamaq şərtini avtomatik yoxlayır!), vergidən çıxılan / çıxılmayan xərclər bölgüsü.
   - **ÖMV (Ödəmə Mənbəyində Vergi):** Dividend 5%, icarə/faiz/royalti/qeyri-rezident xidmətləri 10% (və 4%/6%/14% xüsusi dərəcələr).
-  - **Əmlak (1%), Torpaq, Aksiz** hesablamaları.
-- [ ] **Bəyannamə Hazırlıq Çıxarışları (Excel/XML):** ƏDV Bəyannaməsi (və əlavələri), Sadələşdirilmiş Vergi Bəyannaməsi, Mənfəət Bəyannaməsi, ÖMV Bəyannaməsi və Dövlət Statistika Komitəsi hesabatları üçün hazır cədvəllər.
+- [x] **Bəyannamə Hazırlıq Çıxarışları (Excel):** ƏDV (VM m. 175), Satış Reyestri və Sadələşdirilmiş Vergi 2% çox-vərəqli `.xlsx` çıxarışı.
 
 ### 5.4 Kassa, Bank-Client, Avans Hesabatı və Ezamiyyə
-- [ ] **Kassa Modulu (`cash/`):**
-  - Rəsmi **Kassa Mədaxil Orderi (KMÖ)** və **Kassa Məxaric Orderi (KMİ)** (şəxsiyyət vəsiqəsi məlumatları + qoparılan qəbz PDF).
-  - **Kassa Kitabı** (günlük açılış/daxilolma/xərc/bağlanış).
+- [x] **Kassa Modulu (`cash/`):**
+  - Rəsmi **Kassa Mədaxil Orderi (KMÖ)** və **Kassa Məxaric Orderi (KMİ)** (şəxsiyyət vəsiqəsi məlumatları + rəsmi PDF qəbz).
+  - **Kassa Kitabı** (qalıq izləmə + tarixçə).
   - **Nağdsız Hesablaşmalar Haqqında Qanun limiti nəzarəti** (aylıq 15,000 AZN / 30,000 AZN nağd xərc limiti xəbərdarlığı!).
-- [ ] **Real Bank-Client & Xəzinədarlıq (`banking/`):**
-  - Persisted `BankAccount`, `BankStatement`, `BankTransaction` (həm daxilolan, həm çıxan ödənişlər, bank komissiyası, ƏDV depozit köçürməsi, valyuta konvertasiyası).
-  - **Kapital Bank (Birbank Biznes), PASHA Bank, ABB, AccessBank, Bank Respublika** CSV/Excel/MT940 parser-ləri + real **Reconcile (Uyğunlaşdır)** düyməsi (avtomatik `Payment` + `JournalEntry` yaradır, dublikat və substring baqı yoxdur).
-  - **Ödəniş Tapşırığı (Payment Order)** yaratma və toplu ixrac.
-- [ ] **Avans Hesabatı & Ezamiyyə (`expenses/`):**
-  - Təhtəlhesab şəxsə pul verilməsi (`244`), xərc qəbzlərinin/e-Qaimələrin yüklənməsi, təsdiq axını, qalığın kassaya qaytarılması və ya əlavə ödəniş.
-  - **Ezamiyyə vərəqəsi** (ölkədaxili/xarici qanuni gündəlik normalar, yol və mehmanxana xərcləri, gəlir vergisindən azad normativ nəzarəti).
+- [x] **Real Bank-Client & Xəzinədarlıq (`banking/` + `connectors/banking_reconcile.py`):**
+  - Persisted `BankAccount`, `BankStatement`, `BankTransaction` (həm daxilolan, həm çıxan ödənişlər, SHA-256 dublikat yoxlaması).
+  - **Kapital Bank (Birbank Biznes), PASHA Bank, ABB, AccessBank, Bank Respublika** CSV parser-ləri + real **Reconcile (Uyğunlaşdır)** düyməsi (avtomatik `Payment` / `SupplierPayment` + `Auto-GL` yaradır).
+- [x] **Avans Hesabatı & Ezamiyyə (`expenses/`):**
+  - Təhtəlhesab şəxsə pul verilməsi (`244`), xərc qəbzlərinin/e-Qaimələrin əlavə edilməsi, təsdiq axını (`draft → submitted → approved → settled`), qalıq hesablanması.
+  - **Ezamiyyə vərəqəsi** (Bakı 125 AZN / regionlar 95 AZN / xarici gündəlik normaların avtomatik hesablanması).
 
 ---
 

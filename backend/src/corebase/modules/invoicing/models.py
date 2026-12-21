@@ -75,6 +75,7 @@ class Invoice(Base):
     issue_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     eqaime_number: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    eqaime_status: Mapped[str] = mapped_column(String(24), nullable=False, default="draft")
     contract_number: Mapped[str | None] = mapped_column(String(64), nullable=True)
     contract_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)

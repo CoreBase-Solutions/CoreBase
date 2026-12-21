@@ -5,14 +5,14 @@ from __future__ import annotations
 from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from corebase.core.db import get_db
 from corebase.core.policy import Actor
 from corebase.core.router import get_current_actor
 from corebase.core.schemas import PaginatedResponse
-from corebase.modules.accounting import closing_service, service
+from corebase.modules.accounting import closing_service, reports_service, service
 from corebase.modules.accounting.models import JournalEntry, JournalLine
 from corebase.modules.accounting.schemas import (
     AccountActivityRow,
@@ -352,4 +352,74 @@ async def get_financial_statements(
 ) -> FinancialStatementsOut:
     return await service.financial_statements(
         session, actor, company_id=company_id, date_from=date_from, date_to=date_to
+    )
+
+
+@accounting_router.get("/general-ledger", response_model=reports_service.GeneralLedgerOut)
+async def get_general_ledger(
+    company_id: UUID,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> reports_service.GeneralLedgerOut:
+    return await reports_service.general_ledger(
+        session, actor, company_id=company_id, date_from=date_from, date_to=date_to
+    )
+
+
+@accounting_router.get("/cash-flow", response_model=reports_service.CashFlowOut)
+async def get_cash_flow(
+    company_id: UUID,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> reports_service.CashFlowOut:
+    return await reports_service.cash_flow_statement(
+        session, actor, company_id=company_id, date_from=date_from, date_to=date_to
+    )
+
+
+@accounting_router.get("/reconciliation-act", response_model=reports_service.ReconciliationActOut)
+async def get_reconciliation_act(
+    company_id: UUID,
+    party_id: UUID,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> reports_service.ReconciliationActOut:
+    return await reports_service.reconciliation_act(
+        session,
+        actor,
+        company_id=company_id,
+        party_id=party_id,
+        date_from=date_from,
+        date_to=date_to,
+    )
+
+
+@accounting_router.get("/reconciliation-act.pdf")
+async def get_reconciliation_act_pdf(
+    company_id: UUID,
+    party_id: UUID,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    actor: Actor = Depends(get_current_actor),
+    session: AsyncSession = Depends(get_db),
+) -> Response:
+    act = await reports_service.reconciliation_act(
+        session,
+        actor,
+        company_id=company_id,
+        party_id=party_id,
+        date_from=date_from,
+        date_to=date_to,
+    )
+    pdf_bytes = reports_service.render_reconciliation_act_pdf(act)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'inline; filename="reconciliation-act.pdf"'},
     )

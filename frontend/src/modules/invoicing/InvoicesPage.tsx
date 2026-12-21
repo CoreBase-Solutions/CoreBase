@@ -2,6 +2,7 @@ import {
   IconBan,
   IconCash,
   IconCheck,
+  IconFileCode,
   IconFileSpreadsheet,
   IconFileTypePdf,
   IconPlus,
@@ -20,6 +21,7 @@ import { LineItemsEditor, emptyDraftLine } from '../../components/LineItemsEdito
 import type { DraftLine } from '../../components/LineItemsEditor';
 import { SmartButton, StatusBar } from '../../components/StatusBar';
 import { formatMoney, toFixedDecimal } from '../../components/money';
+import { useToast } from '../../components/ToastProvider';
 import {
   Alert,
   Badge,
@@ -39,6 +41,13 @@ import { useT } from '../../i18n';
 type InvoiceOut = components['schemas']['InvoiceOut'];
 const PAGE_SIZE = 20;
 
+function eqaimeStatusTone(status: string): 'neutral' | 'primary' | 'success' | 'warning' | 'danger' {
+  if (status === 'accepted' || status === 'sent') return 'success';
+  if (status === 'xml_exported') return 'primary';
+  if (status === 'rejected') return 'danger';
+  return 'neutral';
+}
+
 export function InvoicesPage({
   permissions,
   activeCompanyId,
@@ -47,6 +56,7 @@ export function InvoicesPage({
   activeCompanyId: string | null;
 }) {
   const { t } = useT();
+  const toast = useToast();
   const qc = useQueryClient();
   const canWrite = permissions.includes('invoicing.invoice.write');
   const canPay = permissions.includes('invoicing.payment.write');
@@ -241,6 +251,48 @@ export function InvoicesPage({
     onError: (err) => setError(extractErrorMessage(err)),
   });
 
+  const exportEqaimeXml = useMutation({
+    mutationFn: async (inv: InvoiceOut) => {
+      const resp = await fetch(
+        `/api/v1/invoicing/invoices/${encodeURIComponent(inv.id)}/eqaime.xml`,
+        { credentials: 'include' },
+      );
+      if (!resp.ok) {
+        const text = await resp.text();
+        let detail = `Export failed (${resp.status})`;
+        try {
+          const parsed = JSON.parse(text) as unknown;
+          detail = extractErrorMessage(parsed, detail);
+        } catch {
+          if (text.trim()) detail = text.slice(0, 200);
+        }
+        throw new Error(detail);
+      }
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${inv.invoice_number ?? inv.id}-eqaime.xml`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      return inv;
+    },
+    onSuccess: (inv) => {
+      void qc.invalidateQueries({ queryKey: ['invoicing'] });
+      if (viewInvoice && viewInvoice.id === inv.id) {
+        setViewInvoice({ ...viewInvoice, eqaime_status: 'xml_exported' });
+      }
+      toast.success(t('e-Qaimə XML exported.'));
+    },
+    onError: (err) => {
+      const msg = extractErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
+    },
+  });
+
   const parties = partiesQ.data ?? [];
   const customerParties = parties.filter((p) => p.is_customer);
   const selectableCustomers = customerParties.length > 0 ? customerParties : parties;
@@ -373,6 +425,7 @@ export function InvoicesPage({
                   <th className="px-5 py-2.5">Invoice #</th>
                   <th className="px-4 py-2.5">Customer</th>
                   <th className="px-4 py-2.5">{t('Status')}</th>
+                  <th className="px-4 py-2.5">{t('e-Qaimə')}</th>
                   <th className="px-4 py-2.5 text-right">Total</th>
                   <th className="px-4 py-2.5 text-right">Due</th>
                   <th className="px-4 py-2.5 text-right">{t('Actions')}</th>
@@ -406,6 +459,11 @@ export function InvoicesPage({
                       <td className="px-4 py-3">
                         <Badge tone={tone}>{inv.status.replace('_', ' ')}</Badge>
                       </td>
+                      <td className="px-4 py-3">
+                        <Badge tone={eqaimeStatusTone(inv.eqaime_status)}>
+                          {inv.eqaime_status.replace('_', ' ')}
+                        </Badge>
+                      </td>
                       <td className="px-4 py-3 text-right font-medium tabular-nums text-ink">
                         {formatMoney(inv.grand_total, inv.currency)}
                       </td>
@@ -435,6 +493,20 @@ export function InvoicesPage({
                           >
                             <IconFileTypePdf size={14} />
                           </a>
+                          {(inv.status === 'issued' ||
+                            inv.status === 'partially_paid' ||
+                            inv.status === 'paid') && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={exportEqaimeXml.isPending}
+                              onClick={() => exportEqaimeXml.mutate(inv)}
+                              title={t('Export e-Qaimə XML')}
+                            >
+                              <IconFileCode size={14} />
+                              {t('Export e-Qaimə XML')}
+                            </Button>
+                          )}
                           {canWrite && inv.status === 'draft' && (
                             <>
                               <Button
@@ -719,6 +791,9 @@ export function InvoicesPage({
                   {viewInvoice.issue_date && <span>Issued: {viewInvoice.issue_date}</span>}
                   {viewInvoice.due_date && <span>Due: {viewInvoice.due_date}</span>}
                   <Badge tone="primary">{viewInvoice.status.replace('_', ' ')}</Badge>
+                  <Badge tone={eqaimeStatusTone(viewInvoice.eqaime_status)}>
+                    e-Qaimə: {viewInvoice.eqaime_status.replace('_', ' ')}
+                  </Badge>
                 </div>
                 {(viewInvoice.eqaime_number || viewInvoice.contract_number) && (
                   <div className="mt-1 flex flex-wrap sm:justify-end gap-x-3 text-ink">
@@ -840,6 +915,17 @@ export function InvoicesPage({
 
             <div className="flex justify-end gap-2 pt-3 border-t border-border no-print">
               <Button onClick={() => setViewInvoice(null)}>{t('Cancel')}</Button>
+              {(viewInvoice.status === 'issued' ||
+                viewInvoice.status === 'partially_paid' ||
+                viewInvoice.status === 'paid') && (
+                <Button
+                  disabled={exportEqaimeXml.isPending}
+                  onClick={() => exportEqaimeXml.mutate(viewInvoice)}
+                >
+                  <IconFileCode size={15} />
+                  {t('Export e-Qaimə XML')}
+                </Button>
+              )}
               <a
                 href={`/api/v1/invoicing/invoices/${encodeURIComponent(viewInvoice.id)}/pdf`}
                 download

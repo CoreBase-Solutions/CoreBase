@@ -780,12 +780,26 @@ async def record_supplier_payment(
             f"({format(bill.amount_due, 'f')})."
         )
 
+    vat_dep = quantize_currency(parse_exact_decimal(data.vat_deposit_amount), bill.currency)
+    if data.principal_amount is not None:
+        principal = quantize_currency(parse_exact_decimal(data.principal_amount), bill.currency)
+        if quantize_currency(principal + vat_dep, bill.currency) != amount:
+            raise ConflictError(
+                "principal_amount + vat_deposit_amount must equal total payment amount."
+            )
+    else:
+        if vat_dep > amount:
+            raise ConflictError("vat_deposit_amount cannot exceed payment amount.")
+        principal = quantize_currency(amount - vat_dep, bill.currency)
+
     payment = PurchasePayment(
         tenant_id=actor.tenant_id,
         company_id=bill.company_id,
         bill_id=bill.id,
         payment_date=data.payment_date,
         amount=amount,
+        principal_amount=principal,
+        vat_deposit_amount=vat_dep,
         currency=bill.currency,
         method=data.method,
         reference=data.reference,

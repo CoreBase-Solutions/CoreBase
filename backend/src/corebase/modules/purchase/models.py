@@ -232,6 +232,10 @@ class PurchasePayment(Base):
     bill_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     payment_date: Mapped[date] = mapped_column(Date, nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(20, 6), nullable=False)
+    principal_amount: Mapped[Decimal | None] = mapped_column(Numeric(20, 6), nullable=True)
+    vat_deposit_amount: Mapped[Decimal] = mapped_column(
+        Numeric(20, 6), nullable=False, default=Decimal("0")
+    )
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     method: Mapped[str] = mapped_column(String(32), nullable=False, default="bank_transfer")
     reference: Mapped[str | None] = mapped_column(String(120), nullable=True)

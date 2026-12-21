@@ -7780,6 +7780,332 @@
         }
       }
     },
+    "/api/v1/accounting/general-ledger": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Get General Ledger",
+        "operationId": "get_general_ledger_api_v1_accounting_general_ledger_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralLedgerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/cash-flow": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Get Cash Flow",
+        "operationId": "get_cash_flow_api_v1_accounting_cash_flow_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashFlowOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/reconciliation-act": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Get Reconciliation Act",
+        "operationId": "get_reconciliation_act_api_v1_accounting_reconciliation_act_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "party_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Party Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationActOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/reconciliation-act.pdf": {
+      "get": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "Get Reconciliation Act Pdf",
+        "operationId": "get_reconciliation_act_pdf_api_v1_accounting_reconciliation_act_pdf_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "party_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Party Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounting/companies/{company_id}/seed-coa": {
       "post": {
         "tags": [
@@ -8141,6 +8467,1362 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/localization/AZ/voen-validate": {
+      "post": {
+        "tags": [
+          "localization"
+        ],
+        "summary": "Voen Validate",
+        "operationId": "voen_validate_api_v1_localization_AZ_voen_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoenValidateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoenValidateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/localization/AZ/profit-tax-calculate": {
+      "post": {
+        "tags": [
+          "localization"
+        ],
+        "summary": "Profit Tax Calculate",
+        "operationId": "profit_tax_calculate_api_v1_localization_AZ_profit_tax_calculate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfitTaxIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitTaxOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/localization/AZ/wht-calculate": {
+      "post": {
+        "tags": [
+          "localization"
+        ],
+        "summary": "Wht Calculate",
+        "operationId": "wht_calculate_api_v1_localization_AZ_wht_calculate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhtCalculateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhtCalculateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/localization/AZ/vat-threshold": {
+      "get": {
+        "tags": [
+          "localization"
+        ],
+        "summary": "Vat Threshold Monitor",
+        "description": "Compute rolling 12-month AZN taxable turnover vs 200,000 AZN VAT registration threshold.",
+        "operationId": "vat_threshold_monitor_api_v1_localization_AZ_vat_threshold_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "name": "pos_cashless_turnover_azn",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "0",
+              "title": "Pos Cashless Turnover Azn"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VatThresholdOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/localization/AZ/vat-art175-summary": {
+      "get": {
+        "tags": [
+          "localization"
+        ],
+        "summary": "Vat Art175 Summary",
+        "description": "Strict AZ Art. 175 VAT summary (e-Qaim\u0259 + non-cash principal + VAT deposit).",
+        "operationId": "vat_art175_summary_api_v1_localization_AZ_vat_art175_summary_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VatArt175SummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/localization/AZ/tax-return.xlsx": {
+      "get": {
+        "tags": [
+          "localization"
+        ],
+        "summary": "Export Az Tax Return Xlsx",
+        "description": "Multi-sheet AZ 2026 Tax Return working pack (VAT Art. 175 + Simplified 2% + Turnover).",
+        "operationId": "export_az_tax_return_xlsx_api_v1_localization_AZ_tax_return_xlsx_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cash/registers": {
+      "get": {
+        "tags": [
+          "cash"
+        ],
+        "summary": "Registers List",
+        "operationId": "registers_list_api_v1_cash_registers_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CashRegisterOut"
+                  },
+                  "title": "Response Registers List Api V1 Cash Registers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "cash"
+        ],
+        "summary": "Registers Create",
+        "operationId": "registers_create_api_v1_cash_registers_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashRegisterCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashRegisterOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cash/vouchers": {
+      "get": {
+        "tags": [
+          "cash"
+        ],
+        "summary": "Vouchers List",
+        "operationId": "vouchers_list_api_v1_cash_vouchers_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "register_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Register Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_CashVoucherOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "cash"
+        ],
+        "summary": "Vouchers Create",
+        "operationId": "vouchers_create_api_v1_cash_vouchers_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashVoucherCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashVoucherOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cash/vouchers/{voucher_id}/pdf": {
+      "get": {
+        "tags": [
+          "cash"
+        ],
+        "summary": "Voucher Pdf",
+        "operationId": "voucher_pdf_api_v1_cash_vouchers__voucher_id__pdf_get",
+        "parameters": [
+          {
+            "name": "voucher_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Voucher Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/banking/accounts": {
+      "get": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Accounts List",
+        "operationId": "accounts_list_api_v1_banking_accounts_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BankAccountOut"
+                  },
+                  "title": "Response Accounts List Api V1 Banking Accounts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Accounts Create",
+        "operationId": "accounts_create_api_v1_banking_accounts_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankAccountCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/banking/transactions": {
+      "get": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Transactions List",
+        "operationId": "transactions_list_api_v1_banking_transactions_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "bank_account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bank Account Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_BankTransactionOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/banking/accounts/{bank_account_id}/import-csv": {
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Statement Import Csv",
+        "operationId": "statement_import_csv_api_v1_banking_accounts__bank_account_id__import_csv_post",
+        "parameters": [
+          {
+            "name": "bank_account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Bank Account Id"
+            }
+          },
+          {
+            "name": "bank_format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "generic",
+                "kapital",
+                "pasha",
+                "abb",
+                "access",
+                "respublika"
+              ],
+              "type": "string",
+              "default": "generic",
+              "title": "Bank Format"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_statement_import_csv_api_v1_banking_accounts__bank_account_id__import_csv_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankStatementImportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/banking/transactions/{tx_id}/ignore": {
+      "patch": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Transaction Ignore",
+        "operationId": "transaction_ignore_api_v1_banking_transactions__tx_id__ignore_patch",
+        "parameters": [
+          {
+            "name": "tx_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tx Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankTransactionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expenses/advances": {
+      "get": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Advances List",
+        "operationId": "advances_list_api_v1_expenses_advances_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_ExpenseAdvanceOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Advances Create",
+        "operationId": "advances_create_api_v1_expenses_advances_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseAdvanceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseAdvanceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expenses/advances/{advance_id}/items": {
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Advance Add Item",
+        "operationId": "advance_add_item_api_v1_expenses_advances__advance_id__items_post",
+        "parameters": [
+          {
+            "name": "advance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Advance Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseItemCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseAdvanceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expenses/advances/{advance_id}/submit": {
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Advance Submit",
+        "operationId": "advance_submit_api_v1_expenses_advances__advance_id__submit_post",
+        "parameters": [
+          {
+            "name": "advance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Advance Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseAdvanceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expenses/advances/{advance_id}/approve": {
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Advance Approve",
+        "operationId": "advance_approve_api_v1_expenses_advances__advance_id__approve_post",
+        "parameters": [
+          {
+            "name": "advance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Advance Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseAdvanceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expenses/advances/{advance_id}/settle": {
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Advance Settle",
+        "operationId": "advance_settle_api_v1_expenses_advances__advance_id__settle_post",
+        "parameters": [
+          {
+            "name": "advance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Advance Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseAdvanceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoicing/invoices/{invoice_id}/eqaime.xml": {
+      "get": {
+        "tags": [
+          "invoicing"
+        ],
+        "summary": "Export Invoice Eqaime Xml",
+        "description": "Export an issued invoice / credit note as DVX e-Qaim\u0259 XML and mark status xml_exported.",
+        "operationId": "export_invoice_eqaime_xml_api_v1_invoicing_invoices__invoice_id__eqaime_xml_get",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase/bills/import-eqaime-xml": {
+      "post": {
+        "tags": [
+          "purchase"
+        ],
+        "summary": "Import Vendor Bill Eqaime Xml",
+        "description": "Import an incoming vendor DVX e-Qaim\u0259 XML file directly into a draft Vendor Bill.",
+        "operationId": "import_vendor_bill_eqaime_xml_api_v1_purchase_bills_import_eqaime_xml_post",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_vendor_bill_eqaime_xml_api_v1_purchase_bills_import_eqaime_xml_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorBillOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/banking/transactions/{tx_id}/reconcile": {
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Reconcile Bank Transaction",
+        "description": "Reconcile a persisted bank transaction against a customer invoice or vendor bill.",
+        "operationId": "reconcile_bank_transaction_api_v1_banking_transactions__tx_id__reconcile_post",
+        "parameters": [
+          {
+            "name": "tx_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tx Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconcileTransactionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankTransactionOut"
+                }
               }
             }
           },
@@ -11516,6 +13198,192 @@
         ],
         "title": "BalanceSheetOut"
       },
+      "BankAccountCreate": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "bank_name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Bank Name"
+          },
+          "iban": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "title": "Iban"
+          },
+          "swift": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swift"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "AZN"
+          },
+          "gl_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gl Account Id"
+          },
+          "opening_balance": {
+            "type": "string",
+            "title": "Opening Balance",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "bank_name",
+          "iban"
+        ],
+        "title": "BankAccountCreate"
+      },
+      "BankAccountOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "bank_name": {
+            "type": "string",
+            "title": "Bank Name"
+          },
+          "iban": {
+            "type": "string",
+            "title": "Iban"
+          },
+          "swift": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swift"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "gl_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gl Account Id"
+          },
+          "current_balance": {
+            "type": "string",
+            "title": "Current Balance"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "bank_name",
+          "iban",
+          "swift",
+          "currency",
+          "gl_account_id",
+          "current_balance",
+          "is_active",
+          "created_at"
+        ],
+        "title": "BankAccountOut"
+      },
+      "BankStatementImportOut": {
+        "properties": {
+          "statement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Statement Id"
+          },
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Account Id"
+          },
+          "bank_format": {
+            "type": "string",
+            "title": "Bank Format"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "imported_count": {
+            "type": "integer",
+            "title": "Imported Count"
+          },
+          "duplicate_skipped_count": {
+            "type": "integer",
+            "title": "Duplicate Skipped Count"
+          },
+          "current_balance": {
+            "type": "string",
+            "title": "Current Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statement_id",
+          "bank_account_id",
+          "bank_format",
+          "filename",
+          "imported_count",
+          "duplicate_skipped_count",
+          "current_balance"
+        ],
+        "title": "BankStatementImportOut"
+      },
       "BankStatementMatchOut": {
         "properties": {
           "row_number": {
@@ -11603,6 +13471,126 @@
           "amount"
         ],
         "title": "BankStatementMatchOut"
+      },
+      "BankTransactionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Account Id"
+          },
+          "statement_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Id"
+          },
+          "tx_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Tx Date"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "counterparty": {
+            "type": "string",
+            "title": "Counterparty"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reconciled_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciled Invoice Id"
+          },
+          "reconciled_bill_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciled Bill Id"
+          },
+          "reconciled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciled At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "bank_account_id",
+          "statement_id",
+          "tx_date",
+          "direction",
+          "amount",
+          "currency",
+          "counterparty",
+          "reference",
+          "status",
+          "reconciled_invoice_id",
+          "reconciled_bill_id",
+          "reconciled_at",
+          "created_at"
+        ],
+        "title": "BankTransactionOut"
       },
       "BillDraftMapping": {
         "properties": {
@@ -11717,6 +13705,21 @@
         ],
         "title": "Body_import_products_api_v1_imports_products_post"
       },
+      "Body_import_vendor_bill_eqaime_xml_api_v1_purchase_bills_import_eqaime_xml_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_vendor_bill_eqaime_xml_api_v1_purchase_bills_import_eqaime_xml_post"
+      },
       "Body_preview_bank_statement_matches_api_v1_invoicing_bank_statement_preview_post": {
         "properties": {
           "file": {
@@ -11731,6 +13734,21 @@
           "file"
         ],
         "title": "Body_preview_bank_statement_matches_api_v1_invoicing_bank_statement_preview_post"
+      },
+      "Body_statement_import_csv_api_v1_banking_accounts__bank_account_id__import_csv_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_statement_import_csv_api_v1_banking_accounts__bank_account_id__import_csv_post"
       },
       "BranchCreate": {
         "properties": {
@@ -11801,6 +13819,369 @@
           "created_at"
         ],
         "title": "BranchOut"
+      },
+      "CashFlowOut": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "opening_cash": {
+            "type": "string",
+            "title": "Opening Cash"
+          },
+          "operating_cash_flow": {
+            "type": "string",
+            "title": "Operating Cash Flow"
+          },
+          "investing_cash_flow": {
+            "type": "string",
+            "title": "Investing Cash Flow"
+          },
+          "financing_cash_flow": {
+            "type": "string",
+            "title": "Financing Cash Flow"
+          },
+          "net_cash_change": {
+            "type": "string",
+            "title": "Net Cash Change"
+          },
+          "closing_cash": {
+            "type": "string",
+            "title": "Closing Cash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "currency",
+          "date_from",
+          "date_to",
+          "opening_cash",
+          "operating_cash_flow",
+          "investing_cash_flow",
+          "financing_cash_flow",
+          "net_cash_change",
+          "closing_cash"
+        ],
+        "title": "CashFlowOut"
+      },
+      "CashRegisterCreate": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "AZN"
+          },
+          "gl_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gl Account Id"
+          },
+          "monthly_cash_limit": {
+            "type": "string",
+            "title": "Monthly Cash Limit",
+            "default": "15000"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "code",
+          "name"
+        ],
+        "title": "CashRegisterCreate"
+      },
+      "CashRegisterOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "gl_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gl Account Id"
+          },
+          "balance": {
+            "type": "string",
+            "title": "Balance"
+          },
+          "monthly_cash_limit": {
+            "type": "string",
+            "title": "Monthly Cash Limit"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "code",
+          "name",
+          "currency",
+          "gl_account_id",
+          "balance",
+          "monthly_cash_limit",
+          "is_active",
+          "created_at"
+        ],
+        "title": "CashRegisterOut"
+      },
+      "CashVoucherCreate": {
+        "properties": {
+          "register_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Register Id"
+          },
+          "voucher_type": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out"
+            ],
+            "title": "Voucher Type"
+          },
+          "voucher_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Voucher Date"
+          },
+          "party_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Id"
+          },
+          "counterparty_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Counterparty Name"
+          },
+          "person_id_doc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person Id Doc"
+          },
+          "basis": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Basis"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "register_id",
+          "voucher_type",
+          "voucher_date",
+          "counterparty_name",
+          "basis",
+          "amount"
+        ],
+        "title": "CashVoucherCreate"
+      },
+      "CashVoucherOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "register_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Register Id"
+          },
+          "voucher_type": {
+            "type": "string",
+            "title": "Voucher Type"
+          },
+          "voucher_number": {
+            "type": "string",
+            "title": "Voucher Number"
+          },
+          "voucher_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Voucher Date"
+          },
+          "party_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Id"
+          },
+          "counterparty_name": {
+            "type": "string",
+            "title": "Counterparty Name"
+          },
+          "person_id_doc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person Id Doc"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "balance_after": {
+            "type": "string",
+            "title": "Balance After"
+          },
+          "monthly_cash_out_total": {
+            "type": "string",
+            "title": "Monthly Cash Out Total"
+          },
+          "cash_limit_warning": {
+            "type": "boolean",
+            "title": "Cash Limit Warning",
+            "default": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "register_id",
+          "voucher_type",
+          "voucher_number",
+          "voucher_date",
+          "party_id",
+          "counterparty_name",
+          "person_id_doc",
+          "basis",
+          "amount",
+          "currency",
+          "balance_after",
+          "created_at"
+        ],
+        "title": "CashVoucherOut"
       },
       "CbarRatesOut": {
         "properties": {
@@ -12669,6 +15050,35 @@
             "title": "Tax Regime",
             "default": "simplified"
           },
+          "is_vat_payer": {
+            "type": "boolean",
+            "title": "Is Vat Payer",
+            "default": false
+          },
+          "voen_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "legal",
+                  "individual"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voen Type"
+          },
+          "accounting_method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "accrual"
+            ],
+            "title": "Accounting Method",
+            "default": "accrual"
+          },
           "legal_address": {
             "anyOf": [
               {
@@ -12768,6 +15178,27 @@
           "tax_regime": {
             "type": "string",
             "title": "Tax Regime"
+          },
+          "is_vat_payer": {
+            "type": "boolean",
+            "title": "Is Vat Payer",
+            "default": false
+          },
+          "voen_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voen Type"
+          },
+          "accounting_method": {
+            "type": "string",
+            "title": "Accounting Method",
+            "default": "accrual"
           },
           "legal_address": {
             "anyOf": [
@@ -12898,6 +15329,47 @@
               }
             ],
             "title": "Tax Regime"
+          },
+          "is_vat_payer": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Vat Payer"
+          },
+          "voen_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "legal",
+                  "individual"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voen Type"
+          },
+          "accounting_method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cash",
+                  "accrual"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accounting Method"
           },
           "legal_address": {
             "anyOf": [
@@ -13773,6 +16245,409 @@
         ],
         "title": "EnrollmentOut"
       },
+      "ExpenseAdvanceCreate": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "employee_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Employee Name"
+          },
+          "employee_party_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Party Id"
+          },
+          "advance_type": {
+            "type": "string",
+            "enum": [
+              "advance",
+              "business_trip"
+            ],
+            "title": "Advance Type",
+            "default": "advance"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
+          },
+          "is_foreign": {
+            "type": "boolean",
+            "title": "Is Foreign",
+            "default": false
+          },
+          "trip_days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Trip Days",
+            "default": 0
+          },
+          "per_diem_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Diem Rate"
+          },
+          "advance_amount": {
+            "type": "string",
+            "title": "Advance Amount",
+            "default": "0"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "AZN"
+          },
+          "issue_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Issue Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "employee_name",
+          "issue_date"
+        ],
+        "title": "ExpenseAdvanceCreate"
+      },
+      "ExpenseAdvanceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "employee_name": {
+            "type": "string",
+            "title": "Employee Name"
+          },
+          "employee_party_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Party Id"
+          },
+          "advance_type": {
+            "type": "string",
+            "title": "Advance Type"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
+          },
+          "is_foreign": {
+            "type": "boolean",
+            "title": "Is Foreign"
+          },
+          "trip_days": {
+            "type": "integer",
+            "title": "Trip Days"
+          },
+          "per_diem_rate": {
+            "type": "string",
+            "title": "Per Diem Rate"
+          },
+          "advance_amount": {
+            "type": "string",
+            "title": "Advance Amount"
+          },
+          "spent_amount": {
+            "type": "string",
+            "title": "Spent Amount"
+          },
+          "balance_due": {
+            "type": "string",
+            "title": "Balance Due"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "issue_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Issue Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Created By"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "reference",
+          "employee_name",
+          "employee_party_id",
+          "advance_type",
+          "destination",
+          "is_foreign",
+          "trip_days",
+          "per_diem_rate",
+          "advance_amount",
+          "spent_amount",
+          "balance_due",
+          "currency",
+          "status",
+          "issue_date",
+          "notes",
+          "created_by",
+          "approved_by",
+          "version",
+          "created_at"
+        ],
+        "title": "ExpenseAdvanceOut"
+      },
+      "ExpenseItemCreate": {
+        "properties": {
+          "expense_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Expense Date"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "per_diem",
+              "hotel",
+              "transport",
+              "fuel",
+              "meals",
+              "office",
+              "other"
+            ],
+            "title": "Category",
+            "default": "other"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Description"
+          },
+          "receipt_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Ref"
+          },
+          "eqaime_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eqaime Number"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "tax_deductible": {
+            "type": "boolean",
+            "title": "Tax Deductible",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expense_date",
+          "description",
+          "amount"
+        ],
+        "title": "ExpenseItemCreate"
+      },
+      "ExpenseItemOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "advance_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Advance Id"
+          },
+          "expense_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Expense Date"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "receipt_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Ref"
+          },
+          "eqaime_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eqaime Number"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "tax_deductible": {
+            "type": "boolean",
+            "title": "Tax Deductible"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "advance_id",
+          "expense_date",
+          "category",
+          "description",
+          "receipt_ref",
+          "eqaime_number",
+          "amount",
+          "tax_deductible"
+        ],
+        "title": "ExpenseItemOut"
+      },
       "FinancialStatementsOut": {
         "properties": {
           "company_id": {
@@ -14038,6 +16913,94 @@
           "as_of"
         ],
         "title": "FxRevaluationRequest"
+      },
+      "GeneralLedgerOut": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/GeneralLedgerRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "currency",
+          "date_from",
+          "date_to",
+          "rows"
+        ],
+        "title": "GeneralLedgerOut"
+      },
+      "GeneralLedgerRow": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "account_type": {
+            "type": "string",
+            "title": "Account Type"
+          },
+          "opening_balance": {
+            "type": "string",
+            "title": "Opening Balance"
+          },
+          "period_debit": {
+            "type": "string",
+            "title": "Period Debit"
+          },
+          "period_credit": {
+            "type": "string",
+            "title": "Period Credit"
+          },
+          "closing_balance": {
+            "type": "string",
+            "title": "Closing Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "code",
+          "name",
+          "account_type",
+          "opening_balance",
+          "period_debit",
+          "period_credit",
+          "closing_balance"
+        ],
+        "title": "GeneralLedgerRow"
       },
       "HTTPValidationError": {
         "properties": {
@@ -14750,6 +17713,11 @@
               }
             ],
             "title": "Eqaime Number"
+          },
+          "eqaime_status": {
+            "type": "string",
+            "title": "Eqaime Status",
+            "default": "draft"
           },
           "contract_number": {
             "anyOf": [
@@ -16292,6 +19260,37 @@
         ],
         "title": "PaginatedResponse[AuditLogOut]"
       },
+      "PaginatedResponse_BankTransactionOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BankTransactionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "PaginatedResponse[BankTransactionOut]"
+      },
       "PaginatedResponse_BranchOut_": {
         "properties": {
           "items": {
@@ -16322,6 +19321,37 @@
           "offset"
         ],
         "title": "PaginatedResponse[BranchOut]"
+      },
+      "PaginatedResponse_CashVoucherOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CashVoucherOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "PaginatedResponse[CashVoucherOut]"
       },
       "PaginatedResponse_CompanyOut_": {
         "properties": {
@@ -16384,6 +19414,37 @@
           "offset"
         ],
         "title": "PaginatedResponse[DealOut]"
+      },
+      "PaginatedResponse_ExpenseAdvanceOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseAdvanceOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "PaginatedResponse[ExpenseAdvanceOut]"
       },
       "PaginatedResponse_InvoiceOut_": {
         "properties": {
@@ -18174,6 +21235,95 @@
         ],
         "title": "ProductUpdate"
       },
+      "ProfitTaxIn": {
+        "properties": {
+          "gross_revenue": {
+            "type": "string",
+            "title": "Gross Revenue"
+          },
+          "deductible_expenses": {
+            "type": "string",
+            "title": "Deductible Expenses"
+          },
+          "non_deductible_expenses": {
+            "type": "string",
+            "title": "Non Deductible Expenses",
+            "default": "0"
+          },
+          "is_micro_enterprise": {
+            "type": "boolean",
+            "title": "Is Micro Enterprise",
+            "default": false
+          },
+          "avg_employees": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Avg Employees",
+            "default": 0
+          },
+          "has_social_insurance_debt": {
+            "type": "boolean",
+            "title": "Has Social Insurance Debt",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "gross_revenue",
+          "deductible_expenses"
+        ],
+        "title": "ProfitTaxIn"
+      },
+      "ProfitTaxOut": {
+        "properties": {
+          "accounting_profit": {
+            "type": "string",
+            "title": "Accounting Profit"
+          },
+          "non_deductible_expenses": {
+            "type": "string",
+            "title": "Non Deductible Expenses"
+          },
+          "taxable_profit": {
+            "type": "string",
+            "title": "Taxable Profit"
+          },
+          "statutory_rate_percent": {
+            "type": "string",
+            "title": "Statutory Rate Percent"
+          },
+          "micro_relief_applied": {
+            "type": "boolean",
+            "title": "Micro Relief Applied"
+          },
+          "relief_reason": {
+            "type": "string",
+            "title": "Relief Reason"
+          },
+          "effective_rate_percent": {
+            "type": "string",
+            "title": "Effective Rate Percent"
+          },
+          "tax_payable": {
+            "type": "string",
+            "title": "Tax Payable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounting_profit",
+          "non_deductible_expenses",
+          "taxable_profit",
+          "statutory_rate_percent",
+          "micro_relief_applied",
+          "relief_reason",
+          "effective_rate_percent",
+          "tax_payable"
+        ],
+        "title": "ProfitTaxOut"
+      },
       "ProgramCreate": {
         "properties": {
           "university_id": {
@@ -19104,6 +22254,175 @@
           "version"
         ],
         "title": "QuotationUpdate"
+      },
+      "ReconcileTransactionIn": {
+        "properties": {
+          "invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Id"
+          },
+          "bill_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bill Id"
+          },
+          "vat_deposit_amount": {
+            "type": "string",
+            "title": "Vat Deposit Amount",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReconcileTransactionIn"
+      },
+      "ReconciliationActOut": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "company_name": {
+            "type": "string",
+            "title": "Company Name"
+          },
+          "party_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Party Id"
+          },
+          "party_name": {
+            "type": "string",
+            "title": "Party Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "opening_balance": {
+            "type": "string",
+            "title": "Opening Balance"
+          },
+          "total_debit": {
+            "type": "string",
+            "title": "Total Debit"
+          },
+          "total_credit": {
+            "type": "string",
+            "title": "Total Credit"
+          },
+          "closing_balance": {
+            "type": "string",
+            "title": "Closing Balance"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "company_name",
+          "party_id",
+          "party_name",
+          "currency",
+          "date_from",
+          "date_to",
+          "opening_balance",
+          "total_debit",
+          "total_credit",
+          "closing_balance",
+          "lines"
+        ],
+        "title": "ReconciliationActOut"
+      },
+      "ReconciliationLineOut": {
+        "properties": {
+          "entry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Entry Date"
+          },
+          "entry_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Number"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "debit": {
+            "type": "string",
+            "title": "Debit"
+          },
+          "credit": {
+            "type": "string",
+            "title": "Credit"
+          },
+          "running_balance": {
+            "type": "string",
+            "title": "Running Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_date",
+          "entry_number",
+          "reference",
+          "description",
+          "debit",
+          "credit",
+          "running_balance"
+        ],
+        "title": "ReconciliationLineOut"
       },
       "ReorderPointUpsert": {
         "properties": {
@@ -21080,6 +24399,22 @@
             "type": "string",
             "title": "Amount"
           },
+          "principal_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Amount"
+          },
+          "vat_deposit_amount": {
+            "type": "string",
+            "title": "Vat Deposit Amount",
+            "default": "0"
+          },
           "method": {
             "type": "string",
             "enum": [
@@ -21161,6 +24496,21 @@
           "amount": {
             "type": "string",
             "title": "Amount"
+          },
+          "principal_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Amount"
+          },
+          "vat_deposit_amount": {
+            "type": "string",
+            "title": "Vat Deposit Amount"
           },
           "currency": {
             "type": "string",
@@ -21692,6 +25042,62 @@
         ],
         "title": "ValidationError"
       },
+      "VatArt175SummaryOut": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "output_vat_azn": {
+            "type": "string",
+            "title": "Output Vat Azn"
+          },
+          "eligible_input_vat_azn": {
+            "type": "string",
+            "title": "Eligible Input Vat Azn"
+          },
+          "ineligible_input_vat_azn": {
+            "type": "string",
+            "title": "Ineligible Input Vat Azn"
+          },
+          "net_vat_payable_azn": {
+            "type": "string",
+            "title": "Net Vat Payable Azn"
+          },
+          "eligible_bill_count": {
+            "type": "integer",
+            "title": "Eligible Bill Count"
+          },
+          "ineligible_bill_count": {
+            "type": "integer",
+            "title": "Ineligible Bill Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "date_from",
+          "date_to",
+          "output_vat_azn",
+          "eligible_input_vat_azn",
+          "ineligible_input_vat_azn",
+          "net_vat_payable_azn",
+          "eligible_bill_count",
+          "ineligible_bill_count"
+        ],
+        "title": "VatArt175SummaryOut"
+      },
       "VatSummaryRow": {
         "properties": {
           "currency": {
@@ -21729,6 +25135,56 @@
           "purchase_taxable_base"
         ],
         "title": "VatSummaryRow"
+      },
+      "VatThresholdOut": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "rolling_12m_standard_azn": {
+            "type": "string",
+            "title": "Rolling 12M Standard Azn"
+          },
+          "rolling_12m_pos_cashless_azn": {
+            "type": "string",
+            "title": "Rolling 12M Pos Cashless Azn"
+          },
+          "effective_turnover_azn": {
+            "type": "string",
+            "title": "Effective Turnover Azn"
+          },
+          "threshold_azn": {
+            "type": "string",
+            "title": "Threshold Azn"
+          },
+          "percent_used": {
+            "type": "string",
+            "title": "Percent Used"
+          },
+          "alert_level": {
+            "type": "string",
+            "title": "Alert Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "as_of",
+          "rolling_12m_standard_azn",
+          "rolling_12m_pos_cashless_azn",
+          "effective_turnover_azn",
+          "threshold_azn",
+          "percent_used",
+          "alert_level"
+        ],
+        "title": "VatThresholdOut"
       },
       "VendorAgingRow": {
         "properties": {
@@ -22123,6 +25579,57 @@
         ],
         "title": "VendorBillUpdate"
       },
+      "VoenValidateIn": {
+        "properties": {
+          "voen": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Voen"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "voen"
+        ],
+        "title": "VoenValidateIn"
+      },
+      "VoenValidateOut": {
+        "properties": {
+          "voen": {
+            "type": "string",
+            "title": "Voen"
+          },
+          "is_valid": {
+            "type": "boolean",
+            "title": "Is Valid"
+          },
+          "voen_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voen Type"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "voen",
+          "is_valid",
+          "voen_type",
+          "message"
+        ],
+        "title": "VoenValidateOut"
+      },
       "WarehouseCreate": {
         "properties": {
           "company_id": {
@@ -22207,6 +25714,70 @@
           "created_at"
         ],
         "title": "WarehouseOut"
+      },
+      "WhtCalculateIn": {
+        "properties": {
+          "gross_amount": {
+            "type": "string",
+            "title": "Gross Amount"
+          },
+          "payment_kind": {
+            "type": "string",
+            "title": "Payment Kind"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "AZN"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "gross_amount",
+          "payment_kind"
+        ],
+        "title": "WhtCalculateIn"
+      },
+      "WhtCalculateOut": {
+        "properties": {
+          "payment_kind": {
+            "type": "string",
+            "title": "Payment Kind"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "gross_amount": {
+            "type": "string",
+            "title": "Gross Amount"
+          },
+          "rate_percent": {
+            "type": "string",
+            "title": "Rate Percent"
+          },
+          "wht_amount": {
+            "type": "string",
+            "title": "Wht Amount"
+          },
+          "net_payable": {
+            "type": "string",
+            "title": "Net Payable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payment_kind",
+          "currency",
+          "gross_amount",
+          "rate_percent",
+          "wht_amount",
+          "net_payable"
+        ],
+        "title": "WhtCalculateOut"
       }
     }
   }

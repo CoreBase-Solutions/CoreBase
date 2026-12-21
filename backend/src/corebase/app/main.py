@@ -76,13 +76,36 @@ def _mount_business_modules(app: FastAPI) -> None:
     if "accounting" in enabled:
         from corebase.connectors.accounting_drafts import accounting_localization_router
         from corebase.connectors.auto_gl import register_auto_gl_hooks
+        from corebase.connectors.az_tax_2026 import az_tax_2026_router
         from corebase.connectors.exports import accounting_exports_router
         from corebase.modules.accounting.router import accounting_router
+        from corebase.modules.banking.router import banking_router
+        from corebase.modules.cash.router import cash_router
+        from corebase.modules.expenses.router import expenses_router
 
         app.include_router(accounting_router)
         app.include_router(accounting_localization_router)
         app.include_router(accounting_exports_router)
+        app.include_router(az_tax_2026_router)
+        app.include_router(cash_router)
+        app.include_router(banking_router)
+        app.include_router(expenses_router)
         register_auto_gl_hooks()
+
+    if "invoicing" in enabled:
+        from corebase.connectors.az_tax_2026 import az_eqaime_invoicing_router
+
+        app.include_router(az_eqaime_invoicing_router)
+
+    if "purchase" in enabled:
+        from corebase.connectors.az_tax_2026 import az_eqaime_purchase_router
+
+        app.include_router(az_eqaime_purchase_router)
+
+    if {"accounting", "invoicing", "purchase"}.issubset(enabled):
+        from corebase.connectors.banking_reconcile import banking_tx_reconcile_router
+
+        app.include_router(banking_tx_reconcile_router)
 
     # Vertical modules mount via Plugin SDK v1
     from corebase.connectors.education_plugin import register_education_plugin

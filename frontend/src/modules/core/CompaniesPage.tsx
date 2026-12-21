@@ -96,6 +96,8 @@ export function CompaniesPage({ permissions }: { permissions: string[] }) {
           country_code: countryCode.trim().toUpperCase(),
           tax_id: taxId.trim() || null,
           tax_regime: taxRegime,
+          is_vat_payer: taxRegime === 'vat',
+          accounting_method: 'accrual',
           legal_address: legalAddress.trim() || null,
           bank_name: bankName.trim() || null,
           iban: iban.trim() || null,

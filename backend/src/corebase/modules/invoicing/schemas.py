@@ -177,6 +177,7 @@ class InvoiceOut(StrictOutput):
     issue_date: date | None
     due_date: date | None
     eqaime_number: str | None
+    eqaime_status: str = "draft"
     contract_number: str | None
     contract_date: date | None
     notes: str | None

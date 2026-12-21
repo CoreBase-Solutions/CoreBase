@@ -68,6 +68,9 @@ async def create_company(
         country_code=data.country_code,
         tax_id=data.tax_id,
         tax_regime=data.tax_regime,
+        is_vat_payer=data.is_vat_payer or data.tax_regime == "vat",
+        voen_type=data.voen_type,
+        accounting_method=data.accounting_method,
         legal_address=data.legal_address,
         bank_name=data.bank_name,
         iban=data.iban,
@@ -110,11 +113,21 @@ async def update_company(
         raise ConflictError("Company was modified concurrently; reload and retry.")
 
     changes: dict[str, object] = {}
-    non_nullable = {"name", "tax_regime", "is_active", "require_four_eyes"}
+    non_nullable = {
+        "name",
+        "tax_regime",
+        "is_vat_payer",
+        "accounting_method",
+        "is_active",
+        "require_four_eyes",
+    }
     for field in (
         "name",
         "tax_id",
         "tax_regime",
+        "is_vat_payer",
+        "voen_type",
+        "accounting_method",
         "legal_address",
         "bank_name",
         "iban",
