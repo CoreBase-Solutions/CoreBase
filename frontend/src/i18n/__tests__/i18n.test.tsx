@@ -349,6 +349,18 @@ describe('i18n completeness and locale sync', () => {
       'Imported',
       'Skipped',
       'Accounts',
+      // Unified Shell & Executive Overview UI
+      'Core',
+      'Commercial',
+      'Operations',
+      'Finance & Admin',
+      'Collapse sidebar',
+      'Expand sidebar',
+      'Executive Overview',
+      '30 / 60 / 90-Day Cashflow Forecast',
+      'AZ 200k VAT Monitor & Risk Radar',
+      'Quick Actions & Modules',
+      'No invoices yet',
     ];
 
     for (const key of requiredKeys) {

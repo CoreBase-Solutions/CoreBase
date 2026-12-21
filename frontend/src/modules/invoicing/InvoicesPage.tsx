@@ -416,7 +416,34 @@ export function InvoicesPage({
         )}
 
         {items.length === 0 && !invoicesQ.isLoading && !invoicesQ.isError ? (
-          <EmptyState title={t('No records found')} />
+          <EmptyState
+            title={t('No invoices yet')}
+            description={t(
+              'Create your first draft invoice to issue VAT documents, download PDFs, and export DVX e-Qaimə XML.',
+            )}
+            action={
+              canWrite ? (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setError('');
+                    setPartyId(selectableCustomers[0]?.id ?? '');
+                    setCurrency(activeCompany?.currency ?? 'AZN');
+                    setDueDate('');
+                    setEqaimeNum('');
+                    setContractNum('');
+                    setContractDate('');
+                    setLines([emptyDraftLine(defaultTaxRate)]);
+                    setIdemKey(`inv-${crypto.randomUUID()}`);
+                    setCreateOpen(true);
+                  }}
+                >
+                  <IconPlus size={16} />
+                  {t('New Invoice')}
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">

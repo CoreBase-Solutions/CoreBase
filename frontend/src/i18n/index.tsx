@@ -1463,6 +1463,51 @@ export const az: Record<string, string> = {
   Imported: 'İdxal edildi',
   Skipped: 'Ötürüldü',
   Accounts: 'Hesablar',
+  // Unified Shell & Executive Overview UI
+  Core: 'Əsas',
+  Commercial: 'Kommersiya',
+  Operations: 'Əməliyyatlar',
+  'Finance & Admin': 'Maliyyə və İdarəetmə',
+  Modules: 'Modullar',
+  'Collapse sidebar': 'Yan menyunu yığ',
+  'Expand sidebar': 'Yan menyunu aç',
+  'Executive Overview': 'İcraçı İcmal',
+  'Live liquidity, receivables, Azerbaijan 2026 tax compliance, and direct module launchpad.':
+    'Canlı likvidlik, debitor borclar, Azərbaycan 2026 vergi uyğunluğu və sürətli modul keçidləri.',
+  'Legal entities': 'Hüquqi şəxslər',
+  '30 / 60 / 90-Day Cashflow Forecast': '30 / 60 / 90 Günlük Pul Axını Proqnozu',
+  'Workspace Activity Snapshot': 'İş Sahəsi Fəaliyyət İcmalı',
+  'Expected AR inflows vs AP outflows and projected cash closing balance':
+    'Gözlənilən debitor daxilolmaları, kreditor ödənişləri və proqnozlaşdırılan pul qalığı',
+  'Live entity and commercial counters across your active tenant':
+    'Aktiv hesabınız üzrə canlı şirkət və ticarət göstəriciləri',
+  'Open CFO Copilot': 'CFO Copilot-u aç',
+  Days: 'Gün',
+  Closing: 'Yekun',
+  'Open Invoices': 'Açıq Fakturalar',
+  'AZ 200k VAT Monitor & Risk Radar': 'AZ 200 min ƏDV Monitoru və Risk Radarı',
+  'Rolling 12-month turnover & proactive compliance alerts':
+    'Son 12 aylıq dövriyyə və proaktiv uyğunluq xəbərdarlıqları',
+  'Tax Reports': 'Vergi Hesabatları',
+  'of 200k AZN': '200 min AZN-dən',
+  'Rolling 12m Effective Turnover': 'Son 12 Aylıq Effektiv Dövriyyə',
+  'Within Safe Limit': 'Təhlükəsiz hədd daxilində',
+  'No critical compliance alerts detected.': 'Kritik uyğunluq xəbərdarlığı aşkarlanmadı.',
+  'Quick Actions & Modules': 'Sürətli Əməliyyatlar və Modullar',
+  'Press Ctrl+K anytime for instant search': 'İstənilən vaxt ani axtarış üçün Ctrl+K basın',
+  'Invoices & e-Qaimə': 'Fakturalar və e-Qaimə',
+  'Issue VAT invoices, PDF & DVX XML': 'ƏDV fakturaları, PDF və DVX XML ixracı',
+  'Cashbook KMO/KMI, Bank CSV & Expenses': 'Kassa KMÖ/KMİ, Bank CSV və Ezamiyyə/Avans',
+  '2026–2028 AZ payroll, EMAS & payslips': '2026–2028 AZ əməkhaqqı, ƏMAS və hesablaşma vərəqələri',
+  'Fiscal checkout, shifts & X/Z-reports': 'Fiskal satış, növbələr və X/Z-hesabatlar',
+  'Art. 175 VAT, GL, Cash Flow & Akt Sverki': 'VM m. 175 ƏDV, Baş Kitab, Pul Axını və Üzləşmə Aktı',
+  'Inventory, WMS & MRP': 'Anbar, WMS və İstehsalat',
+  'AVCO/FIFO stock, FEFO lots, YGB & BOMs': 'AVCO/FIFO qalıq, FEFO partiyalar, YGB və BOM',
+  'Parallel IFRS & Art. 114 depreciation': 'Paralel MHBS və VM m. 114 amortizasiyası',
+  'Forecast, E-ƏNQ, SAF-T XML, ESG & 1C': 'Proqnoz, E-ƏNQ, SAF-T XML, ESG və 1C köçürmə',
+  'No invoices yet': 'Hələ faktura yoxdur',
+  'Create your first draft invoice to issue VAT documents, download PDFs, and export DVX e-Qaimə XML.':
+    'ƏDV sənədləri rəsmiləşdirmək, PDF yükləmək və DVX e-Qaimə XML ixrac etmək üçün ilk fakturanızı yaradın.',
 };
 
 export function formatDateForLocale(

@@ -111,10 +111,20 @@ html.dark {
   #root {
     height: 100%;
     font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.45;
+    font-size: 15px;
+    line-height: 1.5;
     background-color: var(--cb-canvas);
     color: var(--cb-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .cb-canvas-bg {
+    background-color: var(--cb-canvas);
+    background-image: radial-gradient(
+      ellipse 70% 40% at 50% -10%,
+      color-mix(in srgb, var(--cb-primary) 7%, transparent),
+      transparent 70%
+    );
   }
 
   .tabular-nums {

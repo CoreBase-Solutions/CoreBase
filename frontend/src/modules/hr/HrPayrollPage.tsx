@@ -164,38 +164,40 @@ export function HrPayrollPage({
     <div className="space-y-5">
       <PageHeader pretitle={t('HR & Payroll')} title={t('HR & Payroll')} />
 
-      <div className="inline-flex flex-wrap rounded-md border border-border bg-surface p-1 gap-1">
-        {(
-          [
-            {
-              id: 'employees',
-              label: t('Employees & Org Structure'),
-              icon: <IconUsersGroup size={15} />,
-            },
-            { id: 'timesheets', label: t('Timesheets'), icon: <IconCalendarTime size={15} /> },
-            { id: 'payroll', label: t('Payroll Runs'), icon: <IconCashBanknote size={15} /> },
-            {
-              id: 'calculator',
-              label: t('2026–2028 Payroll Calculator'),
-              icon: <IconCalculator size={15} />,
-            },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`inline-flex items-center gap-1.5 px-3.5 h-8 rounded text-xs font-medium transition-colors cursor-pointer ${
-              activeTab === tab.id
-                ? 'bg-primary text-white shadow-2xs'
-                : 'text-ink-muted hover:text-ink hover:bg-surface-subtle'
-            }`}
-          >
-            {tab.icon}
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {!controlledTab && (
+        <div className="inline-flex flex-wrap rounded-lg border border-border bg-surface p-1 gap-1">
+          {(
+            [
+              {
+                id: 'employees',
+                label: t('Employees & Org Structure'),
+                icon: <IconUsersGroup size={15} />,
+              },
+              { id: 'timesheets', label: t('Timesheets'), icon: <IconCalendarTime size={15} /> },
+              { id: 'payroll', label: t('Payroll Runs'), icon: <IconCashBanknote size={15} /> },
+              {
+                id: 'calculator',
+                label: t('2026–2028 Payroll Calculator'),
+                icon: <IconCalculator size={15} />,
+              },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex items-center gap-1.5 px-3.5 h-8 rounded text-xs font-medium transition-colors cursor-pointer ${
+                activeTab === tab.id
+                  ? 'bg-primary text-white shadow-2xs'
+                  : 'text-ink-muted hover:text-ink hover:bg-surface-subtle'
+              }`}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {activeTab === 'calculator' ? (
         <PayrollCalculatorTab />

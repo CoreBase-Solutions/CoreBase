@@ -458,45 +458,40 @@ export function App() {
       {
         id: 'workspace',
         label: 'Workspace',
+        group: 'core',
         icon: <IconLayoutDashboard size={20} />,
         tabs: workspaceTabs,
       },
       ...(crmTabs.length > 0
-        ? [{ id: 'crm', label: 'CRM', icon: <IconBriefcase size={20} />, tabs: crmTabs }]
+        ? [
+            {
+              id: 'crm',
+              label: 'CRM',
+              group: 'commercial' as const,
+              icon: <IconBriefcase size={20} />,
+              tabs: crmTabs,
+            },
+          ]
         : []),
       ...(salesTabs.length > 0
-        ? [{ id: 'sales', label: 'Sales', icon: <IconShoppingCart size={20} />, tabs: salesTabs }]
+        ? [
+            {
+              id: 'sales',
+              label: 'Sales',
+              group: 'commercial' as const,
+              icon: <IconShoppingCart size={20} />,
+              tabs: salesTabs,
+            },
+          ]
         : []),
       ...(invoicingTabs.length > 0
         ? [
             {
               id: 'invoicing',
               label: 'Invoicing',
+              group: 'commercial' as const,
               icon: <IconFileInvoice size={20} />,
               tabs: invoicingTabs,
-            },
-          ]
-        : []),
-      ...(inventoryTabs.length > 0
-        ? [
-            {
-              id: 'inventory',
-              label: 'Inventory',
-              icon: <IconPackage size={20} />,
-              tabs: inventoryTabs,
-            },
-          ]
-        : []),
-      ...(purchaseTabs.length > 0
-        ? [{ id: 'purchase', label: 'Purchase', icon: <IconTruck size={20} />, tabs: purchaseTabs }]
-        : []),
-      ...(accountingTabs.length > 0
-        ? [
-            {
-              id: 'accounting',
-              label: 'Accounting',
-              icon: <IconBook size={20} />,
-              tabs: accountingTabs,
             },
           ]
         : []),
@@ -505,8 +500,31 @@ export function App() {
             {
               id: 'pos',
               label: 'POS / E-Kassa',
+              group: 'commercial' as const,
               icon: <IconCashRegister size={20} />,
               tabs: posTabs,
+            },
+          ]
+        : []),
+      ...(inventoryTabs.length > 0
+        ? [
+            {
+              id: 'inventory',
+              label: 'Inventory',
+              group: 'operations' as const,
+              icon: <IconPackage size={20} />,
+              tabs: inventoryTabs,
+            },
+          ]
+        : []),
+      ...(purchaseTabs.length > 0
+        ? [
+            {
+              id: 'purchase',
+              label: 'Purchase',
+              group: 'operations' as const,
+              icon: <IconTruck size={20} />,
+              tabs: purchaseTabs,
             },
           ]
         : []),
@@ -515,8 +533,20 @@ export function App() {
             {
               id: 'hr',
               label: 'HR & Payroll',
+              group: 'operations' as const,
               icon: <IconIdBadge2 size={20} />,
               tabs: hrTabs,
+            },
+          ]
+        : []),
+      ...(accountingTabs.length > 0
+        ? [
+            {
+              id: 'accounting',
+              label: 'Accounting',
+              group: 'finance' as const,
+              icon: <IconBook size={20} />,
+              tabs: accountingTabs,
             },
           ]
         : []),
@@ -525,6 +555,7 @@ export function App() {
             {
               id: 'education',
               label: 'Education',
+              group: 'finance' as const,
               icon: <IconSchool size={20} />,
               tabs: educationTabs,
             },
@@ -535,6 +566,7 @@ export function App() {
             {
               id: 'settings',
               label: 'Settings',
+              group: 'finance' as const,
               icon: <IconSettings size={20} />,
               tabs: settingsTabs,
             },

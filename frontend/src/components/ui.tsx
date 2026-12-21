@@ -1,4 +1,4 @@
-import { IconX } from '@tabler/icons-react';
+import { IconInbox, IconX } from '@tabler/icons-react';
 import { useEffect, useRef } from 'react';
 import type {
   ButtonHTMLAttributes,
@@ -25,8 +25,8 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-8 px-2.5 text-xs',
-  md: 'h-9 px-3.5 text-sm',
+  sm: 'h-8.5 px-3 text-xs',
+  md: 'h-10 px-4 text-sm',
 };
 
 export function Button({
@@ -39,7 +39,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-md border font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg border font-medium transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...props}
     />
   );
@@ -47,7 +47,7 @@ export function Button({
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`bg-surface border border-border rounded-lg shadow-2xs ${className}`}>
+    <div className={`bg-surface border border-border rounded-xl shadow-xs ${className}`}>
       {children}
     </div>
   );
@@ -63,9 +63,9 @@ export function CardHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-border">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-border">
       <div>
-        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        <h2 className="text-[15px] font-semibold text-ink tracking-tight">{title}</h2>
         {subtitle && <p className="text-xs text-ink-muted mt-0.5">{subtitle}</p>}
       </div>
       {action}
@@ -76,26 +76,99 @@ export function CardHeader({
 export function PageHeader({
   pretitle,
   title,
+  description,
+  icon,
   actions,
   className = '',
 }: {
   pretitle?: string;
   title: string;
+  description?: string;
+  icon?: ReactNode;
   actions?: ReactNode;
   className?: string;
 }) {
   return (
-    <div className={`flex flex-wrap items-end justify-between gap-4 mb-5 ${className}`}>
-      <div>
-        {pretitle && (
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-            {pretitle}
+    <div className={`flex flex-wrap items-center justify-between gap-4 mb-6 ${className}`}>
+      <div className="flex items-center gap-3.5 min-w-0">
+        {icon && (
+          <div className="w-11 h-11 rounded-xl bg-primary-soft text-primary border border-primary/15 flex items-center justify-center shrink-0">
+            {icon}
           </div>
         )}
-        <h1 className="text-xl font-semibold text-ink tracking-tight mt-0.5">{title}</h1>
+        <div className="min-w-0">
+          {pretitle && (
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              {pretitle}
+            </div>
+          )}
+          <h1 className="text-2xl font-bold text-ink tracking-tight mt-0.5 truncate">{title}</h1>
+          {description && <p className="text-sm text-ink-muted mt-0.5">{description}</p>}
+        </div>
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
     </div>
+  );
+}
+
+export type StatTone = 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
+
+const statIconBg: Record<StatTone, string> = {
+  primary: 'bg-primary-soft text-primary border-primary/15',
+  success: 'bg-success-soft text-success border-success/15',
+  warning: 'bg-warning-soft text-warning border-warning/15',
+  danger: 'bg-danger-soft text-danger border-danger/15',
+  neutral: 'bg-surface-subtle text-ink-muted border-border',
+};
+
+export function StatCard({
+  label,
+  value,
+  subtitle,
+  icon,
+  tone = 'primary',
+  onClick,
+}: {
+  label: string;
+  value: string;
+  subtitle?: string;
+  icon: ReactNode;
+  tone?: StatTone;
+  onClick?: () => void;
+}) {
+  const inner = (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <div className="text-xs font-medium text-ink-muted truncate">{label}</div>
+        <div className="mt-2 text-2xl sm:text-[26px] font-bold text-ink tabular-nums tracking-tight leading-none">
+          {value}
+        </div>
+        {subtitle && (
+          <div className="mt-2 text-xs text-ink-muted tabular-nums truncate">{subtitle}</div>
+        )}
+      </div>
+      <div
+        className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${statIconBg[tone]}`}
+      >
+        {icon}
+      </div>
+    </div>
+  );
+
+  return (
+    <Card
+      className={`p-5 transition-all ${
+        onClick ? 'hover:border-primary/40 hover:shadow-sm' : ''
+      }`}
+    >
+      {onClick ? (
+        <button type="button" onClick={onClick} className="w-full text-left cursor-pointer">
+          {inner}
+        </button>
+      ) : (
+        inner
+      )}
+    </Card>
   );
 }
 
@@ -367,11 +440,27 @@ export function Modal({
   return modalTree;
 }
 
-export function EmptyState({ title, description }: { title: string; description?: string }) {
+export function EmptyState({
+  title,
+  description,
+  icon,
+  action,
+}: {
+  title: string;
+  description?: string;
+  icon?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
-    <div className="py-12 px-4 text-center">
-      <p className="text-sm font-medium text-ink">{title}</p>
-      {description && <p className="text-xs text-ink-muted mt-1">{description}</p>}
+    <div className="py-14 px-6 text-center flex flex-col items-center justify-center">
+      <div className="w-14 h-14 rounded-2xl bg-primary-soft text-primary border border-primary/15 flex items-center justify-center mb-4">
+        {icon ?? <IconInbox size={26} stroke={1.6} />}
+      </div>
+      <p className="text-base font-semibold text-ink">{title}</p>
+      {description && (
+        <p className="text-sm text-ink-muted mt-1.5 max-w-md leading-relaxed">{description}</p>
+      )}
+      {action && <div className="mt-5 flex items-center justify-center gap-2.5">{action}</div>}
     </div>
   );
 }
