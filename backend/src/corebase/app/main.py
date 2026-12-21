@@ -83,6 +83,7 @@ def _mount_business_modules(app: FastAPI) -> None:
         from corebase.connectors.accounting_drafts import accounting_localization_router
         from corebase.connectors.auto_gl import register_auto_gl_hooks
         from corebase.connectors.az_tax_2026 import az_tax_2026_router
+        from corebase.connectors.compliance_2027_2030 import compliance_router
         from corebase.connectors.exports import accounting_exports_router
         from corebase.connectors.hr_payroll_az import az_payroll_calc_router, hr_payroll_az_router
         from corebase.connectors.pos_ekassa import pos_ekassa_router
@@ -99,6 +100,7 @@ def _mount_business_modules(app: FastAPI) -> None:
         app.include_router(accounting_exports_router)
         app.include_router(az_tax_2026_router)
         app.include_router(az_payroll_calc_router)
+        app.include_router(compliance_router)
         app.include_router(cash_router)
         app.include_router(banking_router)
         app.include_router(expenses_router)

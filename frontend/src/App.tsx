@@ -36,6 +36,7 @@ import {
   IconShieldCheck,
   IconShieldLock,
   IconShoppingCart,
+  IconSparkles,
   IconTag,
   IconTools,
   IconTruck,
@@ -161,6 +162,11 @@ const AccountingSetupPage = lazy(() =>
     default: m.AccountingSetupPage,
   })),
 );
+const ComplianceCopilotPage = lazy(() =>
+  import('./modules/compliance/ComplianceCopilotPage').then((m) => ({
+    default: m.ComplianceCopilotPage,
+  })),
+);
 
 const HrPayrollPage = lazy(() =>
   import('./modules/hr/HrPayrollPage').then((m) => ({
@@ -212,6 +218,9 @@ function parsePath(): { moduleId: string; tabId: string } {
   }
   if (parts[0] === 'assets') {
     return { moduleId: 'accounting', tabId: 'assets' };
+  }
+  if (parts[0] === 'compliance' || parts[0] === 'copilot') {
+    return { moduleId: 'accounting', tabId: 'compliance' };
   }
   if (parts[0] === 'pos') {
     return { moduleId: 'pos', tabId: parts[1] || 'register' };
@@ -384,6 +393,11 @@ export function App() {
             { id: 'assets', label: 'Fixed Assets', icon: <IconBuildingFactory2 size={17} /> },
             { id: 'tax-reports', label: 'AZ 2026 Tax & Reports', icon: <IconReportMoney size={17} /> },
             { id: 'az-tax', label: 'AZ Tax & VAT', icon: <IconReceiptTax size={17} /> },
+            {
+              id: 'compliance',
+              label: 'CFO Copilot & Compliance',
+              icon: <IconSparkles size={17} />,
+            },
           ]
         : []),
       ...(permissions.includes('accounting.setup.read')
@@ -656,6 +670,10 @@ export function App() {
         return <TaxReportsPage permissions={permissions} activeCompanyId={effectiveCompanyId} />;
       case 'accounting/az-tax':
         return <AzTaxPage activeCompanyId={effectiveCompanyId} />;
+      case 'accounting/compliance':
+        return (
+          <ComplianceCopilotPage permissions={permissions} activeCompanyId={effectiveCompanyId} />
+        );
       case 'accounting/setup':
         return (
           <AccountingSetupPage permissions={permissions} activeCompanyId={effectiveCompanyId} />

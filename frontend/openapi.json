@@ -9616,6 +9616,595 @@
         }
       }
     },
+    "/api/v1/compliance/waybills": {
+      "get": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Waybills List",
+        "operationId": "waybills_list_api_v1_compliance_waybills_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WaybillOut"
+                  },
+                  "title": "Response Waybills List Api V1 Compliance Waybills Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Waybills Create",
+        "operationId": "waybills_create_api_v1_compliance_waybills_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaybillCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaybillOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/waybills/{waybill_id}/eenq.xml": {
+      "get": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Waybill Export Xml",
+        "operationId": "waybill_export_xml_api_v1_compliance_waybills__waybill_id__eenq_xml_get",
+        "parameters": [
+          {
+            "name": "waybill_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Waybill Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/saft.xml": {
+      "get": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Export Saft Xml",
+        "description": "Export OECD SAF-T 2.0 XML audit file for DVX remote tax audits.",
+        "operationId": "export_saft_xml_api_v1_compliance_saft_xml_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/track-trace": {
+      "get": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Track Trace List",
+        "operationId": "track_trace_list_api_v1_compliance_track_trace_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrackTraceOut"
+                  },
+                  "title": "Response Track Trace List Api V1 Compliance Track Trace Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Track Trace Register",
+        "operationId": "track_trace_register_api_v1_compliance_track_trace_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackTraceCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackTraceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/track-trace/{code_id}/status": {
+      "patch": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Track Trace Update Status",
+        "operationId": "track_trace_update_status_api_v1_compliance_track_trace__code_id__status_patch",
+        "parameters": [
+          {
+            "name": "code_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Code Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackTraceStatusIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackTraceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/esg-emissions": {
+      "get": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Esg List",
+        "operationId": "esg_list_api_v1_compliance_esg_emissions_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EsgOut"
+                  },
+                  "title": "Response Esg List Api V1 Compliance Esg Emissions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Esg Record",
+        "operationId": "esg_record_api_v1_compliance_esg_emissions_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EsgCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EsgOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/esg-summary": {
+      "get": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Esg Summary",
+        "operationId": "esg_summary_api_v1_compliance_esg_summary_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EsgSummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/migrate-1c": {
+      "post": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Migrate From 1C Json",
+        "description": "Idempotently bulk-import Accounts, Counterparties & Products from a 1C JSON export.",
+        "operationId": "migrate_from_1c_json_api_v1_compliance_migrate_1c_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OneCMigrationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OneCMigrationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/cfo-copilot": {
+      "get": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Cfo Copilot Intelligence",
+        "description": "Compute 30/60/90-day cashflow forecast and proactive tax/compliance/risk alerts.",
+        "operationId": "cfo_copilot_intelligence_api_v1_compliance_cfo_copilot_get",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CfoCopilotOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/cash/registers": {
       "get": {
         "tags": [
@@ -16619,6 +17208,67 @@
         ],
         "title": "CbarRatesOut"
       },
+      "CfoCopilotOut": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "current_cash_and_bank": {
+            "type": "string",
+            "title": "Current Cash And Bank"
+          },
+          "open_ar_total": {
+            "type": "string",
+            "title": "Open Ar Total"
+          },
+          "open_ap_total": {
+            "type": "string",
+            "title": "Open Ap Total"
+          },
+          "active_employees": {
+            "type": "integer",
+            "title": "Active Employees"
+          },
+          "forecast": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastBucketOut"
+            },
+            "type": "array",
+            "title": "Forecast"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/RiskAlertOut"
+            },
+            "type": "array",
+            "title": "Alerts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "as_of",
+          "currency",
+          "current_cash_and_bank",
+          "open_ar_total",
+          "open_ap_total",
+          "active_employees",
+          "forecast",
+          "alerts"
+        ],
+        "title": "CfoCopilotOut"
+      },
       "CloseFiscalYearRequest": {
         "properties": {
           "company_id": {
@@ -19489,6 +20139,189 @@
         ],
         "title": "EnrollmentOut"
       },
+      "EsgCreateIn": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "period_year": {
+            "type": "integer",
+            "maximum": 2040.0,
+            "minimum": 2024.0,
+            "title": "Period Year"
+          },
+          "period_month": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Period Month"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "scope_1",
+              "scope_2"
+            ],
+            "title": "Scope",
+            "default": "scope_1"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "fuel_diesel",
+              "fuel_petrol",
+              "natural_gas",
+              "electricity_grid"
+            ],
+            "title": "Category"
+          },
+          "activity_amount": {
+            "type": "string",
+            "title": "Activity Amount"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "period_year",
+          "period_month",
+          "category",
+          "activity_amount"
+        ],
+        "title": "EsgCreateIn"
+      },
+      "EsgOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "period_year": {
+            "type": "integer",
+            "title": "Period Year"
+          },
+          "period_month": {
+            "type": "integer",
+            "title": "Period Month"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "activity_amount": {
+            "type": "string",
+            "title": "Activity Amount"
+          },
+          "activity_unit": {
+            "type": "string",
+            "title": "Activity Unit"
+          },
+          "emission_factor_kg_co2e": {
+            "type": "string",
+            "title": "Emission Factor Kg Co2E"
+          },
+          "co2e_kg": {
+            "type": "string",
+            "title": "Co2E Kg"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "period_year",
+          "period_month",
+          "scope",
+          "category",
+          "activity_amount",
+          "activity_unit",
+          "emission_factor_kg_co2e",
+          "co2e_kg",
+          "notes",
+          "created_at"
+        ],
+        "title": "EsgOut"
+      },
+      "EsgSummaryOut": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "scope_1_kg_co2e": {
+            "type": "string",
+            "title": "Scope 1 Kg Co2E"
+          },
+          "scope_2_kg_co2e": {
+            "type": "string",
+            "title": "Scope 2 Kg Co2E"
+          },
+          "total_tonnes_co2e": {
+            "type": "string",
+            "title": "Total Tonnes Co2E"
+          },
+          "record_count": {
+            "type": "integer",
+            "title": "Record Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_id",
+          "year",
+          "scope_1_kg_co2e",
+          "scope_2_kg_co2e",
+          "total_tonnes_co2e",
+          "record_count"
+        ],
+        "title": "EsgSummaryOut"
+      },
       "ExpenseAdvanceCreate": {
         "properties": {
           "company_id": {
@@ -20175,6 +21008,39 @@
           "created_at"
         ],
         "title": "FixedAssetOut"
+      },
+      "ForecastBucketOut": {
+        "properties": {
+          "horizon_days": {
+            "type": "integer",
+            "title": "Horizon Days"
+          },
+          "expected_inflow": {
+            "type": "string",
+            "title": "Expected Inflow"
+          },
+          "expected_outflow": {
+            "type": "string",
+            "title": "Expected Outflow"
+          },
+          "net_cash_flow": {
+            "type": "string",
+            "title": "Net Cash Flow"
+          },
+          "projected_closing_balance": {
+            "type": "string",
+            "title": "Projected Closing Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizon_days",
+          "expected_inflow",
+          "expected_outflow",
+          "net_cash_flow",
+          "projected_closing_balance"
+        ],
+        "title": "ForecastBucketOut"
       },
       "FxRateOut": {
         "properties": {
@@ -22650,6 +23516,185 @@
           "prefix"
         ],
         "title": "NumberSeriesUpsert"
+      },
+      "OneCAccountIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "account_type": {
+            "type": "string",
+            "enum": [
+              "asset",
+              "liability",
+              "equity",
+              "revenue",
+              "expense"
+            ],
+            "title": "Account Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "account_type"
+        ],
+        "title": "OneCAccountIn"
+      },
+      "OneCMigrationIn": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/OneCAccountIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Accounts"
+          },
+          "parties": {
+            "items": {
+              "$ref": "#/components/schemas/OneCPartyIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Parties"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/OneCProductIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Products"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id"
+        ],
+        "title": "OneCMigrationIn"
+      },
+      "OneCMigrationOut": {
+        "properties": {
+          "accounts_imported": {
+            "type": "integer",
+            "title": "Accounts Imported"
+          },
+          "accounts_skipped": {
+            "type": "integer",
+            "title": "Accounts Skipped"
+          },
+          "parties_imported": {
+            "type": "integer",
+            "title": "Parties Imported"
+          },
+          "parties_skipped": {
+            "type": "integer",
+            "title": "Parties Skipped"
+          },
+          "products_imported": {
+            "type": "integer",
+            "title": "Products Imported"
+          },
+          "products_skipped": {
+            "type": "integer",
+            "title": "Products Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts_imported",
+          "accounts_skipped",
+          "parties_imported",
+          "parties_skipped",
+          "products_imported",
+          "products_skipped"
+        ],
+        "title": "OneCMigrationOut"
+      },
+      "OneCPartyIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "tax_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Id"
+          },
+          "is_customer": {
+            "type": "boolean",
+            "title": "Is Customer",
+            "default": true
+          },
+          "is_vendor": {
+            "type": "boolean",
+            "title": "Is Vendor",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "OneCPartyIn"
+      },
+      "OneCProductIn": {
+        "properties": {
+          "sku": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 24,
+            "title": "Unit",
+            "default": "EA"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sku",
+          "name"
+        ],
+        "title": "OneCProductIn"
       },
       "OrderCreate": {
         "properties": {
@@ -27196,6 +28241,39 @@
         ],
         "title": "ReorderPointUpsert"
       },
+      "RiskAlertOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ],
+            "title": "Severity"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "title",
+          "detail"
+        ],
+        "title": "RiskAlertOut"
+      },
       "RoleAssignmentCreate": {
         "properties": {
           "user_id": {
@@ -29612,6 +30690,206 @@
         ],
         "title": "TimesheetUpsert"
       },
+      "TrackTraceCreateIn": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "datamatrix_code": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 4,
+            "title": "Datamatrix Code"
+          },
+          "gtin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gtin"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
+          },
+          "batch_lot": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Lot"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "datamatrix_code"
+        ],
+        "title": "TrackTraceCreateIn"
+      },
+      "TrackTraceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "datamatrix_code": {
+            "type": "string",
+            "title": "Datamatrix Code"
+          },
+          "gtin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gtin"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
+          },
+          "batch_lot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Lot"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "linked_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Invoice Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "product_id",
+          "datamatrix_code",
+          "gtin",
+          "serial",
+          "batch_lot",
+          "status",
+          "linked_invoice_id",
+          "created_at"
+        ],
+        "title": "TrackTraceOut"
+      },
+      "TrackTraceStatusIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_stock",
+              "sold",
+              "exported",
+              "written_off"
+            ],
+            "title": "Status"
+          },
+          "linked_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Invoice Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "TrackTraceStatusIn"
+      },
       "TrialBalanceOut": {
         "properties": {
           "company_id": {
@@ -30663,6 +31941,201 @@
           "created_at"
         ],
         "title": "WarehouseOut"
+      },
+      "WaybillCreateIn": {
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "dispatch_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Dispatch Date"
+          },
+          "driver_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Driver Name"
+          },
+          "driver_license": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver License"
+          },
+          "vehicle_plate": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 2,
+            "title": "Vehicle Plate"
+          },
+          "origin_address": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Origin Address"
+          },
+          "destination_address": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Destination Address"
+          },
+          "cargo_description": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Cargo Description"
+          },
+          "cargo_weight_kg": {
+            "type": "string",
+            "title": "Cargo Weight Kg",
+            "default": "0"
+          },
+          "linked_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Invoice Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "company_id",
+          "dispatch_date",
+          "driver_name",
+          "vehicle_plate",
+          "origin_address",
+          "destination_address",
+          "cargo_description"
+        ],
+        "title": "WaybillCreateIn"
+      },
+      "WaybillOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "company_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Company Id"
+          },
+          "waybill_number": {
+            "type": "string",
+            "title": "Waybill Number"
+          },
+          "dispatch_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Dispatch Date"
+          },
+          "driver_name": {
+            "type": "string",
+            "title": "Driver Name"
+          },
+          "driver_license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver License"
+          },
+          "vehicle_plate": {
+            "type": "string",
+            "title": "Vehicle Plate"
+          },
+          "origin_address": {
+            "type": "string",
+            "title": "Origin Address"
+          },
+          "destination_address": {
+            "type": "string",
+            "title": "Destination Address"
+          },
+          "cargo_description": {
+            "type": "string",
+            "title": "Cargo Description"
+          },
+          "cargo_weight_kg": {
+            "type": "string",
+            "title": "Cargo Weight Kg"
+          },
+          "linked_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Invoice Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "xml_exported_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xml Exported At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_id",
+          "waybill_number",
+          "dispatch_date",
+          "driver_name",
+          "driver_license",
+          "vehicle_plate",
+          "origin_address",
+          "destination_address",
+          "cargo_description",
+          "cargo_weight_kg",
+          "linked_invoice_id",
+          "status",
+          "xml_exported_at",
+          "created_at"
+        ],
+        "title": "WaybillOut"
       },
       "WebhookCreateIn": {
         "properties": {

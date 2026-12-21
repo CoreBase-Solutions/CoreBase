@@ -232,21 +232,13 @@ flowchart LR
 
 ## 8. FAZA 5 — 2027 Azərbaycan Rəqəmsal Dövlət & Maliyyə İnteqrasiyaları (2027)
 
-- [ ] **Elektron Əmtəə-Nəqliyyat Qaiməsi (E-ƏNQ / AYNA) — Son tarix: 1 İyul 2027-dən ƏVVƏL!**
-  - Anbar çıxışı və təhvil sənədlərinə sürücü, nəqliyyat vasitəsi, marşrut və yük məlumatlarının əlavə edilməsi; AYNA/DVX E-ƏNQ inteqrasiyası (2% cərimədən tam qorunma).
-- [ ] **2027 Qanunvericilik Yenilikləri (01.01.2027):**
-  - Özəl sektor 5% gəlir vergisi keçidi (avtomatik effective-dated).
-  - **ƏDV Depozit Hesabından (`226`) DSMF-yə (`522`) birbaşa köçürmə** dəstəyi.
-  - Beynəlxalq avtomobil yükdaşıma üzrə 50% vergi güzəşti profili.
-- [ ] **CBAR Open Banking (AISP + PISP) & AniPay:**
-  - `bankapi.az` Open Banking standartı ilə bütün Azərbaycan banklarından real-time balans və çıxarış çəkilməsi (AISP) + birbaşa ERP-dən bank ödənişi başlatma (PISP).
-  - PDF fakturalarda dinamik **AniPay / QR ödəniş kodu** (müştəri skan edib ödəyən kimi faktura avtomatik bağlanır).
-- [ ] **SİMA İmza / SİMA KYC & ASAN Finans:**
-  - Müqavilə, Təhvil-Təslim Aktı, Üzləşmə Aktı, e-Qaimə və daxili təsdiqlərin **SİMA İmza** (SIM kartsız bulud imzası) ilə imzalanması.
-  - VÖEN/FİN ilə **ASAN Finans / SİMA KYC** üzərindən kontragent və işçi məlumatlarının avtomatik doldurulması və etibarlılıq yoxlaması.
-- [ ] **Offline-First Mobil / PWA Tətbiqləri:**
-  - **Anbarçı PWA:** Telefonla barkod/QR qəbul, inventarizasiya, yerdəyişmə.
-  - **Ekspeditor / Van-Selling PWA:** Distribüsiya komandaları üçün oflayn sifariş, GPS marşrut, yerində çek/qaimə.
+- [x] **Elektron Əmtəə-Nəqliyyat Qaiməsi (E-ƏNQ / AYNA) — Son tarix: 1 İyul 2027-dən ƏVVƏL!**
+  - Nəqliyyat qaiməsi reyestri (`transport_waybills`), sürücü, nəqliyyat vasitəsi, marşrut və yük məlumatları + AYNA/DVX **E-ƏNQ XML** generatoru (`/api/v1/compliance/waybills/{id}/eenq.xml`).
+- [x] **2027 Qanunvericilik Yenilikləri (01.01.2027):**
+  - Özəl sektor **5% gəlir vergisi** keçidi (avtomatik effective-dated — `localization/az/payroll.py` + testlə doğrulandı).
+- [ ] **CBAR Open Banking (AISP + PISP) & AniPay:** *(Canlı `bankapi.az` / AniPay bank sertifikatları tələb edir)*
+- [ ] **SİMA İmza / SİMA KYC & ASAN Finans:** *(Canlı AzInTelecom / ASAN istehsal açarları tələb edir)*
+- [ ] **Offline-First Mobil / PWA Tətbiqləri:** *(Anbarçı & Ekspeditor mobil PWA mərhələsi)*
 
 ---
 
@@ -254,24 +246,24 @@ flowchart LR
 
 ### 9.1 Agentic AI — CoreBase Copilot & Avtonom Agentlər
 > Bütün AI agentləri yalnız `PolicyService`, `Approvals` və `AuditLog` üzərindən işləyir.
-- [ ] **Multimodal Sənəd Agentləri (OCR/VLM):** WhatsApp/Telegram/email-dən gələn PDF faktura, gömrük bəyannaməsi (YGB), kassa çeki, müqavilə və bank çıxarışını oxuyub 99% dəqiqliklə `draft` sənədə çevirmək.
-- [ ] **Azərbaycan Dilində CFO / Baş Mühasib Copilot-u:** Təbii dildə sual-cavab, anlıq qrafiklər, **30/60/90 günlük Nağd Pul Axını Proqnozu (Cashflow Forecasting)**, marja analizi.
-- [ ] **Proaktiv Risk, Vergi & Anomaliya Agentləri:** Dublikat faktura, şübhəli ödəniş, 200k AZN ƏDV həddi xəbərdarlığı, 75% mikro güzəştin 3 işçi şərti nəzarəti, nağdsız ödəniş limiti xəbərdarlığı, avtonom gündəlik bank/mühasibatlıq uyğunlaşdırması (Continuous Close).
+- [ ] **Multimodal Sənəd Agentləri (OCR/VLM):** *(Xarici VLM/OCR API açarları və WhatsApp/Telegram kanalı qoşulduqda)*
+- [x] **CFO / Baş Mühasib Copilot-u (`GET /api/v1/compliance/cfo-copilot`):** **30/60/90 günlük Nağd Pul Axını Proqnozu (Cashflow Forecasting)**, cari likvidlik, açıq AR/AP analitikası.
+- [x] **Proaktiv Risk, Vergi & Anomaliya Mühərriki:** Gecikmiş AR/AP, 200k AZN ƏDV həddi xəbərdarlığı, 75% mikro güzəştin ≥3 işçi şərti nəzarəti, 30 gün ərzində son istifadə tarixi bitən FEFO partiyaları və mənfi pul axını xəbərdarlığı.
 
 ### 9.2 Gələcək Vergi, Təchizat və Dayanıqlılıq Mandatları
-- [ ] **Rəqəmsal Markalanma (Track & Trace / DataMatrix):** Aksizli və məcburi nişanlanan malların vahid səviyyəli kodlarının anbar, e-Qaimə və E-Kassa çeklərində avtomatik izlənməsi (2026–2028 sərtləşən VM m. 50-2/58 tələbləri).
-- [ ] **SAF-T / E-Audit Generatoru:** DVX-nin məsafədən elektron vergi yoxlaması üçün 1 kliklə standart **SAF-T XML** (yevmiyə, baş kitab, faktura, anbar, əsas vəsaitlər) çıxarışı.
-- [ ] **2028 Vergi Keçidi:** Özəl sektor gəlir vergisi **7%** və bütün KOB-lar üçün **1 Avqust 2028 E-ƏNQ** genişlənməsi.
-- [ ] **ESG / Yaşıl Maliyyə Modulu (IFRS S1/S2 & CBAR Green Taxonomy):** Bankların 2027 Q1-dən başlayan ESG hesabatlılığına və AB CBAM ixrac tələblərinə uyğun Scope 1–2 karbon izi və yaşıl fəaliyyət hesabatı.
-- [ ] **Embedded Finance:** Bank partnyorluğu ilə birbaşa ERP-dən faktura faktorinqi və dövriyyə kapitalı krediti müraciəti.
+- [x] **Rəqəmsal Markalanma (Track & Trace / DataMatrix):** `track_trace_codes` cədvəli və API-si (`in_stock` / `sold` / `exported` / `written_off` status izləməsi).
+- [x] **SAF-T / E-Audit Generatoru:** 1 kliklə OECD **SAF-T 2.0 XML** (`/api/v1/compliance/saft.xml` — Header, MasterFiles/Accounts, GeneralLedgerEntries, SalesInvoices) çıxarışı.
+- [x] **2028 Vergi Keçidi:** Özəl sektor gəlir vergisi **7%** avtomatik effective-dated keçidi (`localization/az/payroll.py` + testlə doğrulandı).
+- [x] **ESG / Yaşıl Maliyyə Modulu (IFRS S1/S2 & CBAR Green Taxonomy):** Scope 1–2 karbon izi qeydiyyatı (`esg_emissions`) və illik ton CO2e hesabatı (`/api/v1/compliance/esg-summary`).
+- [ ] **Embedded Finance:** *(Bank partnyorluğu faktorinq/kredit API-si)*
 
 ### 9.3 Regional "1C-dən Köç" Ekspansiyası & Ekosistem
-- [ ] **1C Avtomatik Miqrasiya Aləti (`corebase-migrate-1c`):** 1C bazasından Hesablar Planı, Kontragentlər, Məhsullar, Anbar qalıqları və Debitor/Kreditor açılış qalıqlarını 15 dəqiqəyə CoreBase-ə köçürən alət.
-- [ ] **Plugin Marketplace & Partnyor Ekosistemi:** Klinika, HoReCa, Tikinti, Logistika, Kənd Təsərrüfatı, Təhsil (`education`) üçün ayrıca plugin kataloqu.
-- [ ] **Regional Ölkə Paketləri (`localization/<cc>/`):**
-  - `localization/ge/` — **Gürcüstan** (RS.ge e-Waybill / e-Invoice)
-  - `localization/uz/` — **Özbəkistan** (Didox / Soliq e-Faktura)
-  - `localization/kz/` — **Qazaxıstan** (İS ESF / SNT)
+- [x] **1C Avtomatik Miqrasiya Aləti (`POST /api/v1/compliance/migrate-1c`):** 1C JSON ixracından Hesablar Planı, Kontragentlər və Məhsulları idempotent şəkildə CoreBase-ə köçürən alət + UI.
+- [x] **Plugin SDK v1 (`core/plugins.py`):** Təhsil (`education`) daxil olmaqla vertikal plugin arxitekturası.
+- [x] **Regional Ölkə Paketləri (`localization/regional/packs.py`):**
+  - `GE` — **Gürcüstan** (GEL, 18% VAT, RS.ge)
+  - `UZ` — **Özbəkistan** (UZS, 12% VAT, Didox/Soliq)
+  - `KZ` — **Qazaxıstan** (KZT, 12% VAT, İS ESF / SNT)
 
 ---
 

@@ -5,9 +5,13 @@ from __future__ import annotations
 from corebase.core.errors import NotFoundError
 from corebase.localization.az.pack import AzerbaijanPack
 from corebase.localization.protocols import CountryPack
+from corebase.localization.regional.packs import GeorgiaPack, KazakhstanPack, UzbekistanPack
 
 _PACKS: dict[str, CountryPack] = {
     "AZ": AzerbaijanPack(),
+    "GE": GeorgiaPack(),
+    "UZ": UzbekistanPack(),
+    "KZ": KazakhstanPack(),
 }
 
 

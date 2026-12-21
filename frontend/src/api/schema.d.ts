@@ -2568,6 +2568,171 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/waybills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Waybills List */
+        get: operations["waybills_list_api_v1_compliance_waybills_get"];
+        put?: never;
+        /** Waybills Create */
+        post: operations["waybills_create_api_v1_compliance_waybills_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/waybills/{waybill_id}/eenq.xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Waybill Export Xml */
+        get: operations["waybill_export_xml_api_v1_compliance_waybills__waybill_id__eenq_xml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/saft.xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Saft Xml
+         * @description Export OECD SAF-T 2.0 XML audit file for DVX remote tax audits.
+         */
+        get: operations["export_saft_xml_api_v1_compliance_saft_xml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/track-trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Track Trace List */
+        get: operations["track_trace_list_api_v1_compliance_track_trace_get"];
+        put?: never;
+        /** Track Trace Register */
+        post: operations["track_trace_register_api_v1_compliance_track_trace_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/track-trace/{code_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Track Trace Update Status */
+        patch: operations["track_trace_update_status_api_v1_compliance_track_trace__code_id__status_patch"];
+        trace?: never;
+    };
+    "/api/v1/compliance/esg-emissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Esg List */
+        get: operations["esg_list_api_v1_compliance_esg_emissions_get"];
+        put?: never;
+        /** Esg Record */
+        post: operations["esg_record_api_v1_compliance_esg_emissions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/esg-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Esg Summary */
+        get: operations["esg_summary_api_v1_compliance_esg_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/migrate-1c": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Migrate From 1C Json
+         * @description Idempotently bulk-import Accounts, Counterparties & Products from a 1C JSON export.
+         */
+        post: operations["migrate_from_1c_json_api_v1_compliance_migrate_1c_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/cfo-copilot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cfo Copilot Intelligence
+         * @description Compute 30/60/90-day cashflow forecast and proactive tax/compliance/risk alerts.
+         */
+        get: operations["cfo_copilot_intelligence_api_v1_compliance_cfo_copilot_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cash/registers": {
         parameters: {
             query?: never;
@@ -4760,6 +4925,33 @@ export interface components {
             /** Rates */
             rates: components["schemas"]["FxRateRow"][];
         };
+        /** CfoCopilotOut */
+        CfoCopilotOut: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Currency */
+            currency: string;
+            /** Current Cash And Bank */
+            current_cash_and_bank: string;
+            /** Open Ar Total */
+            open_ar_total: string;
+            /** Open Ap Total */
+            open_ap_total: string;
+            /** Active Employees */
+            active_employees: number;
+            /** Forecast */
+            forecast: components["schemas"]["ForecastBucketOut"][];
+            /** Alerts */
+            alerts: components["schemas"]["RiskAlertOut"][];
+        };
         /** CloseFiscalYearRequest */
         CloseFiscalYearRequest: {
             /**
@@ -5734,6 +5926,87 @@ export interface components {
              */
             created_at: string;
         };
+        /** EsgCreateIn */
+        EsgCreateIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Period Year */
+            period_year: number;
+            /** Period Month */
+            period_month: number;
+            /**
+             * Scope
+             * @default scope_1
+             * @enum {string}
+             */
+            scope: "scope_1" | "scope_2";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "fuel_diesel" | "fuel_petrol" | "natural_gas" | "electricity_grid";
+            /** Activity Amount */
+            activity_amount: string;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** EsgOut */
+        EsgOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Period Year */
+            period_year: number;
+            /** Period Month */
+            period_month: number;
+            /** Scope */
+            scope: string;
+            /** Category */
+            category: string;
+            /** Activity Amount */
+            activity_amount: string;
+            /** Activity Unit */
+            activity_unit: string;
+            /** Emission Factor Kg Co2E */
+            emission_factor_kg_co2e: string;
+            /** Co2E Kg */
+            co2e_kg: string;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** EsgSummaryOut */
+        EsgSummaryOut: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Year */
+            year: number;
+            /** Scope 1 Kg Co2E */
+            scope_1_kg_co2e: string;
+            /** Scope 2 Kg Co2E */
+            scope_2_kg_co2e: string;
+            /** Total Tonnes Co2E */
+            total_tonnes_co2e: string;
+            /** Record Count */
+            record_count: number;
+        };
         /** ExpenseAdvanceCreate */
         ExpenseAdvanceCreate: {
             /**
@@ -6051,6 +6324,19 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** ForecastBucketOut */
+        ForecastBucketOut: {
+            /** Horizon Days */
+            horizon_days: number;
+            /** Expected Inflow */
+            expected_inflow: string;
+            /** Expected Outflow */
+            expected_outflow: string;
+            /** Net Cash Flow */
+            net_cash_flow: string;
+            /** Projected Closing Balance */
+            projected_closing_balance: string;
         };
         /** FxRateOut */
         FxRateOut: {
@@ -7026,6 +7312,76 @@ export interface components {
              * @default false
              */
             reset_yearly: boolean;
+        };
+        /** OneCAccountIn */
+        OneCAccountIn: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Account Type
+             * @enum {string}
+             */
+            account_type: "asset" | "liability" | "equity" | "revenue" | "expense";
+        };
+        /** OneCMigrationIn */
+        OneCMigrationIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Accounts */
+            accounts?: components["schemas"]["OneCAccountIn"][];
+            /** Parties */
+            parties?: components["schemas"]["OneCPartyIn"][];
+            /** Products */
+            products?: components["schemas"]["OneCProductIn"][];
+        };
+        /** OneCMigrationOut */
+        OneCMigrationOut: {
+            /** Accounts Imported */
+            accounts_imported: number;
+            /** Accounts Skipped */
+            accounts_skipped: number;
+            /** Parties Imported */
+            parties_imported: number;
+            /** Parties Skipped */
+            parties_skipped: number;
+            /** Products Imported */
+            products_imported: number;
+            /** Products Skipped */
+            products_skipped: number;
+        };
+        /** OneCPartyIn */
+        OneCPartyIn: {
+            /** Name */
+            name: string;
+            /** Tax Id */
+            tax_id?: string | null;
+            /**
+             * Is Customer
+             * @default true
+             */
+            is_customer: boolean;
+            /**
+             * Is Vendor
+             * @default false
+             */
+            is_vendor: boolean;
+        };
+        /** OneCProductIn */
+        OneCProductIn: {
+            /** Sku */
+            sku: string;
+            /** Name */
+            name: string;
+            /**
+             * Unit
+             * @default EA
+             */
+            unit: string;
         };
         /** OrderCreate */
         OrderCreate: {
@@ -8741,6 +9097,20 @@ export interface components {
             /** Min Quantity */
             min_quantity: string;
         };
+        /** RiskAlertOut */
+        RiskAlertOut: {
+            /** Code */
+            code: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "info" | "warning" | "critical";
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+        };
         /** RoleAssignmentCreate */
         RoleAssignmentCreate: {
             /**
@@ -9577,6 +9947,66 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** TrackTraceCreateIn */
+        TrackTraceCreateIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Product Id */
+            product_id?: string | null;
+            /** Datamatrix Code */
+            datamatrix_code: string;
+            /** Gtin */
+            gtin?: string | null;
+            /** Serial */
+            serial?: string | null;
+            /** Batch Lot */
+            batch_lot?: string | null;
+        };
+        /** TrackTraceOut */
+        TrackTraceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Product Id */
+            product_id: string | null;
+            /** Datamatrix Code */
+            datamatrix_code: string;
+            /** Gtin */
+            gtin: string | null;
+            /** Serial */
+            serial: string | null;
+            /** Batch Lot */
+            batch_lot: string | null;
+            /** Status */
+            status: string;
+            /** Linked Invoice Id */
+            linked_invoice_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** TrackTraceStatusIn */
+        TrackTraceStatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_stock" | "sold" | "exported" | "written_off";
+            /** Linked Invoice Id */
+            linked_invoice_id?: string | null;
+        };
         /** TrialBalanceOut */
         TrialBalanceOut: {
             /**
@@ -9967,6 +10397,83 @@ export interface components {
             name: string;
             /** Is Active */
             is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** WaybillCreateIn */
+        WaybillCreateIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Dispatch Date
+             * Format: date
+             */
+            dispatch_date: string;
+            /** Driver Name */
+            driver_name: string;
+            /** Driver License */
+            driver_license?: string | null;
+            /** Vehicle Plate */
+            vehicle_plate: string;
+            /** Origin Address */
+            origin_address: string;
+            /** Destination Address */
+            destination_address: string;
+            /** Cargo Description */
+            cargo_description: string;
+            /**
+             * Cargo Weight Kg
+             * @default 0
+             */
+            cargo_weight_kg: string;
+            /** Linked Invoice Id */
+            linked_invoice_id?: string | null;
+        };
+        /** WaybillOut */
+        WaybillOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Waybill Number */
+            waybill_number: string;
+            /**
+             * Dispatch Date
+             * Format: date
+             */
+            dispatch_date: string;
+            /** Driver Name */
+            driver_name: string;
+            /** Driver License */
+            driver_license: string | null;
+            /** Vehicle Plate */
+            vehicle_plate: string;
+            /** Origin Address */
+            origin_address: string;
+            /** Destination Address */
+            destination_address: string;
+            /** Cargo Description */
+            cargo_description: string;
+            /** Cargo Weight Kg */
+            cargo_weight_kg: string;
+            /** Linked Invoice Id */
+            linked_invoice_id: string | null;
+            /** Status */
+            status: string;
+            /** Xml Exported At */
+            xml_exported_at: string | null;
             /**
              * Created At
              * Format: date-time
@@ -16006,6 +16513,394 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductionCalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waybills_list_api_v1_compliance_waybills_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaybillOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waybills_create_api_v1_compliance_waybills_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaybillCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaybillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waybill_export_xml_api_v1_compliance_waybills__waybill_id__eenq_xml_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                waybill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_saft_xml_api_v1_compliance_saft_xml_get: {
+        parameters: {
+            query: {
+                company_id: string;
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    track_trace_list_api_v1_compliance_track_trace_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackTraceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    track_trace_register_api_v1_compliance_track_trace_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackTraceCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackTraceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    track_trace_update_status_api_v1_compliance_track_trace__code_id__status_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackTraceStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackTraceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    esg_list_api_v1_compliance_esg_emissions_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EsgOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    esg_record_api_v1_compliance_esg_emissions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EsgCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EsgOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    esg_summary_api_v1_compliance_esg_summary_get: {
+        parameters: {
+            query: {
+                company_id: string;
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EsgSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    migrate_from_1c_json_api_v1_compliance_migrate_1c_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OneCMigrationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OneCMigrationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cfo_copilot_intelligence_api_v1_compliance_cfo_copilot_get: {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CfoCopilotOut"];
                 };
             };
             /** @description Validation Error */
